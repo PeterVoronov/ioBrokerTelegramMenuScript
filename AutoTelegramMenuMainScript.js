@@ -7845,10 +7845,10 @@ function alertsGet() {
       try {
         alertsRules = jsonParse(alertsState.val);
       } catch (err) {
-        // NOSONAR // cachedStates[id] = cachedVal;
         warns(`Alert parse error - ${jsonStringify(err)}`);
         alertsRules = {};
       }
+      triggersExternallySetStatesUpdate();
     }
   }
   return alertsRules;
@@ -7861,6 +7861,7 @@ function alertsGet() {
 function alertsStore(alerts) {
   if (typeof alerts === 'object' && !Array.isArray(alerts) && Object.keys(alerts).length > 0) {
     const alertsJSON = jsonStringify(alerts);
+    triggersExternallySetStatesUpdate(alerts);
     if (existsState(alertsStateFullId)) {
       setState(alertsStateFullId, alertsJSON, true);
     } else {
@@ -8000,6 +8001,7 @@ function alertsGetIcon(user, menuItemToProcess) {
  * @param {boolean=} checkStates - The selector, to define, will the previous values be checked.
  */
 function alertsInit(checkStates = false) {
+  triggersExternallySetStatesLoad();
   const alerts = alertsGet();
   const statesToSubscribe = Object.keys(alerts),
     currentSubscriptions = getSubscriptions(),
@@ -8032,6 +8034,7 @@ function alertsInit(checkStates = false) {
   }
   triggersTimeRangeStartTimesUpdate();
   triggersLogsInit();
+  triggersExternallySetStatesSubscribe();
   // triggersTimeRangeStartTimeScheduled('0 0 9 * * *')
 }
 
@@ -8292,124 +8295,137 @@ function alertsActionOnSubscribedState(object) {
                     targetsArray
                       .filter((target) => target.isEnabled)
                       .forEach((target) => {
-                        const targetValue = target.value,
-                          targetState = target.state;
-                        if (Array.isArray(usersListToPush) && usersListToPush.length > 0) {
-                          const targetFunctionId = target.function ? target.function : undefined,
-                            targetFunction =
-                              target.function && functionsList?.hasOwnProperty(targetFunctionId)
-                                ? functionsList[targetFunctionId]
-                                : undefined,
-                            targetDestinationId = target.destination ? target.destination : undefined;
-                          usersListToPush.forEach((userId) => {
-                            const userToPush = telegramGenerateUserObjectFromId(userId);
-                            messageValuesToPush.alertFunctionName = translationsGetEnumName(
-                              userToPush,
-                              dataTypeFunction,
-                              triggerLogItem.triggerFunction,
-                              enumerationsNamesMain,
-                            );
-                            messageValuesToPush.alertDestinationName = translationsGetEnumName(
-                              userToPush,
-                              dataTypeDestination,
-                              triggerLogItem.triggerDestination,
-                              enumerationsNamesInside,
-                            );
-                            messageValuesToPush.alertDeviceName = translationsGetObjectName(
-                              userToPush,
-                              triggerLogItem.triggerState.split('.').slice(0, -alertStateSectionsCount).join('.'),
-                              triggerLogItem.triggerFunction,
-                              triggerLogItem.triggerDestination,
-                            );
-                            messageValuesToPush.alertStateName =
-                              isPrimaryState && !isTrigger
-                                ? ''
-                                : translationsGetObjectName(userToPush, alertObject, alertFunctionId);
-                            messageValuesToPush.alertStateValue = enumerationsStateValueDetails(
-                              userToPush,
-                              alertObject,
-                              triggerLogItem.triggerFunction,
-                              object.state,
-                            );
-                            messageValuesToPush.alertStateOldValue = enumerationsStateValueDetails(
-                              userToPush,
-                              alertObject,
-                              triggerLogItem.triggerFunction,
-                              object.oldState,
-                            );
-                            messageValuesToPush.alertThresholdValue = enumerationsStateValueDetails(
-                              userToPush,
-                              alertObject,
-                              triggerLogItem.triggerFunction,
-                              {val: thresholdValue},
-                            );
-                            if (isTrigger) {
-                              messageValuesToPush.triggerId = triggerLogItem.triggerId;
-                              if (targetFunction) {
-                                const targetStateSectionsCount = targetFunction.statesSectionsCount;
-                                messageValuesToPush.targetFunctionName = translationsGetEnumName(
-                                  userToPush,
-                                  dataTypeFunction,
-                                  targetFunctionId,
-                                  enumerationsNamesMain,
-                                );
-                                messageValuesToPush.targetDestinationName = translationsGetEnumName(
-                                  userToPush,
-                                  dataTypeDestination,
-                                  targetDestinationId,
-                                  enumerationsNamesInside,
-                                );
-                                messageValuesToPush.targetDeviceName = translationsGetObjectName(
-                                  userToPush,
-                                  targetState.split('.').slice(0, -targetStateSectionsCount).join('.'),
-                                  targetFunctionId,
-                                  targetDestinationId,
-                                );
-                                messageValuesToPush.targetStateName = translationsGetObjectName(
-                                  userToPush,
-                                  targetState,
-                                  targetFunctionId,
-                                );
-                                messageValuesToPush.targetStateValue = enumerationsStateValueDetails(
-                                  userToPush,
-                                  target.state,
-                                  targetFunctionId,
-                                  {val: targetValue},
-                                );
-                              }
-                            }
-                            const alertMessageText = alertsProcessMessageTemplate(
-                              userToPush,
-                              alertMessageTemplate,
-                              messageValuesToPush,
-                            );
-                            alertsMessagePush(userToPush, stateId, alertMessageText, stateId === currentState);
-                          });
-                        }
-                        if (isTrigger) {
-                          if (target.log) {
-                            triggerLogItem.targetState = targetState;
-                            triggerLogItem.targetValue = targetValue;
-                            console.log(
-                              `The state "${targetState}" is triggered by the trigger with id = "${id}" to ` +
-                                `"${targetValue}" because the value of state "${stateId}" has changed to ` +
-                                `"${thresholdValue}"!`,
-                            );
+                        const {
+                          value: targetValue,
+                          state: targetState,
+                          notChangeExternallySet,
+                          externallySetValues,
+                        } = target;
+                        let targetSkip = false;
+                        if (notChangeExternallySet === true && externallySetValues?.length > 0) {
+                          const stateRecord = triggersStatesIsExternallySet[targetState];
+                          if (typeof stateRecord === 'object') {
+                            targetSkip = externallySetValues.every((stateValue) => stateRecord[stateValue] === true);
                           }
-                          setState(targetState, targetValue, (error) => {
-                            if (threshold.log) {
-                              triggerLogItem.success = !isDefined(error);
-                              triggerLogItem.error = jsonStringify(error);
-                              triggersLogsPushTo(triggerLogItem);
-                            }
-                            if (isDefined(error)) {
-                              warns(
-                                `Can't set value ${targetValue} to state ${targetState}! Error is - ${jsonStringify(
-                                  error,
-                                )}.`,
+                        }
+                        if (targetSkip === false) {
+                          if (Array.isArray(usersListToPush) && usersListToPush.length > 0) {
+                            const targetFunctionId = target.function ? target.function : undefined,
+                              targetFunction =
+                                targetFunctionId && functionsList?.hasOwnProperty(targetFunctionId)
+                                  ? functionsList[targetFunctionId]
+                                  : undefined,
+                              targetDestinationId = target.destination ? target.destination : undefined;
+                            usersListToPush.forEach((userId) => {
+                              const userToPush = telegramGenerateUserObjectFromId(userId);
+                              messageValuesToPush.alertFunctionName = translationsGetEnumName(
+                                userToPush,
+                                dataTypeFunction,
+                                triggerLogItem.triggerFunction,
+                                enumerationsNamesMain,
+                              );
+                              messageValuesToPush.alertDestinationName = translationsGetEnumName(
+                                userToPush,
+                                dataTypeDestination,
+                                triggerLogItem.triggerDestination,
+                                enumerationsNamesInside,
+                              );
+                              messageValuesToPush.alertDeviceName = translationsGetObjectName(
+                                userToPush,
+                                triggerLogItem.triggerState.split('.').slice(0, -alertStateSectionsCount).join('.'),
+                                triggerLogItem.triggerFunction,
+                                triggerLogItem.triggerDestination,
+                              );
+                              messageValuesToPush.alertStateName =
+                                isPrimaryState && !isTrigger
+                                  ? ''
+                                  : translationsGetObjectName(userToPush, alertObject, alertFunctionId);
+                              messageValuesToPush.alertStateValue = enumerationsStateValueDetails(
+                                userToPush,
+                                alertObject,
+                                triggerLogItem.triggerFunction,
+                                object.state,
+                              );
+                              messageValuesToPush.alertStateOldValue = enumerationsStateValueDetails(
+                                userToPush,
+                                alertObject,
+                                triggerLogItem.triggerFunction,
+                                object.oldState,
+                              );
+                              messageValuesToPush.alertThresholdValue = enumerationsStateValueDetails(
+                                userToPush,
+                                alertObject,
+                                triggerLogItem.triggerFunction,
+                                {val: thresholdValue},
+                              );
+                              if (isTrigger) {
+                                messageValuesToPush.triggerId = triggerLogItem.triggerId;
+                                if (targetFunction) {
+                                  const targetStateSectionsCount = targetFunction.statesSectionsCount;
+                                  messageValuesToPush.targetFunctionName = translationsGetEnumName(
+                                    userToPush,
+                                    dataTypeFunction,
+                                    targetFunctionId,
+                                    enumerationsNamesMain,
+                                  );
+                                  messageValuesToPush.targetDestinationName = translationsGetEnumName(
+                                    userToPush,
+                                    dataTypeDestination,
+                                    targetDestinationId,
+                                    enumerationsNamesInside,
+                                  );
+                                  messageValuesToPush.targetDeviceName = translationsGetObjectName(
+                                    userToPush,
+                                    targetState.split('.').slice(0, -targetStateSectionsCount).join('.'),
+                                    targetFunctionId,
+                                    targetDestinationId,
+                                  );
+                                  messageValuesToPush.targetStateName = translationsGetObjectName(
+                                    userToPush,
+                                    targetState,
+                                    targetFunctionId,
+                                  );
+                                  messageValuesToPush.targetStateValue = enumerationsStateValueDetails(
+                                    userToPush,
+                                    target.state,
+                                    targetFunctionId,
+                                    {val: targetValue},
+                                  );
+                                }
+                              }
+                              const alertMessageText = alertsProcessMessageTemplate(
+                                userToPush,
+                                alertMessageTemplate,
+                                messageValuesToPush,
+                              );
+                              alertsMessagePush(userToPush, stateId, alertMessageText, stateId === currentState);
+                            });
+                          }
+                          if (isTrigger) {
+                            if (target.log) {
+                              triggerLogItem.targetState = targetState;
+                              triggerLogItem.targetValue = targetValue;
+                              console.log(
+                                `The state "${targetState}" is triggered by the trigger with id = "${id}" to ` +
+                                  `"${targetValue}" because the value of state "${stateId}" has changed to ` +
+                                  `"${thresholdValue}"!`,
                               );
                             }
-                          });
+                            setState(targetState, targetValue, (error) => {
+                              if (threshold.log) {
+                                triggerLogItem.success = !isDefined(error);
+                                triggerLogItem.error = jsonStringify(error);
+                                triggersLogsPushTo(triggerLogItem);
+                              }
+                              if (isDefined(error)) {
+                                warns(
+                                  `Can't set value ${targetValue} to state ${targetState}! Error is - ${jsonStringify(
+                                    error,
+                                  )}.`,
+                                );
+                              }
+                            });
+                          }
                         }
                       });
                   };
@@ -8462,6 +8478,8 @@ function alertsActionOnSubscribedState(object) {
                         function: threshold.targetFunction,
                         destination: threshold.targetDestination,
                         value: threshold.targetValue,
+                        notChangeExternallySet: threshold[triggersNotChangeExternallySetId],
+                        externallySetValues: threshold[triggersExternallySetValuesId],
                       }
                     : {
                         isEnabled: true,
@@ -9466,9 +9484,15 @@ const triggersInAlertsId = 0,
   triggersConditionsOrTargets = [triggersConditionsId, triggersTargetsId],
   triggersConditionOperators = ['==', '!=', '> ', '>=', '<', '<='],
   triggersTimeRangeStartTimes = new Map(),
-  triggersLogsStateFullId = `${prefixCacheStatesCommon}.${idTriggersLogs}`;
+  triggersLogsStateIdFull = `${prefixCacheStatesCommon}.${idTriggersLogs}`,
+  triggersExternallySetValuesId = 'externallySetValues',
+  triggersNotChangeExternallySetId = 'notChangeExternallySet',
+  triggersStatesIsExternallySetStateId = 'statesIsExternallySet',
+  triggersStatesIsExternallySetStateIdFull = `${prefixCacheStatesCommon}.${triggersStatesIsExternallySetStateId}`;
 
-let triggersLogs = new Array();
+let triggersLogs = new Array(),
+  triggersStatesIsExternallySet = {},
+  triggersStatesIsExternallySetOn;
 
 statesCommonAttributes[idTriggersLogs] = {
   name: 'List of previous(cached) values of states for alert subscription',
@@ -9478,12 +9502,132 @@ statesCommonAttributes[idTriggersLogs] = {
   role: 'list',
 };
 
+statesCommonAttributes[triggersStatesIsExternallySetStateId] = {
+  name: 'List of states with data about origin of its last change',
+  type: 'json',
+  read: true,
+  write: true,
+  role: 'list',
+};
+
+function triggersExternallySetStatesUpdate(alerts = alertsRules) {
+  let statesToAdd = [],
+    statesToDelete = [],
+    states = Object.keys(triggersStatesIsExternallySet);
+  Object.values(alerts).forEach((alert) => {
+    if (alert.chatIds?.has(triggersInAlertsId) === true) {
+      const triggers = alert.chatIds.get(triggersInAlertsId);
+      if (Array.isArray(triggers) && triggers.length > 0) {
+        triggers.forEach(trigger => {
+          if (trigger.isEnabled) {
+            const targets = Array.isArray(trigger[triggersTargetsId]) ? [...trigger[triggersTargetsId]] : [];
+            targets.unshift({
+              isEnabled: true,
+              state: trigger.targetState,
+              notChangeExternallySet: trigger[triggersNotChangeExternallySetId],
+              externallySetValues: trigger[triggersExternallySetValuesId],
+            });
+            targets.forEach((target) => {
+              if (
+                target.isEnabled === true &&
+                target[triggersNotChangeExternallySetId] === true &&
+                Array.isArray(target[triggersExternallySetValuesId]) &&
+                target[triggersExternallySetValuesId].length > 0 &&
+                statesToAdd.includes(target.state) === false
+              ) {
+                statesToAdd.push(target.state);
+              } else if (
+                (
+                  target.isEnabled === false ||
+                  target[triggersNotChangeExternallySetId] === false ||
+                  Array.isArray(target[triggersExternallySetValuesId]) === false ||
+                  target[triggersExternallySetValuesId].length === 0
+                ) &&
+                states.includes(target.state) === true &&
+                statesToDelete.includes(target.state) === false
+              ) {
+                statesToDelete.push(target.state);
+              }
+            });
+          }
+        });
+      }
+    }
+  });
+  statesToDelete = statesToDelete.filter((stateId) => statesToAdd.includes(stateId) === false);
+  statesToDelete.push(...states.filter((stateId) => statesToAdd.includes(stateId) === false));
+  statesToAdd = statesToAdd.filter((stateId) => states.includes(stateId) === false);
+  if (statesToDelete.length > 0 || statesToAdd.length > 0) {
+    statesToDelete.forEach((stateId) => {
+      delete triggersStatesIsExternallySet[stateId];
+    });
+    statesToAdd.forEach((stateId) => {
+      triggersStatesIsExternallySet[stateId] = {};
+    });
+    triggersExternallySetStatesSubscribe();
+    triggersExternallySetStatesSave();
+  }
+}
+
+function triggersExternallySetStatesSave() {
+  if (typeof triggersStatesIsExternallySet === 'object' && !Array.isArray(triggersStatesIsExternallySet)) {
+    const stringValue = jsonStringify(triggersStatesIsExternallySet);
+    if (existsState(triggersStatesIsExternallySetStateIdFull)) {
+      setState(triggersStatesIsExternallySetStateIdFull, stringValue, true);
+    } else {
+      createState(
+        triggersStatesIsExternallySetStateIdFull,
+        stringValue,
+        statesCommonAttributes[triggersStatesIsExternallySetStateId],
+      );
+    }
+  }
+}
+
+function triggersExternallySetStatesLoad() {
+  if (existsState(triggersStatesIsExternallySetStateIdFull)) {
+    const stateObject = getState(triggersStatesIsExternallySetStateIdFull);
+    if (typeof stateObject === 'object' && !Array.isArray(stateObject) && typeof stateObject.val === 'string') {
+      try {
+        triggersStatesIsExternallySet = jsonParse(stateObject.val);
+      } catch (err) {
+        warns(`Alert statesIsExternallySet value parse error - ${jsonStringify(err)}`);
+        if (typeof triggersStatesIsExternallySet !== 'object') triggersStatesIsExternallySet = {};
+      }
+      triggersExternallySetStatesSubscribe();
+    }
+  }
+}
+
+function triggersExternallySetStatesProcess(object) {
+  const state = object.state,
+    value = state.val,
+    stateRecord = triggersStatesIsExternallySet[object.id];
+  if (typeof stateRecord === 'object') {
+    stateRecord[value] = state.ack === true && typeof state.c !== 'string';
+    triggersExternallySetStatesSave();
+  }
+}
+
+function triggersExternallySetStatesSubscribe() {
+  if (triggersStatesIsExternallySetOn !== undefined) {
+    unsubscribe(triggersStatesIsExternallySetOn);
+    triggersStatesIsExternallySetOn = undefined;
+  }
+  if (typeof triggersStatesIsExternallySet === 'object' && !Array.isArray(triggersStatesIsExternallySet)) {
+    const states = Object.keys(triggersStatesIsExternallySet);
+    if (states.length > 0) {
+      triggersStatesIsExternallySetOn = on({id: states, change: 'ne'}, triggersExternallySetStatesProcess);
+    }
+  }
+}
+
 /**
  * This function loads the triggers journal from the cache.
  */
 function triggersLogsInit() {
-  if (existsState(triggersLogsStateFullId)) {
-    const triggersLogsString = getState(triggersLogsStateFullId).val;
+  if (existsState(triggersLogsStateIdFull)) {
+    const triggersLogsString = getState(triggersLogsStateIdFull).val;
     if (typeof triggersLogsString === 'string') {
       try {
         triggersLogs = jsonParse(triggersLogsString);
@@ -9514,10 +9658,10 @@ function triggersLogsPushTo(triggerLogItem) {
       triggersLogs.splice(first, 1);
     }
     const stringValue = jsonStringify(triggersLogs);
-    if (existsState(triggersLogsStateFullId)) {
-      setState(triggersLogsStateFullId, stringValue, true);
+    if (existsState(triggersLogsStateIdFull)) {
+      setState(triggersLogsStateIdFull, stringValue, true);
     } else {
-      createState(triggersLogsStateFullId, stringValue, statesCommonAttributes[idTriggersLogs]);
+      createState(triggersLogsStateIdFull, stringValue, statesCommonAttributes[idTriggersLogs]);
     }
   }
 }
@@ -9979,6 +10123,57 @@ function triggersMenuGenerateManageTrigger(user, menuItemToProcess) {
           },
         ),
       );
+      const targetObjectCommon = targetObject?.common;
+      if (
+        targetObjectCommon?.type === 'boolean' ||
+        (['number', 'string'].includes(targetObjectCommon?.type) && typeof targetObjectCommon.states === 'string')
+      ) {
+        subMenuIndex = subMenu.push(
+          menuMenuItemGenerateBooleanItem(
+            user,
+            currentIndex,
+            subMenuIndex,
+            translationsItemTextGet(user, triggersNotChangeExternallySetId),
+            'externallySet',
+            {
+              ...triggerOptions,
+              item: triggersNotChangeExternallySetId,
+              value: trigger[triggersNotChangeExternallySetId] === true,
+              // icons: triggersIconsArray,
+            },
+          ),
+        );
+        if (trigger[triggersNotChangeExternallySetId] === true) {
+          subMenuIndex = subMenu.push(
+            menuMenuItemGenerateEditItemStateValue(
+              user,
+              currentIndex,
+              subMenuIndex,
+              `${translationsItemTextGet(user, triggersExternallySetValuesId)}`,
+              'externallySet',
+              {
+                ...triggerOptions,
+                triggerState: stateId,
+                state: targetStateId,
+                stateObject: objectInfoDeplete(targetObject),
+                booleanSelect: true,
+                includeCurrent: true,
+                item: triggersExternallySetValuesId,
+                showValueInName: true,
+                valueOverride: true,
+                values: Array.isArray(trigger[triggersExternallySetValuesId])
+                  ? trigger[triggersExternallySetValuesId]
+                  : [],
+                applyMode: true,
+                valueOptions: {
+                  ...triggerOptions.valueOptions,
+                  interimCalculationMode: interimCalculationSelectMultiple,
+                },
+              },
+            ),
+          );
+        }
+      }
       subMenuIndex = subMenu.push({
         index: `${currentIndex}.${subMenuIndex}`,
         name:
@@ -11162,6 +11357,8 @@ function triggersMenuGenerateManageConditionOrTarget(user, menuItemToProcess) {
         destination: destinationId,
         operator,
         value,
+        notChangeExternallySet,
+        externallySetValues,
       } = items[index];
       subMenuIndex = subMenu.push(
         menuMenuItemGenerateBooleanItem(
@@ -11194,7 +11391,7 @@ function triggersMenuGenerateManageConditionOrTarget(user, menuItemToProcess) {
       });
       if (stateId) {
         const stateObject = existsObject(stateId) ? getObjectEnriched(stateId) : undefined;
-        if (item === triggersConditionsId) {
+        if (isCondition) {
           const targetSubType = triggersGetStateCommonType(stateId, stateObject),
             operatorName = translationsItemTextGet(user, 'operator'),
             operatorsMap = new Map();
@@ -11236,6 +11433,56 @@ function triggersMenuGenerateManageConditionOrTarget(user, menuItemToProcess) {
           },
         );
         if (valueItem) subMenuIndex = subMenu.push(valueItem);
+        if (isCondition === false) {
+          const targetObjectCommon = stateObject?.common;
+          if (
+            targetObjectCommon?.type === 'boolean' ||
+            (['number', 'string'].includes(targetObjectCommon?.type) && typeof targetObjectCommon.states === 'string')
+          ) {
+            subMenuIndex = subMenu.push(
+              menuMenuItemGenerateBooleanItem(
+                user,
+                currentIndex,
+                subMenuIndex,
+                translationsItemTextGet(user, triggersNotChangeExternallySetId),
+                'externallySet',
+                {
+                  ...options,
+                  subItem: triggersNotChangeExternallySetId,
+                  value: notChangeExternallySet === true,
+                },
+              ),
+            );
+            if (notChangeExternallySet === true) {
+              subMenuIndex = subMenu.push(
+                menuMenuItemGenerateEditItemStateValue(
+                  user,
+                  currentIndex,
+                  subMenuIndex,
+                  `${translationsItemTextGet(user, triggersExternallySetValuesId)}`,
+                  'externallySet',
+                  {
+                    ...options,
+                    triggerState: triggerStateId,
+                    state: stateId,
+                    stateObject: objectInfoDeplete(stateObject),
+                    booleanSelect: true,
+                    includeCurrent: true,
+                    subItem: triggersExternallySetValuesId,
+                    showValueInName: true,
+                    valueOverride: true,
+                    values: Array.isArray(externallySetValues) ? externallySetValues : [],
+                    applyMode: true,
+                    valueOptions: {
+                      ...options.valueOptions,
+                      interimCalculationMode: interimCalculationSelectMultiple,
+                    },
+                  },
+                ),
+              );
+            }
+          }
+        }
       }
       subMenu.push(menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, options));
     }
@@ -13248,7 +13495,7 @@ function menuMenuItemGenerateResetItem(user, upperItemIndex, itemIndex, options)
 
 /**
  * Generates menu item which call the cmdItemPress command to inverse current value.
- * @param {object} _user - The user object.
+ * @param {object} user - The user object.
  * @param {string} upperItemIndex - The upper level item menu index.
  * @param {number} itemIndex - The index of an item to be created.
  * @param {string} itemName - The name of the menu item.
@@ -13256,13 +13503,17 @@ function menuMenuItemGenerateResetItem(user, upperItemIndex, itemIndex, options)
  * @param {object} options - The options to be processed by appropriate command backend.
  * @returns {object} The menu item object {index:..., name:..., icon:..., command:..., submenu:[...]}
  */
-function menuMenuItemGenerateBooleanItem(_user, upperItemIndex, itemIndex, itemName, groupId, options) {
+function menuMenuItemGenerateBooleanItem(user, upperItemIndex, itemIndex, itemName, groupId, options) {
   let menuItemIcon = typeof options?.icon === 'string' ? options.icon : '';
-  if (options.icons) {
+  const icons = options.icons || [
+    configOptions.getOption(cfgDefaultIconOn, user),
+    configOptions.getOption(cfgDefaultIconOff, user),
+  ];
+  if (icons) {
     if (typeof options?.value !== 'boolean') {
       menuItemIcon = iconItemNotFound;
     } else {
-      menuItemIcon = options.icons[options.value ? 0 : 1];
+      menuItemIcon = icons[options.value ? 0 : 1];
     }
   }
   const menuItem = {
@@ -13345,7 +13596,8 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
 
     let subMenuIndex = 0,
       valueToDisplayInApply = '';
-
+    const selectedNamesCurrent = [],
+      selectedNamesPrevious = [];
     itemValuesGroups.forEach((itemValuesGroup, groupIndex) => {
       itemValuesGroup.forEach((subItemName, subItemValue) => {
         subMenuIndex = menuItem.submenu.push({
@@ -13376,6 +13628,14 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
         ) {
           valueText = `${subItemName}`;
         }
+        if (interimCalculationMode === interimCalculationSelectMultiple) {
+          if (isDefined(valuesCurrent) && valuesCurrent.includes(subItemValue)) {
+            selectedNamesCurrent.push(subItemName);
+          }
+          if (isDefined(valuesPrevious) && valuesPrevious.includes(subItemValue)) {
+            selectedNamesPrevious.push(subItemName);
+          }
+        }
       });
     });
     if (valueText === iconItemNotFound) {
@@ -13385,6 +13645,8 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
         } else if (isDefined(valuePrevious)) valueText = showInApply(valuePrevious);
       } else if (typeof inputOptions?.valueOptions?.valueToDisplay === 'string') {
         valueText = inputOptions.valueOptions.valueToDisplay;
+      } else if (isDefined(valuesPrevious)) {
+        valueText = selectedNamesPrevious.join(',');
       } else if (isDefined(valuePrevious)) {
         valueText = `${valuePrevious}`;
       }
@@ -13405,6 +13667,7 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
           break;
         }
         default: {
+          valueToDisplayInApply = selectedNamesCurrent.join(',');
           break;
         }
       }
@@ -16652,6 +16915,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                           targetState: '',
                           targetFunction: undefined,
                           targetValue: undefined,
+                          notChangeExternallySet: false,
                           conditions: undefined,
                         };
                       } else if (triggerType === 'number') {
@@ -16668,6 +16932,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                           targetState: '',
                           targetFunction: undefined,
                           targetValue: undefined,
+                          notChangeExternallySet: false,
                           conditions: undefined,
                         };
                       }
@@ -16803,6 +17068,16 @@ async function commandsUserInputProcess(user, userInputValue) {
                                       break;
                                     }
 
+                                    case triggersExternallySetValuesId: {
+                                      if (Array.isArray(commandOptions.values)) {
+                                        itemData[triggersExternallySetValuesId] = [...commandOptions.values];
+                                        if (itemData[triggersExternallySetValuesId].length === 0) {
+                                          itemData[triggersNotChangeExternallySetId] = false;
+                                        }
+                                      }
+                                      break;
+                                    }
+
                                     default: {
                                       triggers = undefined;
                                       break;
@@ -16813,6 +17088,16 @@ async function commandsUserInputProcess(user, userInputValue) {
                                 }
                               } else {
                                 triggers = undefined;
+                              }
+                              break;
+                            }
+
+                            case triggersExternallySetValuesId: {
+                              if (Array.isArray(commandOptions.values)) {
+                                trigger[triggersExternallySetValuesId] = [...commandOptions.values];
+                                if (trigger[triggersExternallySetValuesId].length === 0) {
+                                  trigger[triggersNotChangeExternallySetId] = false;
+                                }
                               }
                               break;
                             }
@@ -17635,20 +17920,23 @@ async function commandsUserInputProcess(user, userInputValue) {
                         }
 
                         case 'isEnabled':
+                        case triggersNotChangeExternallySetId:
                         case 'log': {
                           if (trigger[triggerAttributeId]) {
                             trigger[triggerAttributeId] = false;
                           } else if (
-                            triggerAttributeId === 'log' ||
+                            triggerAttributeId !== 'isEnabled' ||
                             (!trigger[triggerAttributeId] && trigger.targetState && isDefined(trigger.targetValue))
                           ) {
                             trigger[triggerAttributeId] = true;
                           } else {
                             triggers = undefined;
                           }
+                          if (trigger[triggersNotChangeExternallySetId] === false) {
+                            trigger[triggersExternallySetValuesId] = [];
+                          }
                           break;
                         }
-
                         case triggersTimeRangeId: {
                           if (typeof trigger?.[triggerAttributeId] !== 'object') trigger[triggerAttributeId] = {};
                           const triggerTimeRange = trigger[triggerAttributeId],
@@ -17789,6 +18077,15 @@ async function commandsUserInputProcess(user, userInputValue) {
                                       (typeof operator === 'string' && operator !== ''));
                                 } else {
                                   itemData.isEnabled = false;
+                                }
+                                break;
+                              }
+
+                              case triggersNotChangeExternallySetId: {
+                                itemData[triggersNotChangeExternallySetId] =
+                                  !itemData[triggersNotChangeExternallySetId];
+                                if (itemData[triggersNotChangeExternallySetId] === false) {
+                                  itemData[triggersExternallySetValuesId] = [];
                                 }
                                 break;
                               }
