@@ -1233,6 +1233,23 @@ declare global {
 			/** Message name */
 			message: string;
 		}
+
+		interface HttpRequestOptions {
+			timeout?: number;
+			basicAuth?: {
+				user: string;
+				password: string;
+			},
+			bearerAuth?: string;
+			headers?: Record<string, string>;
+		}
+
+		type HttpResponseCallback = (err?: string | null, response?: iobJS.httpResponse) => void | Promise<void>;
+		interface httpResponse {
+			responseCode: number;
+			data: string;
+			headers: Record<string, string>;
+		}
 	} // end namespace iobJS
 
 	// =======================================================
@@ -1293,7 +1310,7 @@ declare global {
 	/**
 	 * Sends an email using the email adapter.
 	 * See the adapter documentation for a description of the msg parameter.
-	 *
+	 * 
 	 * @deprecated Use @see sendTo
 	 */
 	function email(msg: any): void;
@@ -1301,10 +1318,22 @@ declare global {
 	/**
 	 * Sends a pushover message using the pushover adapter.
 	 * See the adapter documentation for a description of the msg parameter.
-	 *
+	 * 
 	 * @deprecated Use @see sendTo
 	 */
 	function pushover(msg: any): void;
+
+	function httpGet(url: string, callback: iobJS.HttpResponseCallback): void;
+	function httpGet(url: string, options: iobJS.HttpRequestOptions, callback: iobJS.HttpResponseCallback): void;
+
+	function httpGetAsync(url: string): Promise<iobJS.httpResponse>;
+	function httpGetAsync(url: string, options: iobJS.HttpRequestOptions): Promise<iobJS.httpResponse>;
+
+	function httpPost(url: string, data: object | string, callback: iobJS.HttpResponseCallback): void;
+	function httpPost(url: string, data: object | string, options: iobJS.HttpRequestOptions, callback: iobJS.HttpResponseCallback): void;
+
+	function httpPostAsync(url: string, data: object | string): Promise<iobJS.httpResponse>;
+	function httpPostAsync(url: string, data: object | string, options: iobJS.HttpRequestOptions): Promise<iobJS.httpResponse>;
 
 	/**
 	 * Subscribe to the changes of the matched states.
@@ -1406,7 +1435,7 @@ declare global {
 
 	/**
 	 * [{"type":"cron","pattern":"0 15 13 * * *","scriptName":"script.js.scheduleById","id":"cron_1704187467197_22756"}]
-	 *
+	 * 
 	 * @param allScripts Return all registered schedules of all running scripts
 	 */
 	function getSchedules(allScripts?: boolean): Array<iobJS.ScheduleStatus>;
@@ -1484,7 +1513,7 @@ declare global {
 	 * @param id The ID of the state to be set
 	 * @param state binary data as buffer
 	 * @param callback called when the operation finished
-	 *
+	 * 
 	 * @deprecated Use @see writeFile
 	 */
 	function setBinaryState(id: string, state: Buffer, callback?: iobJS.SetStateCallback): void;
@@ -1505,7 +1534,7 @@ declare global {
 	 * If the adapter is configured to subscribe to all states on start,
 	 * this can be called synchronously and immediately returns the state.
 	 * Otherwise, you need to provide a callback.
-	 *
+	 * 
 	 * @deprecated Use @see readFile
 	 */
 	function getBinaryState(id: string, callback: iobJS.GetStateCallback): void;
