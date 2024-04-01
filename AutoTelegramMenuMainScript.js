@@ -21,11 +21,14 @@ const nodeProcess = require('node:process');
 // @ts-ignore
 const nodeVm = require('node:vm');
 
-// @ts-ignore
-const axios = require('axios');
+let axios;
+if (typeof httpGetAsync !== 'function') {
+  // @ts-ignore
+  axios = require('axios');
+}
 
 // @ts-ignore
-const url = require('url');
+const urlNode = require('url');
 
 // @ts-ignore
 const emojiRegex = require('emoji-regex');
@@ -3194,7 +3197,6 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
   /**
    * This functions process the list of locales links iterative way, and returns the translations object into
    * the `callback` function.
-   * @param {object} repo - The axios object, initiated to the repo main link.
    * @param {string[]} languageIds - The array of language Ids, like ['en', 'de', 'uk', ...]
    * @param {object} localesUrls - The object, with languageId's as properties , with values - parsed urls objects
    * to the 'locale_xx.json' files in repo.
@@ -3202,7 +3204,7 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
    * @param {function(object=, string|object=):void} callback - The callback function
    * in format `callback(translation, error)`.
    */
-  function translationsDownloadFromRepo(repo, languageIds, localesUrls, translations, callback) {
+  function translationsDownloadFromRepo(languageIds, localesUrls, translations, callback) {
     const languageId = languageIds.shift();
     if (
       languageId &&
@@ -3211,18 +3213,25 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
       localesUrls[languageId]?.path
     ) {
       const localeUrl = localesUrls[languageId];
-      if (!isDefined(repo)) {
-        repo = axios.create({
-          baseURL: `${localeUrl.protocol}//${localeUrl.hostname}/`,
-          timeout: 10000,
-        });
-      }
-      repo
-        .get(localeUrl.path)
+      httpGetAsyncLocal(localeUrl)
         .then((response) => {
-          if (response?.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
-            if (typeof translations !== 'object') translations = {};
-            translations[languageId] = response.data;
+          if (response?.data) {
+            let data = response.data;
+            if (axios === undefined) {
+              try {
+                data = jsonParse(data);
+              } catch (error) {
+                warns(`Can't parse the locale '${languageId}' from the repo! Error is '${error}'.`);
+              }
+            }
+            if (typeof data === 'object' && !Array.isArray(data)) {
+              if (typeof translations !== 'object') translations = {};
+              translations[languageId] = data;
+            } else {
+              warns(`Wrong format of locale '${languageId}' from the repo! Result : ${jsonStringify(data)}.`);
+            }
+          } else {
+            warns(`Can't download locale '${languageId}' from the repo! Response is '${jsonStringify(response)}'.`);
           }
         })
         .catch((error) => {
@@ -3230,7 +3239,7 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
         })
         .then(() => {
           if (languageIds.length) {
-            translationsDownloadFromRepo(repo, languageIds, localesUrls, translations, callback);
+            translationsDownloadFromRepo(languageIds, localesUrls, translations, callback);
           } else {
             callback(translations, undefined);
           }
@@ -3247,12 +3256,8 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
       ? scriptRepository
       : extensionsList[translationPartId]?.options?.repository;
   if (repository?.url && repository?.branch && repository?.localesFolder) {
-    const repoURL = url.parse(repository.url);
+    const repoURL = urlNode.parse(repository.url);
     if (repoURL?.hostname === 'github.com') {
-      const githubAPI = axios.create({
-        baseURL: scriptGitHubAPISite,
-        timeout: 10000,
-      });
       if (languageId && languageId !== doAll) {
         languageId = translationsValidateLanguageId(languageId);
       } else {
@@ -3267,33 +3272,47 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
             .split('/')
             .filter((item) => item.length > 0)
             .join('/'),
-          remoteFolder = `/repos/${repoPath}/contents/${localesPath}?ref=${repository.branch}`;
-        githubAPI
-          .get(remoteFolder, {
-            headers: {
-              Accept: 'application/vnd.github+json',
-            },
-          })
+          remoteFolder = `repos/${repoPath}/contents/${localesPath}?ref=${repository.branch}`;
+        httpGetAsyncLocal(`${scriptGitHubAPISite}${remoteFolder}`, {
+          headers: {
+            Accept: 'application/vnd.github+json',
+          },
+        })
           .then((response) => {
-            if (response?.data && Array.isArray(response.data)) {
-              const localesFolder = response.data,
-                localesLinks = {};
-              localesFolder.forEach((localesItem) => {
-                if (localesItem?.name && localesItem?.download_url) {
-                  const parsedLocaleLanguageId = translationsLocalesExtractLanguageIdRegExp.exec(localesItem.name);
-                  if (parsedLocaleLanguageId?.length === 2 && parsedLocaleLanguageId[1]) {
-                    const localeLanguageId = parsedLocaleLanguageId[1];
-                    if (languageId === doAll || languageId === localeLanguageId) {
-                      localesLinks[localeLanguageId] = url.parse(localesItem.download_url);
+            if (response?.data) {
+              let localesFolder;
+              const localesLinks = {};
+              if (typeof response.data === 'string') {
+                try {
+                  localesFolder = jsonParse(response.data);
+                } catch (error) {
+                  warns(`Can't parse the locales list from repo! Error is '${error}'.`);
+                }
+              } else {
+                localesFolder = response.data;
+              }
+              if (Array.isArray(localesFolder)) {
+                localesFolder.forEach((localesItem) => {
+                  if (localesItem?.name && localesItem?.download_url) {
+                    const parsedLocaleLanguageId = translationsLocalesExtractLanguageIdRegExp.exec(localesItem.name);
+                    if (parsedLocaleLanguageId?.length === 2 && parsedLocaleLanguageId[1]) {
+                      const localeLanguageId = parsedLocaleLanguageId[1];
+                      if (languageId === doAll || languageId === localeLanguageId) {
+                        localesLinks[localeLanguageId] = urlNode.parse(localesItem.download_url);
+                      }
                     }
                   }
+                });
+                if (Object.keys(localesLinks).length === 0) {
+                  callback(undefined, `Language with id = ${languageId} is not presented in repo!`);
+                } else {
+                  translationsDownloadFromRepo(Object.keys(localesLinks), localesLinks, undefined, callback);
                 }
-              });
-              if (Object.keys(localesLinks).length === 0) {
-                callback(undefined, `Language with id = ${languageId} is not presented in repo!`);
               } else {
-                translationsDownloadFromRepo(null, Object.keys(localesLinks), localesLinks, undefined, callback);
+                warns(`Wrong format of locales list from repo! Result : ${jsonStringify(localesFolder)}.`);
               }
+            } else {
+              warns(`Can't get the locales list from repo! Response is '${jsonStringify(response)}'.`);
             }
           })
           .catch((error) => {
@@ -9518,7 +9537,7 @@ function triggersExternallySetStatesUpdate(alerts = alertsRules) {
     if (alert.chatIds?.has(triggersInAlertsId) === true) {
       const triggers = alert.chatIds.get(triggersInAlertsId);
       if (Array.isArray(triggers) && triggers.length > 0) {
-        triggers.forEach(trigger => {
+        triggers.forEach((trigger) => {
           if (trigger.isEnabled) {
             const targets = Array.isArray(trigger[triggersTargetsId]) ? [...trigger[triggersTargetsId]] : [];
             targets.unshift({
@@ -9537,12 +9556,10 @@ function triggersExternallySetStatesUpdate(alerts = alertsRules) {
               ) {
                 statesToAdd.push(target.state);
               } else if (
-                (
-                  target.isEnabled === false ||
+                (target.isEnabled === false ||
                   target[triggersNotChangeExternallySetId] === false ||
                   Array.isArray(target[triggersExternallySetValuesId]) === false ||
-                  target[triggersExternallySetValuesId].length === 0
-                ) &&
+                  target[triggersExternallySetValuesId].length === 0) &&
                 states.includes(target.state) === true &&
                 statesToDelete.includes(target.state) === false
               ) {
@@ -20505,6 +20522,27 @@ autoTelegramMenuInstanceInit();
  */
 function isDefined(variable) {
   return typeof variable !== 'undefined' && variable !== null;
+}
+
+/**
+ * This function is used to get data via http get request.
+ * If adapter's function `httpGet` is not available, will use `axios` node.
+ * @param {string|object} urlInput - The URL to get data from. Can be a string or
+ * object after parsing by `url` node.
+ * @param {object=} options - The options for the request.
+ * @returns {Promise} The result of the request.
+ **/
+function httpGetAsyncLocal(urlInput, options = {}) {
+  const urlParced = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
+  if (axios === undefined) {
+    return httpGetAsync(urlParced.href, options);
+  } else {
+    const get = axios.create({
+      baseURL: `${urlParced.protocol}//${urlParced.hostname}/`,
+      timeout: 10000,
+    });
+    return get(urlParced.path, options);
+  }
 }
 
 /**

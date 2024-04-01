@@ -41,6 +41,7 @@
         "delFile":"readonly",
         "schedule":"readonly",
         "formatDate":"readonly",
+        "httpGetAsync":"readonly",
         "log": "readonly"
     },
     "plugins": [
