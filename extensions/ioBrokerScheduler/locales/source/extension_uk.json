@@ -20,6 +20,8 @@
         "normal": "звичайний",
         "high": "високий",
         "high-weekends": "високий (вихідні)",
+        "ignoreSameValues": "",
+        "doNotWriteSameValues": "",
         "intervalStart": "З",
         "intervalEnd": "По",
         "intervalSetTo": "Значення на проміжку",

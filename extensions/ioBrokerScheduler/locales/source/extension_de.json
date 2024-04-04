@@ -20,6 +20,8 @@
         "normal": "normal",
         "high": "hoch",
         "high-weekends": "hoch (Wochenende)",
+        "ignoreSameValues": "",
+        "doNotWriteSameValues": "",
         "intervalStart": "Start",
         "intervalEnd": "Ende",
         "intervalSetTo": "Setze auf",
