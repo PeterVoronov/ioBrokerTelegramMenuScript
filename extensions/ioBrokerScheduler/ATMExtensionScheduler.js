@@ -860,6 +860,9 @@ function autoTelegramMenuExtensionScheduler() {
         scheduleA.data?.type === scheduleB.data?.type &&
         scheduleA.data?.state === scheduleB.data?.state &&
         scheduleA.data?.prio === scheduleB.data?.prio &&
+        (adapterVersion < 1002001 ||
+          (scheduleA.data?.ignoreSameValues === scheduleB.data?.ignoreSameValues &&
+            scheduleA.data?.doNotWriteSameValue === scheduleB.data?.doNotWriteSameValue)) &&
         scheduleA.data?.dow.every((day1, dayIndex) => day1 === scheduleB.data?.dow[dayIndex]) &&
         scheduleA.data?.intervalDuration === scheduleB.data?.intervalDuration &&
         scheduleA.data?.intervals.length === scheduleB.data?.intervals.length &&
