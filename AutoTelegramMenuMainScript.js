@@ -20107,10 +20107,10 @@ const telegramQueuesIsWaitingConnection = [],
 function telegramGetAdapterVersion() {
   const adapterObjectId = 'system.adapter.telegram',
     adapterObject = getObject(adapterObjectId),
-    adaperVersionString = adapterObject?.common?.version;
+    adapterVersionString = adapterObject?.common?.version;
   let version = 0;
-  if (typeof adaperVersionString === 'string' && adaperVersionString.length) {
-    const adapterVersionArray = adaperVersionString.split('.');
+  if (typeof adapterVersionString === 'string' && adapterVersionString.length) {
+    const adapterVersionArray = adapterVersionString.split('.');
     if (adapterVersionArray.length === 3) {
       version = adapterVersionArray.reduce((acc, val, index) => acc + Number(val) * Math.pow(1000, 2 - index), 0);
     }
@@ -20177,7 +20177,7 @@ function telegramSendToAdapterResponse(response, telegramObject) {
             [error.info, error.message] = responseError.message.replace(`${error.level}: `, '').split(': ');
           }
         } catch (error) {
-          warns(`Can't parse telegram adaper response element: ${element}!`);
+          warns(`Can't parse telegram adapter response element: ${element}!`);
         }
       }
     });
