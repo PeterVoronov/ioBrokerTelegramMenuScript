@@ -1256,6 +1256,18 @@ function autoTelegramMenuExtensionScheduler() {
                   }
                   break;
                 }
+                case 'ignoreSameValues': {
+                  if (typeof scheduleEdit?.ignoreSameValues === 'boolean') {
+                    schedule.data.ignoreSameValues = scheduleEdit.ignoreSameValues;
+                  }
+                  break;
+                }
+                case 'doNotWriteSameValue': {
+                  if (typeof scheduleEdit?.doNotWriteSameValue === 'boolean') {
+                    schedule.data.doNotWriteSameValue = scheduleEdit.doNotWriteSameValue;
+                  }
+                  break;
+                }
                 case 'weekdays': {
                   if (Array.isArray(scheduleEdit[key])) {
                     schedule.data.dow = Schedules.scheduleWeekdaysEncode(scheduleEdit.weekdays);
