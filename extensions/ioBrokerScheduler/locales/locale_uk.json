@@ -15,7 +15,7 @@
           "create": "Створити",
           "delete": "Видалити",
           "dissociate": "Розірвати зв'язок",
-          "doNotWriteSameValues": "Не встановлювати ті ж самі значення",
+          "doNotWriteSameValue": "extensions.ioBrokerScheduler.translations.doNotWriteSameValue",
           "enabled": "Увімкнено",
           "folder": "Папка",
           "high": "високий",

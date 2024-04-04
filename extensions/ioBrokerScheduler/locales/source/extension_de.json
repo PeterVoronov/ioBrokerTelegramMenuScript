@@ -21,7 +21,7 @@
         "high": "hoch",
         "high-weekends": "hoch (Wochenende)",
         "ignoreSameValues": "Ignoriere die gleichen Werte wie vorherige",
-        "doNotWriteSameValues": "Nicht die gleichen Werte schreiben",
+        "doNotWriteSameValue": "",
         "intervalStart": "Start",
         "intervalEnd": "Ende",
         "intervalSetTo": "Setze auf",

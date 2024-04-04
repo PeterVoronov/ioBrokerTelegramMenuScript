@@ -21,7 +21,7 @@
         "high": "высокий",
         "high-weekends": "высокий (выходные)",
         "ignoreSameValues": "Игнорировать те же значения, что и предыдущие",
-        "doNotWriteSameValues": "Не записывать те же значения",
+        "doNotWriteSameValue": "",
         "intervalStart": "С",
         "intervalEnd": "По",
         "intervalSetTo": "Значение для интервала",
