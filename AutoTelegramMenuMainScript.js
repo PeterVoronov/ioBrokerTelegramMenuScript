@@ -19762,34 +19762,36 @@ function telegramQueueProcess(user, messageId) {
       telegramError;
     const currentTS = Date.now(),
       resultObject = telegramSendToAdapterResponse(result, telegramObject);
-    if (!resultObject.success) {
-      if (waitForLog) {
+    if (resultObject.success !== true) {
+      if (waitForLog && resultObject.error.level === '') {
         setTimeout(() => {
           telegramSendToCallBack(result, user, telegramObject, telegramObjects, sendToTS, false);
         }, telegramDelayToCatchLog);
         return; //to be sure not process message and queue if the log check is needed to be done before
       } else {
-        if (telegramLastErrors?.size) {
-          if (user.chatId !== 0 && telegramLastErrors.has(user.chatId)) {
-            telegramError = telegramLastErrors.get(user.chatId);
-            if (telegramError.ts < sendToTS || telegramError.ts > currentTS) {
-              telegramError = null;
-            } else {
-              telegramLastErrors.delete(user.chatId);
-            }
-          } else if (user.chatId < 0 && telegramLastErrors.has(0)) {
-            const groupChatErrors = telegramLastErrors.get(0);
-            if (Array.isArray(groupChatErrors) && groupChatErrors.length) {
-              const errorIndex = groupChatErrors.findIndex((error) => error.ts >= sendToTS && error.ts < currentTS);
-              if (errorIndex >= 0) {
-                telegramError = groupChatErrors[errorIndex];
-                groupChatErrors.splice(errorIndex, 1);
+        if (resultObject.error.level === '') {
+          if (telegramLastErrors?.size) {
+            if (user.chatId !== 0 && telegramLastErrors.has(user.chatId)) {
+              telegramError = telegramLastErrors.get(user.chatId);
+              if (telegramError.ts < sendToTS || telegramError.ts > currentTS) {
+                telegramError = null;
+              } else {
+                telegramLastErrors.delete(user.chatId);
+              }
+            } else if (user.chatId < 0 && telegramLastErrors.has(0)) {
+              const groupChatErrors = telegramLastErrors.get(0);
+              if (Array.isArray(groupChatErrors) && groupChatErrors.length) {
+                const errorIndex = groupChatErrors.findIndex((error) => error.ts >= sendToTS && error.ts < currentTS);
+                if (errorIndex >= 0) {
+                  telegramError = groupChatErrors[errorIndex];
+                  groupChatErrors.splice(errorIndex, 1);
+                }
               }
             }
           }
-        }
-        if (isDefined(telegramError?.error)) {
-          resultObject.error = telegramError.error;
+          if (typeof telegramError?.error === 'object') {
+            resultObject.error = telegramError.error;
+          }
         }
         if (resultObject.error?.level) {
           warns(
@@ -19836,7 +19838,14 @@ function telegramQueueProcess(user, messageId) {
             ) {
               telegramObject[resultObject.error?.command].options.message_id = currentMessageId;
               sendTo(telegramAdapter, telegramObject, (result) => {
-                telegramSendToCallBack(result, user, telegramObject, telegramObjects, currentTS, true);
+                telegramSendToCallBack(
+                  result,
+                  user,
+                  telegramObject,
+                  telegramObjects,
+                  currentTS,
+                  telegramResponseHasNoError,
+                );
               });
               return;
             } else {
@@ -19871,7 +19880,14 @@ function telegramQueueProcess(user, messageId) {
               delete telegramObject[telegramCommandEditMessage];
               telegramObjects = [telegramObject];
               sendTo(telegramAdapter, telegramObject, (result) => {
-                telegramSendToCallBack(result, user, telegramObject, telegramObjects, currentTS, true);
+                telegramSendToCallBack(
+                  result,
+                  user,
+                  telegramObject,
+                  telegramObjects,
+                  currentTS,
+                  telegramResponseHasNoError,
+                );
               });
               return;
             }
@@ -19879,7 +19895,7 @@ function telegramQueueProcess(user, messageId) {
         }
       }
     }
-    if (resultObject.success) {
+    if (resultObject.success === true) {
       if (telegramObject.hasOwnProperty('type') && ['document', 'photo'].includes(telegramObject.type)) {
         if (nodePath.dirname(telegramObject.text).includes(temporaryFolderPrefix))
           nodeFS.rm(nodePath.dirname(telegramObject.text), {recursive: true, force: true}, (err) => {
@@ -19894,10 +19910,10 @@ function telegramQueueProcess(user, messageId) {
         cachedValueSet(user, cachedBotSendMessageId, resultObject.messageId);
       }
     }
-    if (telegramObjects.length) {
+    if (telegramObjects.length > 0) {
       telegramObject = telegramObjects.shift();
       sendTo(telegramAdapter, telegramObject, (result) => {
-        telegramSendToCallBack(result, user, telegramObject, telegramObjects, currentTS, true);
+        telegramSendToCallBack(result, user, telegramObject, telegramObjects, currentTS, telegramResponseHasNoError);
       });
     } else {
       const queueOfUser = telegramMessageQueue.get(user?.chatId);
@@ -19960,7 +19976,14 @@ function telegramQueueProcess(user, messageId) {
         const telegramObject = telegramObjects.shift(),
           sentToTimeStamp = Date.now();
         sendTo(telegramAdapter, telegramObject, (result) => {
-          telegramSendToCallBack(result, user, telegramObject, telegramObjects, sentToTimeStamp, true);
+          telegramSendToCallBack(
+            result,
+            user,
+            telegramObject,
+            telegramObjects,
+            sentToTimeStamp,
+            telegramResponseHasNoError,
+          );
         });
       }
     }
@@ -20072,7 +20095,28 @@ const telegramQueuesIsWaitingConnection = [],
   telegramDelayToCatchLog = 20,
   telegramBotSendRawId = `${telegramAdapter}.communicate.botSendRaw`,
   telegramRequestRawId = `${telegramAdapter}.communicate.requestRaw`,
-  telegramRequestPathFile = `${telegramAdapter}.communicate.pathFile`;
+  telegramRequestPathFile = `${telegramAdapter}.communicate.pathFile`,
+  telegramAdapterVersion = telegramGetAdapterVersion(),
+  telegramAdapterVersionExtendedResponseWithError = 3002001,
+  telegramResponseHasNoError = telegramAdapterVersion < telegramAdapterVersionExtendedResponseWithError;
+
+/**
+ * This function is used to get version of the Telegram adapter.
+ * @returns {number} The version of the Telegram adapter.
+ **/
+function telegramGetAdapterVersion() {
+  const adapterObjectId = 'system.adapter.telegram',
+    adapterObject = getObject(adapterObjectId),
+    adaperVersionString = adapterObject?.common?.version;
+  let version = 0;
+  if (typeof adaperVersionString === 'string' && adaperVersionString.length) {
+    const adapterVersionArray = adaperVersionString.split('.');
+    if (adapterVersionArray.length === 3) {
+      version = adapterVersionArray.reduce((acc, val, index) => acc + Number(val) * Math.pow(1000, 2 - index), 0);
+    }
+  }
+  return version;
+}
 
 /**
  * This function processes the reponce of the iobroker Telegram adapter on SendTo command.
@@ -20124,6 +20168,13 @@ function telegramSendToAdapterResponse(response, telegramObject) {
             ) {
               result.success = responseObject[result.chatId] === result.messageId;
             }
+          }
+          if (typeof responseObject?.error?.[result.chatId] === 'object') {
+            const error = result.error,
+              responseError = responseObject.error[result.chatId];
+            error.command = result.operation;
+            error.level = responseError.code;
+            [error.info, error.message] = responseError.message.replace(`${error.level}: `, '').split(': ');
           }
         } catch (error) {
           warns(`Can't parse telegram adaper response element: ${element}!`);
@@ -20472,7 +20523,9 @@ async function autoTelegramMenuInstanceInit() {
   /*** subscribe on Telegram ***/
   telegramActionOnConnected({state: getState(telegramConnectedId)});
   on({id: telegramConnectedId, change: 'ne'}, telegramActionOnConnected);
-  onLog('error', telegramActionOnLogError);
+  if (telegramResponseHasNoError) {
+    onLog('error', telegramActionOnLogError);
+  }
 
   /** load and subcribe on alerts */
   alertsInit(true);
