@@ -15,7 +15,7 @@
           "create": "Create",
           "delete": "Delete",
           "dissociate": "Dissociate",
-          "doNotWriteSameValue": "extensions.ioBrokerScheduler.translations.doNotWriteSameValue",
+          "doNotWriteSameValue": "Do not write the same value",
           "enabled": "Enabled",
           "folder": "Folder",
           "high": "high",
