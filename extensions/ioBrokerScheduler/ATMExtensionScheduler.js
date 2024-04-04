@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Extension Scheduler
- * Version: 1.0
+ * Version: 1.0.1
  * Created Date: 2024-03-15
- * Last Updated: 2024-03-28
+ * Last Updated: 2024-04-04
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -106,6 +106,8 @@ function autoTelegramMenuExtensionScheduler() {
         'normal',
         'high',
         'high-weekends',
+        'ignoreSameValues',
+        'doNotWriteSameValue',
         'intervalStart',
         'intervalEnd',
         'intervalSetTo',
@@ -145,6 +147,10 @@ function autoTelegramMenuExtensionScheduler() {
     iconFolder = '📂',
     intervalOn = '🟢',
     intervalOff = '🔴',
+    intervalOnOff = {true: intervalOn, false: intervalOff},
+    iconOn = '✅',
+    iconOff = '🚫',
+    defaultOnOff = {true: iconOn, false: iconOff},
     scheduleTemplate = {
       id: '',
       title: '',
@@ -161,6 +167,8 @@ function autoTelegramMenuExtensionScheduler() {
       },
     };
 
+  let adapterVersion = getAdapterVersion();
+
   const _autoTelegramMenuExtensionsGetCachedState = autoTelegramMenuExtensionsGetCachedStateCommand
       ? `${autoTelegramMenuExtensionsGetCachedStateCommand}`
       : 'autoTelegramMenuExtensionsGetCachedState',
@@ -169,11 +177,42 @@ function autoTelegramMenuExtensionScheduler() {
       : 'autoTelegramMenuExtensionsSetCachedState';
 
   /**
+   * This function is used to get version of the Scheduler adapter.
+   * @returns {number} The version of the Scheduler adapter.
+   **/
+  function getAdapterVersion() {
+    const adapterObjectId = `${systemPrefix}.${adapterPrefix}`,
+      adapterObject = getObject(adapterObjectId),
+      adapterVersionString = adapterObject?.common?.version;
+    let version = 0;
+    if (typeof adapterVersionString === 'string' && adapterVersionString.length) {
+      const adapterVersionArray = adapterVersionString.split('.');
+      if (adapterVersionArray.length === 3) {
+        version = adapterVersionArray.reduce((acc, val, index) => acc + Number(val) * Math.pow(1000, 2 - index), 0);
+      }
+    }
+    return version;
+  }
+
+  /**
+   * This function is used to update data about `adapter` version and apply this information.
+   * @returns {void}
+   **/
+  function adapterRefresh() {
+    adapterVersion = getAdapterVersion();
+    if (adapterVersion >= 1002001) {
+      scheduleTemplate.data['ignoreSameValues '] = false;
+      scheduleTemplate.data['doNotWriteSameValue'] = false;
+    }
+  }
+
+  /**
    * This function is used to send to "main" Auto Telegram Menu script all information about the extension.
    * @param {string=} messageId - message id to which the result will be sent
    * @param {number=} timeout - timeout for the message.
    */
   function extensionInit(messageId = extensionsRegister, timeout = extensionsTimeout) {
+    adapterRefresh();
     messageTo(messageId, extensionInfo, {timeout: timeout}, (result) => {
       if (!result.success) {
         console.warn(`Error to register ${extensionId} - ${result.error}`);
@@ -710,7 +749,7 @@ function autoTelegramMenuExtensionScheduler() {
       if (typeof schedule.data?.type === 'string' && typeof value === 'number') {
         switch (schedule.data?.type) {
           case 'onoff': {
-            result = result === 1 ? intervalOn : intervalOff;
+            result = intervalOnOff[`${result === 1}`];
             break;
           }
           case 'temperature': {
@@ -747,7 +786,7 @@ function autoTelegramMenuExtensionScheduler() {
               label: `${prefix}${this.scheduleMakePath(schedule, false, '/')}`,
               value: this.scheduleIsEnabled(schedule) === true,
               convert: 'boolean',
-              options: {icons: {true: intervalOn, false: intervalOff}},
+              options: {icons: intervalOnOff},
             },
             {
               label: ` ${prefix}${getTranslation(translations, 'type')}`,
@@ -891,6 +930,7 @@ function autoTelegramMenuExtensionScheduler() {
    * Register the reaction on the request to process the "schedule" `button` item/sub-items from the "main" script.
    **/
   onMessage(`${extensionId}#${idSchedules}`, ({data, translations}, callback) => {
+    adapterRefresh();
     let options = data.options || {},
       {device, states, parentStateId, parent, item, subItem, index, subIndex, mode, valueOptions, icons} = options,
       parentStateType = options.parentStateType || '',
@@ -1524,6 +1564,53 @@ function autoTelegramMenuExtensionScheduler() {
                   submenu: messageToId,
                 },
               );
+              if (adapterVersion >= 1002001) {
+                const icons = Object.values(defaultOnOff);
+                menuItem.submenu.splice(
+                  2,
+                  0,
+                  {
+                    name: getTranslation(translations, 'ignoreSameValues'),
+                    id: 'ignoreSameValues',
+                    extensionId: extensionId,
+                    group: 'ignore',
+                    type: 'internalMenuItem',
+                    command: 'editValue',
+                    options: {
+                      ...options,
+                      subItem: 'edit.ignoreSameValues',
+                      value: schedule.data?.ignoreSameValues,
+                      mode: 'edit',
+                      icons: icons,
+                      valueOptions: {
+                        ...options.valueOptions,
+                        type: 'boolean',
+                      },
+                    },
+                    submenu: [],
+                  },
+                  {
+                    name: getTranslation(translations, 'doNotWriteSameValue'),
+                    id: 'doNotWriteSameValue',
+                    extensionId: extensionId,
+                    group: 'ignore',
+                    type: 'internalMenuItem',
+                    command: 'editValue',
+                    options: {
+                      ...options,
+                      subItem: 'edit.doNotWriteSameValue',
+                      value: schedule.data?.doNotWriteSameValue,
+                      mode: 'edit',
+                      icons: icons,
+                      valueOptions: {
+                        ...options.valueOptions,
+                        type: 'boolean',
+                      },
+                    },
+                    submenu: [],
+                  },
+                );
+              }
               if (mode === 'browse') {
                 if (schedules.scheduleIsCanBeDeleted(item)) {
                   menuItem.submenu.push({
@@ -1763,6 +1850,7 @@ function autoTelegramMenuExtensionScheduler() {
    **/
   onMessage(`${extensionId}#${idProperties}`, ({data, translations}, callback) => {
     if (typeof data === 'object') {
+      adapterRefresh();
       const deviceId = data.deviceId,
         extensions = data.extensions;
       if (typeof deviceId === 'string' && deviceId.length > 0 && typeof extensions === 'object') {
