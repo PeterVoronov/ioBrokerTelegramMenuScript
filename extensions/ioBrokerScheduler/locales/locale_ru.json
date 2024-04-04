@@ -15,7 +15,7 @@
           "create": "Создать",
           "delete": "Удалить",
           "dissociate": "Отвязать",
-          "doNotWriteSameValues": "Не записывать те же значения",
+          "doNotWriteSameValue": "Не применять то же значение",
           "enabled": "Включено",
           "folder": "Папка",
           "high": "высокий",

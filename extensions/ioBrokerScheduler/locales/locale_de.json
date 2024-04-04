@@ -15,7 +15,7 @@
           "create": "Anlegen",
           "delete": "Löschen",
           "dissociate": "Dissoziieren",
-          "doNotWriteSameValues": "Nicht die gleichen Werte schreiben",
+          "doNotWriteSameValue": "Nicht die gleichen Werte schreiben",
           "enabled": "Aktiviert",
           "folder": "Ordner",
           "high": "hoch",

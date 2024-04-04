@@ -15,7 +15,7 @@
           "create": "Create",
           "delete": "Delete",
           "dissociate": "Dissociate",
-          "doNotWriteSameValues": "Do not write the same values",
+          "doNotWriteSameValue": "Do not write the same value",
           "enabled": "Enabled",
           "folder": "Folder",
           "high": "high",

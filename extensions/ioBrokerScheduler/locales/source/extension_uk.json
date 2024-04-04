@@ -21,7 +21,7 @@
         "high": "високий",
         "high-weekends": "високий (вихідні)",
         "ignoreSameValues": "Ігнорувати ті, що залишилися як раніше",
-        "doNotWriteSameValues": "Не встановлювати ті ж самі значення",
+        "doNotWriteSameValue": "Не встановлювати те саме значення",
         "intervalStart": "З",
         "intervalEnd": "По",
         "intervalSetTo": "Значення на проміжку",
