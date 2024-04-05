@@ -4073,6 +4073,11 @@ function translationsMenuGenerateMain(user, menuItemToProcess) {
   return subMenu;
 }
 
+/**
+ * This function generates a submenu to manage the scopes of the Language setting
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, for which the description will be generated.
+ **/
 function translationsMenuGenerateManageLanguages(user, menuItemToProcess) {
   let subMenu = new Array(),
     subMenuIndex = 0;
@@ -4110,6 +4115,11 @@ function translationsMenuGenerateManageLanguages(user, menuItemToProcess) {
   return subMenu;
 }
 
+/**
+ * This function generates a submenu to manage the Languages.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, for which the description will be generated.
+ **/
 function translationsMenuGenerateManageLanguage(user, menuItemToProcess) {
   let subMenu = new Array(),
     subMenuIndex = 0;
@@ -4574,6 +4584,11 @@ function translationsMenuGenerateExtensionsTranslationsItems(user, menuItemToPro
   return subMenu;
 }
 
+/**
+ * This function generates a submenu to manage the translation download/upload.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ **/
 function translationsMenuGenerateDownloadUpload(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     options = menuItemToProcess.options || {},
@@ -4605,6 +4620,11 @@ function translationsMenuGenerateDownloadUpload(user, menuItemToProcess) {
   return subMenu;
 }
 
+/**
+ * This function generates a submenu to manage the translation upload.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ **/
 function translationsMenuGenerateUpload(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     options = menuItemToProcess.options || {},
@@ -5138,6 +5158,8 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
   }
   callback({success: true});
 }
+
+
 
 const extensionsInitCommand = autoTelegramMenuExtensionsInitCommand
     ? `${autoTelegramMenuExtensionsInitCommand}`
@@ -8994,6 +9016,11 @@ function alertsMenuItemGenerateSubscribedOn(user, itemIndex, itemName, options, 
   return menuItem;
 }
 
+/**
+ * This function generates a details about current threshold to display it in menu text part.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ **/
 function alertsMenuItemThresholdDetails(user, menuItemToProcess) {
   const options = menuItemToProcess.options,
     {function: functionId, destination: destinationId, state: stateId, id: thresholdId} = options,
@@ -9578,6 +9605,11 @@ statesCommonAttributes[triggersStatesIsExternallySetStateId] = {
   role: 'list',
 };
 
+/**
+ * This function updates a list of states, which has to be checked on origin of its value change
+ * to prevent the change of the state value by the trigger.
+ * @param {object} alerts - The list of alerts.
+ **/
 function triggersExternallySetStatesUpdate(alerts = alertsRules) {
   let statesToAdd = [],
     statesToDelete = [],
@@ -9635,6 +9667,10 @@ function triggersExternallySetStatesUpdate(alerts = alertsRules) {
   }
 }
 
+/**
+ * This function saves the list of states, which has to be checked on origin of its value change
+ * to prevent the change of the state value by the trigger.
+ **/
 function triggersExternallySetStatesSave() {
   if (typeof triggersStatesIsExternallySet === 'object' && !Array.isArray(triggersStatesIsExternallySet)) {
     const stringValue = jsonStringify(triggersStatesIsExternallySet);
@@ -9650,6 +9686,10 @@ function triggersExternallySetStatesSave() {
   }
 }
 
+/**
+ * This function loads the list of states, which has to be checked on origin of its value change
+ * to prevent the change of the state value by the trigger.
+ **/
 function triggersExternallySetStatesLoad() {
   if (existsState(triggersStatesIsExternallySetStateIdFull)) {
     const stateObject = getState(triggersStatesIsExternallySetStateIdFull);
@@ -9665,6 +9705,10 @@ function triggersExternallySetStatesLoad() {
   }
 }
 
+/**
+ * This function  process the state object with changed value and save the information about the origin of the change.
+ * @param {object} object - The state object.
+ **/
 function triggersExternallySetStatesProcess(object) {
   const state = object.state,
     value = state.val,
@@ -9675,6 +9719,9 @@ function triggersExternallySetStatesProcess(object) {
   }
 }
 
+/**
+ * This function subscribes to the states, which has to be checked on origin of its value change
+ */
 function triggersExternallySetStatesSubscribe() {
   if (triggersStatesIsExternallySetOn !== undefined) {
     unsubscribe(triggersStatesIsExternallySetOn);
@@ -13835,6 +13882,17 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
   return menuItem;
 }
 
+/**
+ * This function generates menu item which call the user input for the weekdays manage.
+ * @param {object} user - The user object.
+ * @param {string} upperItemIndex - The upper level item menu index.
+ * @param {number} itemIndex - The index of an item to be created.
+ * @param {string} itemName - The name of the menu item.
+ * @param {string} groupId - The name of the menu item.
+ * @param {object} itemValues - The object with the values for the menu item.
+ * @param {object} options - The options to be processed by appropriate command backend.
+ * @returns {object} The menu item object {index:..., name:..., icon:..., command:..., submenu:[...]}
+ **/
 function menuMenuItemGenerateEditWeekDays(user, upperItemIndex, itemIndex, itemName, groupId, itemValues, options) {
   const localDaysOfWeek = getLocalDaysOfWeekNames(configOptions.getOption(cfgMenuLanguage, user), 'long'),
     daysOfWeekMap = new Map();
