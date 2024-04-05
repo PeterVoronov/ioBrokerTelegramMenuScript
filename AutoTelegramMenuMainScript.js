@@ -447,7 +447,7 @@ const configOptionsParameters = {
     [cfgMenuLanguage]: {
       type: 'string',
       systemLevel: false,
-      hidden: false,
+      hidden: true,
       default: 'ru',
       description: 'Menu display language',
     },
@@ -1221,111 +1221,6 @@ class ConfigOptions {
           return itemName;
         }
       },
-      menuSubMenuLanguage = (user, menuItemToProcess) => {
-        let subMenu = new Array(),
-          subMenuIndex = 0;
-        const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
-          {scope: optionScope, value: currentLanguage, item: cfgItem} = menuItemToProcess.options;
-        Object.keys(translationsList)
-          .sort() // NOSONAR
-          .forEach((languageId) => {
-            const subMenuItem = {
-              index: `${currentIndex}.${subMenuIndex}`,
-              name: `${languageId}`,
-              icon: currentLanguage === languageId ? configOptions.getOption(cfgDefaultIconOn) : '',
-              command: currentLanguage === languageId ? cmdNoOperation : '',
-              submenu: new Array(),
-            };
-            if (currentLanguage !== languageId) {
-              let subSubMenuIndex = 0;
-              const currentCommandOptions = {
-                dataType: dataTypeConfig,
-                item: cfgItem,
-                scope: optionScope,
-                value: languageId,
-              };
-              subSubMenuIndex = subMenuItem.submenu.push({
-                index: `${currentIndex}.${subMenuIndex}.${subSubMenuIndex}`,
-                name: `${translationsItemCoreGet(user, 'cmdItemSelect')}`,
-                icon: '',
-                command: cmdItemPress,
-                options: currentCommandOptions,
-                submenu: [],
-              });
-              subMenuItem.submenu.push(
-                menuMenuItemGenerateDeleteItem(
-                  user,
-                  `${currentIndex}.${subMenuIndex}`,
-                  subSubMenuIndex,
-                  currentCommandOptions,
-                ),
-              );
-            }
-            subMenuIndex = subMenu.push(subMenuItem);
-          });
-        if (optionScope === configOptionScopeGlobal) {
-          subMenuIndex = subMenu.push({
-            index: `${currentIndex}.${subMenuIndex}`,
-            name: `${translationsItemCoreGet(user, cmdItemAdd)}`,
-            icon: iconItemPlus,
-            options: {item: cfgItem, scope: optionScope},
-            group: 'addNew',
-            submenu: (user, menuItemToProcess) => {
-              let subMenu = [],
-                subMenuIndex = 0;
-              const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
-                {item: cfgItem, scope: optionScope} = menuItemToProcess.options;
-              if (cachedValueExists(user, cachedConfigNewLanguageId)) {
-                const newLanguageId = translationsValidateLanguageId(cachedValueGet(user, cachedConfigNewLanguageId));
-                if (newLanguageId?.length) {
-                  subMenu.push({
-                    index: `${currentIndex}.${subMenuIndex}`,
-                    name: `${translationsItemCoreGet(user, 'cmdCreateWithId')} = '${newLanguageId}'`,
-                    icon: iconItemApply,
-                    group: cmdItemsProcess,
-                    command: cmdItemsProcess,
-                    options: {
-                      dataType: dataTypeConfig,
-                      item: cfgItem,
-                      scope: optionScope,
-                      value: newLanguageId,
-                    },
-                    submenu: [],
-                  });
-                  cachedValueDelete(user, cachedConfigNewLanguageId);
-                } else {
-                  subMenu.push(
-                    menuMenuItemGenerateEditItem(
-                      user,
-                      currentIndex,
-                      subMenuIndex,
-                      `${translationsItemCoreGet(user, 'cmdFixId')} = '${cachedValueGet(
-                        user,
-                        cachedConfigNewLanguageId,
-                      )}'`,
-                      '',
-                      {dataType: dataTypeConfig, item: cfgItem, scope: optionScope},
-                    ),
-                  );
-                }
-              } else {
-                subMenu.push(
-                  menuMenuItemGenerateEditItem(
-                    user,
-                    currentIndex,
-                    subMenuIndex,
-                    translationsItemCoreGet(user, 'cmdSetId'),
-                    '',
-                    {dataType: dataTypeConfig, item: cfgItem, scope: optionScope},
-                  ),
-                );
-              }
-              return subMenu;
-            },
-          });
-        }
-        return subMenu;
-      },
       menuSubMenuGraphsIntervals = (user, menuItemToProcess) => {
         let subMenu = new Array(),
           subMenuIndex = 0;
@@ -1467,11 +1362,6 @@ class ConfigOptions {
             if (isSystemLevelOption || optionScope === configOptionScopeUser)
               currentItem.name = formatItemName(currentItem.name, currentOptionValue, itemType);
             switch (cfgItem) {
-              case cfgMenuLanguage:
-                subMenuItem.options = {item: cfgItem, scope: optionScope, value: currentOptionValue};
-                subMenuItem.submenu = menuSubMenuLanguage;
-                break;
-
               case cfgGraphsIntervals:
                 subMenuItem.options = {item: cfgItem, scope: optionScope, [menuOptionHorizontalNavigation]: true};
                 subMenuItem.submenu = menuSubMenuGraphsIntervals;
@@ -1701,6 +1591,7 @@ class MenuRoles {
         [rolesDefaultUser]: [
           {mask: rolesMaskAnyItem, accessLevel: rolesAccessLevelSelective},
           {mask: `setup${rolesIdAndMaskDelimiter}config`, accessLevel: rolesAccessLevelSelective},
+          {mask: `setup${rolesIdAndMaskDelimiter}${dataTypeTranslation}`, accessLevel: rolesAccessLevelSelective},
           {mask: `setup${rolesIdAndMaskDelimiter}alerts`, accessLevel: rolesAccessLevelFull},
           {mask: `setup${rolesIdAndMaskDelimiter}${rolesMaskAnyValue}`, accessLevel: rolesAccessLevelForbidden},
         ],
@@ -4118,49 +4009,207 @@ function translationsMenuGenerateMain(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     options = menuItemToProcess.options || {},
     currentAccessLevel = menuItemToProcess.accessLevel,
-    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0;
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0;
   let subMenuIndex = 0,
     subMenu = [];
-  subMenuIndex = subMenu.push({
-    index: `${currentIndex}.${subMenuIndex}`,
-    name: translationsItemMenuGet(user, 'TranslationMenuItems'),
-    icon: iconItemTranslation,
-    id: 'menu',
-    options: {...options, translationPart: 'menu'},
-    submenu: translationsMenuGenerateBasicItems,
-  });
-  subMenuIndex = subMenu.push({
-    index: `${currentIndex}.${subMenuIndex}`,
-    name: translationsItemMenuGet(user, 'TranslationCommandItems'),
-    icon: iconItemTranslation,
-    id: 'cmd',
-    options: {...options, translationPart: 'cmd'},
-    submenu: translationsMenuGenerateBasicItems,
-  });
-  subMenuIndex = subMenu.push({
-    index: `${currentIndex}.${subMenuIndex}`,
-    name: translationsItemMenuGet(user, 'TranslationTextItems'),
-    icon: iconItemTranslation,
-    id: 'text',
-    options: {...options, translationPart: 'text'},
-    submenu: translationsMenuGenerateBasicItems,
-  });
   if (isCurrentAccessLevelAllowModify) {
-    const menuItem = objectDeepClone(menuItemToProcess);
-    if (typeof menuItem?.options !== 'object') menuItem.options = {};
-    menuItem.options.offset = subMenuIndex;
-    translationsMenuGenerateDownloadUpload(user, menuItem).forEach((subMenuItem) => {
-      subMenuIndex = subMenu.push(subMenuItem);
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemCoreGet(user, cfgMenuLanguage),
+      icon: iconItemTranslation,
+      id: 'language',
+      accessLevel: currentAccessLevel,
+      options: {...options, dataType: dataTypeConfig, item: cfgMenuLanguage},
+      submenu: translationsMenuGenerateManageLanguages,
     });
   }
-  subMenuIndex = subMenu.push({
-    index: `${currentIndex}.${subMenuIndex}`,
-    name: translationsItemMenuGet(user, 'translation', idExtensions),
-    icon: iconItemTranslation,
-    id: idExtensions,
-    options: {...options, translationPart: idExtensions},
-    submenu: translationsMenuGenerateManageExtensions,
+  if (isCurrentAccessLevelFull) {
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemMenuGet(user, 'TranslationMenuItems'),
+      icon: iconItemTranslation,
+      id: 'menu',
+      accessLevel: currentAccessLevel,
+      options: {...options, translationPart: 'menu'},
+      submenu: translationsMenuGenerateBasicItems,
+    });
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemMenuGet(user, 'TranslationCommandItems'),
+      icon: iconItemTranslation,
+      id: 'cmd',
+      accessLevel: currentAccessLevel,
+      options: {...options, translationPart: 'cmd'},
+      submenu: translationsMenuGenerateBasicItems,
+    });
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemMenuGet(user, 'TranslationTextItems'),
+      icon: iconItemTranslation,
+      id: 'text',
+      accessLevel: currentAccessLevel,
+      options: {...options, translationPart: 'text'},
+      submenu: translationsMenuGenerateBasicItems,
+    });
+    if (isCurrentAccessLevelAllowModify) {
+      const menuItem = objectDeepClone(menuItemToProcess);
+      if (typeof menuItem?.options !== 'object') menuItem.options = {};
+      menuItem.options.offset = subMenuIndex;
+      translationsMenuGenerateDownloadUpload(user, menuItem).forEach((subMenuItem) => {
+        subMenuIndex = subMenu.push(subMenuItem);
+      });
+    }
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemMenuGet(user, 'translation', idExtensions),
+      icon: iconItemTranslation,
+      id: idExtensions,
+      accessLevel: currentAccessLevel,
+      options: {...options, translationPart: idExtensions},
+      submenu: translationsMenuGenerateManageExtensions,
+    });
+  }
+  return subMenu;
+}
+
+function translationsMenuGenerateManageLanguages(user, menuItemToProcess) {
+  let subMenu = new Array(),
+    subMenuIndex = 0;
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    options = menuItemToProcess.options || {},
+    currentAccessLevel = menuItemToProcess.accessLevel,
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0,
+    optionScopes = [configOptionScopeUser];
+  if (isCurrentAccessLevelFull) {
+    optionScopes.unshift(configOptionScopeGlobal);
+  }
+  optionScopes.forEach((optionScope) => {
+    const currentLanguage =
+        optionScope === configOptionScopeGlobal
+          ? configOptions.getOption(cfgMenuLanguage)
+          : configOptions.getOption(cfgMenuLanguage, user),
+      currentName = translationsItemMenuGet(
+        user,
+        'SetValue',
+        optionScope === configOptionScopeGlobal ? configOptionScopeGlobal : '',
+      ),
+      isThisLevelAllowModify =
+        optionScope === configOptionScopeGlobal ? isCurrentAccessLevelFull : isCurrentAccessLevelAllowModify,
+      subMenuItem = {
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: `${currentName} [${currentLanguage}]`,
+        icon: iconItemEdit,
+        accessLevel: currentAccessLevel,
+        options: {...options, scope: optionScope, value: currentLanguage},
+      };
+    if (isThisLevelAllowModify) subMenuItem.submenu = translationsMenuGenerateManageLanguage;
+    subMenuIndex = subMenu.push(subMenuItem);
   });
+  return subMenu;
+}
+
+function translationsMenuGenerateManageLanguage(user, menuItemToProcess) {
+  let subMenu = new Array(),
+    subMenuIndex = 0;
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    {scope: optionScope, value: currentLanguage, item: cfgItem} = menuItemToProcess.options;
+  Object.keys(translationsList)
+    .sort() // NOSONAR
+    .forEach((languageId) => {
+      const subMenuItem = {
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: `${languageId}`,
+        icon: currentLanguage === languageId ? configOptions.getOption(cfgDefaultIconOn) : '',
+        command: currentLanguage === languageId ? cmdNoOperation : '',
+        submenu: new Array(),
+      };
+      if (currentLanguage !== languageId) {
+        let subSubMenuIndex = 0;
+        const currentCommandOptions = {
+          dataType: dataTypeConfig,
+          item: cfgItem,
+          scope: optionScope,
+          value: languageId,
+        };
+        subSubMenuIndex = subMenuItem.submenu.push({
+          index: `${currentIndex}.${subMenuIndex}.${subSubMenuIndex}`,
+          name: `${translationsItemCoreGet(user, 'cmdItemSelect')}`,
+          icon: '',
+          command: cmdItemPress,
+          options: currentCommandOptions,
+          submenu: [],
+        });
+        subMenuItem.submenu.push(
+          menuMenuItemGenerateDeleteItem(
+            user,
+            `${currentIndex}.${subMenuIndex}`,
+            subSubMenuIndex,
+            currentCommandOptions,
+          ),
+        );
+      }
+      subMenuIndex = subMenu.push(subMenuItem);
+    });
+  if (optionScope === configOptionScopeGlobal) {
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: `${translationsItemCoreGet(user, cmdItemAdd)}`,
+      icon: iconItemPlus,
+      options: {item: cfgItem, scope: optionScope},
+      group: 'addNew',
+      submenu: (user, menuItemToProcess) => {
+        let subMenu = [],
+          subMenuIndex = 0;
+        const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+          {item: cfgItem, scope: optionScope} = menuItemToProcess.options;
+        if (cachedValueExists(user, cachedConfigNewLanguageId)) {
+          const newLanguageId = translationsValidateLanguageId(cachedValueGet(user, cachedConfigNewLanguageId));
+          if (newLanguageId?.length) {
+            subMenu.push({
+              index: `${currentIndex}.${subMenuIndex}`,
+              name: `${translationsItemCoreGet(user, 'cmdCreateWithId')} = '${newLanguageId}'`,
+              icon: iconItemApply,
+              group: cmdItemsProcess,
+              command: cmdItemsProcess,
+              options: {
+                dataType: dataTypeConfig,
+                item: cfgItem,
+                scope: optionScope,
+                value: newLanguageId,
+              },
+              submenu: [],
+            });
+            cachedValueDelete(user, cachedConfigNewLanguageId);
+          } else {
+            subMenu.push(
+              menuMenuItemGenerateEditItem(
+                user,
+                currentIndex,
+                subMenuIndex,
+                `${translationsItemCoreGet(user, 'cmdFixId')} = '${cachedValueGet(user, cachedConfigNewLanguageId)}'`,
+                '',
+                {dataType: dataTypeConfig, item: cfgItem, scope: optionScope},
+              ),
+            );
+          }
+        } else {
+          subMenu.push(
+            menuMenuItemGenerateEditItem(
+              user,
+              currentIndex,
+              subMenuIndex,
+              translationsItemCoreGet(user, 'cmdSetId'),
+              '',
+              {dataType: dataTypeConfig, item: cfgItem, scope: optionScope},
+            ),
+          );
+        }
+        return subMenu;
+      },
+    });
+  }
   return subMenu;
 }
 
@@ -17833,6 +17882,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                   commandOptions.value,
                 );
                 menuPositionCurrent.splice(-1, 1);
+                menuCacheClearAt(user, []);
                 break;
               default:
                 configOptions.setOption(
