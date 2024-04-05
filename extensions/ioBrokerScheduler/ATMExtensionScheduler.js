@@ -2,7 +2,7 @@
  * Script Name: ATM Extension Scheduler
  * Version: 1.0.1
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-04
+ * Last Updated: 2024-04-05
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -178,12 +178,16 @@ function autoTelegramMenuExtensionScheduler() {
 
   /**
    * This function is used to get version of the Scheduler adapter.
+   * @param {string=} versionString - The version string.
    * @returns {number} The version of the Scheduler adapter.
    **/
-  function getAdapterVersion() {
-    const adapterObjectId = `${systemPrefix}.${adapterPrefix}`,
-      adapterObject = getObject(adapterObjectId),
+  function getAdapterVersion(versionString) {
+    let adapterVersionString = versionString;
+    if (typeof adapterVersionString !== 'string') {
+      const adapterObjectId = `${systemPrefix}.${adapterPrefix}`,
+        adapterObject = getObject(adapterObjectId);
       adapterVersionString = adapterObject?.common?.version;
+    }
     let version = 0;
     if (typeof adapterVersionString === 'string' && adapterVersionString.length) {
       const adapterVersionArray = adapterVersionString.split('.');
@@ -196,13 +200,16 @@ function autoTelegramMenuExtensionScheduler() {
 
   /**
    * This function is used to update data about `adapter` version and apply this information.
+   * @param {string=} versionString - The version string.
    * @returns {void}
    **/
-  function adapterRefresh() {
-    adapterVersion = getAdapterVersion();
+  function adapterRefresh(versionString) {
+    adapterVersion = getAdapterVersion(versionString);
     if (adapterVersion >= 1002001) {
-      scheduleTemplate.data['ignoreSameValues '] = false;
-      scheduleTemplate.data['doNotWriteSameValue'] = false;
+      if (typeof scheduleTemplate.data['ignoreSameValues'] !== 'boolean') {
+        scheduleTemplate.data['ignoreSameValues '] = false;
+        scheduleTemplate.data['doNotWriteSameValue'] = false;
+      }
     }
   }
 
@@ -213,11 +220,13 @@ function autoTelegramMenuExtensionScheduler() {
    */
   function extensionInit(messageId = extensionsRegister, timeout = extensionsTimeout) {
     adapterRefresh();
-    messageTo(messageId, extensionInfo, {timeout: timeout}, (result) => {
-      if (!result.success) {
-        console.warn(`Error to register ${extensionId} - ${result.error}`);
-      }
-    });
+    if (adapterVersion > 0 ) {
+      messageTo(messageId, extensionInfo, {timeout: timeout}, (result) => {
+        if (!result.success) {
+          console.warn(`Error to register ${extensionId} - ${result.error}`);
+        }
+      });
+    }
   }
 
   /**
@@ -295,7 +304,8 @@ function autoTelegramMenuExtensionScheduler() {
      **/
     load() {
       this.#schedules = new Array();
-      let adapterIndex = 0;
+      let adapterIndex = 0,
+        versionIsUpdated = false;
       while (Schedules.adapterIsAvailable(adapterIndex)) {
         const adapter = getObject(`${systemPrefix}.${adapterPrefix}.${adapterIndex}`);
         if (
@@ -304,6 +314,10 @@ function autoTelegramMenuExtensionScheduler() {
           adapter.type === 'instance' &&
           adapter.common?.name === adapterName
         ) {
+          if (!versionIsUpdated) {
+            adapterRefresh(adapter.common?.['version']);
+            versionIsUpdated = true;
+          }
           if (Array.isArray(adapter.native?.profiles) && adapter.native.profiles.length > 0) {
             const profiles = adapter.native.profiles;
             profiles.forEach((profile) => {
@@ -933,7 +947,6 @@ function autoTelegramMenuExtensionScheduler() {
    * Register the reaction on the request to process the "schedule" `button` item/sub-items from the "main" script.
    **/
   onMessage(`${extensionId}#${idSchedules}`, ({data, translations}, callback) => {
-    adapterRefresh();
     let options = data.options || {},
       {device, states, parentStateId, parent, item, subItem, index, subIndex, mode, valueOptions, icons} = options,
       parentStateType = options.parentStateType || '',
@@ -1865,7 +1878,6 @@ function autoTelegramMenuExtensionScheduler() {
    **/
   onMessage(`${extensionId}#${idProperties}`, ({data, translations}, callback) => {
     if (typeof data === 'object') {
-      adapterRefresh();
       const deviceId = data.deviceId,
         extensions = data.extensions;
       if (typeof deviceId === 'string' && deviceId.length > 0 && typeof extensions === 'object') {
