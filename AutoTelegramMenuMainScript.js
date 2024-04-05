@@ -336,7 +336,7 @@ const configOptionsParameters = {
       step: 10,
       unit: 'ms',
       systemLevel: true,
-      hidden: false,
+      hidden: true,
       default: 500,
       description: 'Timeout to wait an answer from extensions',
     },
@@ -671,12 +671,21 @@ class ConfigOptions {
   }
 
   /**
+   * This method get the details about the configuration item.
+   * @param {string} cfgItem - The id of the configuration item.
+   * @returns {object} The details of the configuration item.
+   **/
+  getOptionDetails(cfgItem) {
+    return this.configOptions[cfgItem];
+  }
+
+  /**
    * This method checks, if the current config item is exists
    * @param {string} cfgItem - The id of the configuration item.
    * @param {object=} user - The user object.
    * @returns {boolean} A boolean value.
    */
-  existsOption(cfgItem, user) {
+  existsOptionValue(cfgItem, user) {
     if (this.isUserConfigOption(cfgItem, user)) {
       if (this.perUserConfig.has(user.userId)) {
         const perUserConfig = this.perUserConfig.get(user.userId);
@@ -695,7 +704,7 @@ class ConfigOptions {
    * @returns {boolean} A boolean value.
    */
   existsOptionState(cfgItem, user) {
-    if (this.existsOption(cfgItem, user)) {
+    if (this.existsOptionValue(cfgItem, user)) {
       const stateId = this.#getStateId(cfgItem, user);
       return existsState(stateId);
     }
@@ -709,10 +718,10 @@ class ConfigOptions {
    * @param {object=} user - The user object.
    * @returns {any} A copy of the value of the configuration item.
    */
-  getOption(cfgItem, user) {
-    if (this.isUserConfigOption(cfgItem, user) && this.existsOption(cfgItem, user)) {
+  getOptionValue(cfgItem, user) {
+    if (this.isUserConfigOption(cfgItem, user) && this.existsOptionValue(cfgItem, user)) {
       return objectDeepClone(this.perUserConfig.get(user.userId)[cfgItem]);
-    } else if (this.existsOption(cfgItem)) {
+    } else if (this.existsOptionValue(cfgItem)) {
       return objectDeepClone(this.globalConfig[cfgItem]);
     } else {
       return undefined;
@@ -726,16 +735,17 @@ class ConfigOptions {
    * @param {object=} user - The user object.
    * @returns {any} A copy of the value of the configuration item.
    */
-  getOptionWithModifier(cfgItem, user) {
-    let result = this.getOption(cfgItem, user);
+  getOptionValueWithModifier(cfgItem, user) {
+    let result = this.getOptionValue(cfgItem, user);
     switch (cfgItem) {
       case cfgSummaryTextLengthMax:
         if (
           user.userId != user.chatId &&
           typeof result === 'number' &&
-          (this.existsOption(cfgTextLengthModifierForGChats, user) || this.existsOption(cfgTextLengthModifierForGChats))
+          (this.existsOptionValue(cfgTextLengthModifierForGChats, user) ||
+            this.existsOptionValue(cfgTextLengthModifierForGChats))
         ) {
-          result += this.getOption(cfgTextLengthModifierForGChats, user);
+          result += this.getOptionValue(cfgTextLengthModifierForGChats, user);
         }
         break;
 
@@ -752,7 +762,7 @@ class ConfigOptions {
    * @param {function} functionToProcess - This is the function that will be called when the option is changed.
    */
   subscribeOnOption(cfgItem, functionToProcess) {
-    if (this.existsOption(cfgItem) && typeof functionToProcess === 'function') {
+    if (this.existsOptionValue(cfgItem) && typeof functionToProcess === 'function') {
       this.externalSubscriptions.set(cfgItem, functionToProcess);
     }
   }
@@ -762,7 +772,7 @@ class ConfigOptions {
    * @param {string} cfgItem - The id of the configuration item.
    */
   unSubscribeOnOption(cfgItem) {
-    if (this.existsOption(cfgItem) && this.externalSubscriptions.has(cfgItem)) {
+    if (this.existsOptionValue(cfgItem) && this.externalSubscriptions.has(cfgItem)) {
       this.externalSubscriptions.delete(cfgItem);
     }
   }
@@ -804,20 +814,20 @@ class ConfigOptions {
    * @param {object|undefined} user - The user object.
    * @param {any} value - The value to set the config item to.
    */
-  setOption(cfgItem, user, value) {
+  setOptionValue(cfgItem, user, value) {
     if (this.isUserConfigOption(cfgItem, user)) {
       const perUserConfig = this.perUserConfig.has(user.userId) ? this.perUserConfig.get(user.userId) : {};
-      if (jsonStringify(this.getOption(cfgItem, null)) === jsonStringify(value)) {
-        this.deleteUserOption(cfgItem, user);
+      if (jsonStringify(this.getOptionValue(cfgItem, null)) === jsonStringify(value)) {
+        this.deleteUserOptionValue(cfgItem, user);
       } else {
         perUserConfig[cfgItem] = value;
         this.perUserConfig.set(user.userId, perUserConfig);
-        this.saveOption(cfgItem, user);
+        this.saveOptionValue(cfgItem, user);
       }
       if (cfgItem === cfgUpdateMessageTime) this.functionScheduleMenuMessageRenew(value, user.userId);
     } else {
       this.globalConfig[cfgItem] = value;
-      this.saveOption(cfgItem);
+      this.saveOptionValue(cfgItem);
       if (cfgItem === cfgUpdateMessageTime) this.functionScheduleMenuMessageRenew(value);
       if (cfgItem === cfgMenuRefreshInterval) this.setScheduler();
     }
@@ -828,7 +838,7 @@ class ConfigOptions {
    * @param {string} cfgItem - The id of the config item.
    * @param {object} user - The user object.
    */
-  deleteUserOption(cfgItem, user) {
+  deleteUserOptionValue(cfgItem, user) {
     if (this.isUserConfigOption(cfgItem, user)) {
       const perUserConfig = this.perUserConfig.has(user.userId) ? this.perUserConfig.get(user.userId) : {};
       delete perUserConfig[cfgItem];
@@ -852,7 +862,7 @@ class ConfigOptions {
    * @param {any} value - the value to be parsed
    * @returns {any} The result of the parseOption function.
    */
-  parseOption(cfgItem, value) {
+  parseOptionValue(cfgItem, value) {
     const cfgItemType = this.configOptions[cfgItem].type;
     let result,
       valueToParseType = typeToText(value);
@@ -927,13 +937,13 @@ class ConfigOptions {
    * @param {string} cfgItem - The id of the config item to load.
    * @param {object=} user - The user object.
    */
-  loadOption(cfgItem, user) {
+  loadOptionValue(cfgItem, user) {
     const stateId = this.#getStateId(cfgItem, user);
     if (existsState(stateId)) {
-      const actualValue = this.parseOption(cfgItem, getState(stateId).val);
-      if (isDefined(actualValue)) this.setOption(cfgItem, user, actualValue);
+      const actualValue = this.parseOptionValue(cfgItem, getState(stateId).val);
+      if (isDefined(actualValue)) this.setOptionValue(cfgItem, user, actualValue);
     } else if (!this.isUserConfigOption(cfgItem, user)) {
-      this.saveOption(cfgItem, user);
+      this.saveOptionValue(cfgItem, user);
     }
   }
 
@@ -941,9 +951,9 @@ class ConfigOptions {
    * This method loads values of the configuration item from the global and the user contexts.
    * @param {object=} user - The user object.
    */
-  loadOptions(user) {
+  loadOptionsValues(user) {
     for (const cfgItem of Object.keys(this.globalConfig)) {
-      if (!user || this.isUserConfigOption(cfgItem, user)) this.loadOption(cfgItem, user);
+      if (!user || this.isUserConfigOption(cfgItem, user)) this.loadOptionValue(cfgItem, user);
     }
     if (!user) {
       /** it will check all possible states under 'this.prefix' ... **/
@@ -973,14 +983,14 @@ class ConfigOptions {
         if (cfgItemPath.length === 2) {
           const [cfgItemPrefix, cfgItem] = cfgItemPath;
           if (
-            this.existsOption(cfgItem) &&
+            this.existsOptionValue(cfgItem) &&
             (cfgItemPrefix === configOptionScopeGlobal ||
               // @ts-ignore
               !isNaN(cfgItemPrefix))
           ) {
-            const actualValue = this.parseOption(cfgItem, obj.state.val);
+            const actualValue = this.parseOptionValue(cfgItem, obj.state.val);
             if (isDefined(actualValue)) {
-              this.setOption(
+              this.setOptionValue(
                 cfgItem,
                 cfgItemPrefix === configOptionScopeGlobal ? null : {userId: Number(cfgItemPrefix)},
                 actualValue,
@@ -1007,8 +1017,8 @@ class ConfigOptions {
    * @param {string} cfgItem - The id of the config item
    * @param {object=} user - The user object, which is null if it is global option
    */
-  saveOption(cfgItem, user) {
-    let currentValue = this.getOption(cfgItem, user),
+  saveOptionValue(cfgItem, user) {
+    let currentValue = this.getOptionValue(cfgItem, user),
       stateType = typeToText(currentValue);
     if (isDefined(currentValue)) {
       const id = this.#getStateId(cfgItem, user);
@@ -1059,7 +1069,7 @@ class ConfigOptions {
       Object.keys(this.globalConfig).forEach((cfgItem) => {
         if (backupData.globalConfig.hasOwnProperty(cfgItem) && isDefined(backupData.globalConfig[cfgItem])) {
           if (this.globalConfig[cfgItem] !== backupData.globalConfig[cfgItem])
-            this.setOption(cfgItem, null, backupData.globalConfig[cfgItem]);
+            this.setOptionValue(cfgItem, null, backupData.globalConfig[cfgItem]);
         }
       });
       if (this.perUserConfig.size) {
@@ -1073,7 +1083,7 @@ class ConfigOptions {
               : undefined;
           Object.keys(userConfig).forEach((cfgItem) => {
             if (!(userConfigBackup?.hasOwnProperty(cfgItem) && isDefined(userConfigBackup[cfgItem]))) {
-              this.deleteUserOption(cfgItem, {userId});
+              this.deleteUserOptionValue(cfgItem, {userId});
             }
           });
         });
@@ -1091,7 +1101,7 @@ class ConfigOptions {
               isDefined(userConfigData[cfgItem])
             ) {
               if (this.globalConfig[cfgItem] !== userConfigData[cfgItem])
-                this.setOption(cfgItem, {userId}, userConfigData[cfgItem]);
+                this.setOptionValue(cfgItem, {userId}, userConfigData[cfgItem]);
             }
           });
         });
@@ -1116,7 +1126,7 @@ class ConfigOptions {
       isThisLevelAllowModify = isSystemLevelOption ? isCurrentAccessLevelFull : isCurrentAccessLevelAllowModify;
     let subMenuIndex = 0,
       subMenu = [];
-    let currentArray = configOptions.getOption(cfgItem, optionScope === configOptionScopeGlobal ? null : user);
+    let currentArray = configOptions.getOptionValue(cfgItem, optionScope === configOptionScopeGlobal ? null : user);
     for (const itemValue of currentArray) {
       const subMenuItem = {
         index: `${currentIndex}.${subMenuIndex}`,
@@ -1179,9 +1189,9 @@ class ConfigOptions {
       isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
       isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0,
       optionTypes = ['systemLevelOptions', 'userLevelOptions'],
-      maxStringLength = this.getOptionWithModifier(cfgSummaryTextLengthMax, user),
-      iconOn = this.getOption(cfgDefaultIconOn, user),
-      iconOff = this.getOption(cfgDefaultIconOff, user),
+      maxStringLength = this.getOptionValueWithModifier(cfgSummaryTextLengthMax, user),
+      iconOn = this.getOptionValue(cfgDefaultIconOn, user),
+      iconOff = this.getOptionValue(cfgDefaultIconOff, user),
       formatItemName = (itemName, itemValue, itemType) => {
         let itemValueText = '',
           itemNameLength = getStringLength(itemName),
@@ -1232,7 +1242,7 @@ class ConfigOptions {
           {item: cfgItem, scope: optionScope} = menuItemToProcess.options,
           isThisLevelAllowModify =
             optionScope === configOptionScopeGlobal ? isCurrentAccessLevelFull : isCurrentAccessLevelAllowModify,
-          currentIntervals = this.getOption(cfgItem, optionScope === configOptionScopeUser ? user : undefined);
+          currentIntervals = this.getOptionValue(cfgItem, optionScope === configOptionScopeUser ? user : undefined);
         const currentIntervalsMaxIndex = currentIntervals.length - 1;
         currentIntervals.forEach(({id: graphsIntervalId, minutes: graphsIntervalMinutes}, graphsIntervalIndex) => {
           const subMenuItem = {
@@ -1346,7 +1356,9 @@ class ConfigOptions {
           }
           optionScopes.forEach((optionScope) => {
             const currentOptionValue =
-                optionScope === configOptionScopeGlobal ? this.globalConfig[cfgItem] : this.getOption(cfgItem, user),
+                optionScope === configOptionScopeGlobal
+                  ? this.globalConfig[cfgItem]
+                  : this.getOptionValue(cfgItem, user),
               currentSubMenuItemName = translationsItemMenuGet(
                 user,
                 'SetValue',
@@ -1584,7 +1596,8 @@ class MenuRoles {
    * Load all roles and its rules from appropriate config item. Then init rules via `initRules`.
    */
   load() {
-    if (configOptions.existsOption(this.configId)) this.data = objectDeepClone(configOptions.getOption(this.configId));
+    if (configOptions.existsOptionValue(this.configId))
+      this.data = objectDeepClone(configOptions.getOptionValue(this.configId));
     if (Object.keys(this.data).length === 0) {
       this.data = {
         [rolesDefaultAdmin]: [{mask: rolesMaskAnyItem, accessLevel: rolesAccessLevelFull}],
@@ -1604,7 +1617,7 @@ class MenuRoles {
    * This method store the all roles and its rules in the appropriate config item.
    */
   save() {
-    configOptions.setOption(this.configId, null, this.data);
+    configOptions.setOptionValue(this.configId, null, this.data);
   }
 
   /**
@@ -2097,7 +2110,7 @@ class MenuRoles {
       }
     }
     if (maskSuffix !== rolesMaskAnyValue) {
-      const isMenuFunctionsFirst = configOptions.getOption(cfgMenuFunctionsFirst),
+      const isMenuFunctionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst),
         secondLevelDataType = isMenuFunctionsFirst ? dataTypeDestination : dataTypeFunction,
         secondLevelList = enumerationsList[secondLevelDataType].list,
         [maskSuffixHolderId, maskSuffixSubordinatedId] = maskSuffix.split('.');
@@ -2210,7 +2223,7 @@ class MenuRoles {
    * @returns {object[]} Newly generated submenu.
    */
   #menuGenerateRoleRulesAddItem(user, menuItemToProcess) {
-    const isMenuFunctionsFirst = configOptions.getOption(cfgMenuFunctionsFirst);
+    const isMenuFunctionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst);
     /**
      * This method generates a submenu to select an appropriate access level for the `mask`.
      * @param {object} user - The user object.
@@ -2630,7 +2643,7 @@ class MenuUsers extends MenuRoles {
    * Load all users definitions and its roles from appropriate config item. Then init rules via `initRules`.
    */
   load() {
-    if (configOptions.existsOption(this.configId)) this.data = configOptions.getOption(this.configId);
+    if (configOptions.existsOptionValue(this.configId)) this.data = configOptions.getOptionValue(this.configId);
     const initial = Object.keys(this.data).length === 0;
     Object.keys(this.data).forEach((user) => (this.data[user].available = false));
     const telegramUsersId = `${telegramAdapter}.communicate.users`;
@@ -2896,8 +2909,8 @@ class MenuUsers extends MenuRoles {
           };
           if (typeof currentUser[item] === 'boolean') {
             currentUserDetailsLineObject.value = currentUser[item]
-              ? configOptions.getOption(cfgDefaultIconOn, user)
-              : configOptions.getOption(cfgDefaultIconOff, user);
+              ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+              : configOptions.getOptionValue(cfgDefaultIconOff, user);
           } else {
             currentUserDetailsLineObject.value = currentUser.hasOwnProperty(item) ? currentUser[item] : currentItem;
           }
@@ -3020,7 +3033,7 @@ function translationsValidateLanguageId(languageId) {
 function translationsSave(user) {
   let translationIds = [];
   if (user) {
-    translationIds.push(configOptions.getOption(cfgMenuLanguage, user));
+    translationIds.push(configOptions.getOptionValue(cfgMenuLanguage, user));
   } else {
     translationIds = Object.keys(translationsList);
   }
@@ -3389,7 +3402,7 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
       const translationPossibleUpdateModes = translationInputVersionCompare ? ['overwrite'] : translationsUpdateModes,
         {translationPart, extensionId} = translationInfo,
         translationCurrentParts = translationPart === doAll ? translationsTopItems : [translationPart],
-        translationCurrentLanguage = configOptions.getOption(cfgMenuLanguage, user),
+        translationCurrentLanguage = configOptions.getOptionValue(cfgMenuLanguage, user),
         translationCurrent = objectDeepClone(translationsGetCurrentForUser(user));
       if (translationPossibleUpdateModes.includes(translationUpdateMode)) {
         const translationInput = translationInputFull[idTranslation];
@@ -3437,11 +3450,11 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
  * @returns {object} The current translation object.
  */
 function translationsGetCurrentForUser(user) {
-  let languageId = configOptions.getOption(cfgMenuLanguage, user),
+  let languageId = configOptions.getOptionValue(cfgMenuLanguage, user),
     currentTranslation;
   if (!translationsList[languageId]) {
     warns(`Language ${languageId}, configured for current user is not exists!`);
-    languageId = configOptions.getOption(cfgMenuLanguage);
+    languageId = configOptions.getOptionValue(cfgMenuLanguage);
   }
   if (translationsList[languageId]) {
     currentTranslation = translationsList[languageId];
@@ -3718,7 +3731,7 @@ function translationsGetObjectName(user, object, functionId, destinationId, isCo
       if (typeof objectCommonName === 'string') {
         result = objectCommonName;
       } else if (typeof objectCommonName === 'object' && !Array.isArray(objectCommonName)) {
-        const languageFromConfig = configOptions.getOption(cfgMenuLanguage, user);
+        const languageFromConfig = configOptions.getOptionValue(cfgMenuLanguage, user);
         if (objectCommonName.hasOwnProperty(languageFromConfig)) {
           result = objectCommonName[languageFromConfig];
         } else if (objectCommonName.hasOwnProperty('en')) {
@@ -3819,7 +3832,7 @@ function translationsGetPartName(user, translationPartId) {
  * @returns {object} The object, consists a translations, as a properties.
  */
 function translationsGetForExtension(user, extensionId) {
-  let translations = {currentLanguage: configOptions.getOption(cfgMenuLanguage, user)};
+  let translations = {currentLanguage: configOptions.getOptionValue(cfgMenuLanguage, user)};
   if (extensionId) {
     if (Array.isArray(extensionsList?.[extensionId]?.translationsKeys)) {
       extensionsList[extensionId].translationsKeys.forEach((translationKey) => {
@@ -3978,7 +3991,7 @@ function translationsUploadMenuItemDetails(user, menuItemToProcess) {
       _currentVersion = inputTranslation.version; // NOSONAR
     currentItemDetailsList.push({
       label: translationsItemCoreGet(user, 'cfgMenuLanguage'),
-      value: configOptions.getOption(cfgMenuLanguage, user),
+      value: configOptions.getOptionValue(cfgMenuLanguage, user),
     });
     currentItemDetailsList.push({label: translationsItemTextGet(user, 'languageInFile'), value: currentLanguage});
     if (translationPart) {
@@ -4093,8 +4106,8 @@ function translationsMenuGenerateManageLanguages(user, menuItemToProcess) {
   optionScopes.forEach((optionScope) => {
     const currentLanguage =
         optionScope === configOptionScopeGlobal
-          ? configOptions.getOption(cfgMenuLanguage)
-          : configOptions.getOption(cfgMenuLanguage, user),
+          ? configOptions.getOptionValue(cfgMenuLanguage)
+          : configOptions.getOptionValue(cfgMenuLanguage, user),
       currentName = translationsItemMenuGet(
         user,
         'SetValue',
@@ -4131,7 +4144,7 @@ function translationsMenuGenerateManageLanguage(user, menuItemToProcess) {
       const subMenuItem = {
         index: `${currentIndex}.${subMenuIndex}`,
         name: `${languageId}`,
-        icon: currentLanguage === languageId ? configOptions.getOption(cfgDefaultIconOn) : '',
+        icon: currentLanguage === languageId ? configOptions.getOptionValue(cfgDefaultIconOn) : '',
         command: currentLanguage === languageId ? cmdNoOperation : '',
         submenu: new Array(),
       };
@@ -5035,7 +5048,7 @@ function extensionsInit() {
  * This function send a message to all Extensions with request to the to send a registration Message.
  */
 function extensionsRefresh() {
-  const timeout = configOptions.getOption(cfgExternalMenuTimeout);
+  const timeout = configOptions.getOptionValue(cfgExternalMenuTimeout);
   messageTo(
     extensionsInitCommand,
     {messageId: extensionsRegisterCommand, timeout: timeout},
@@ -5159,7 +5172,119 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
   callback({success: true});
 }
 
+/**
+ * This function generates a main submenu to manage the Extensions.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, for which the description will be generated.
+ * @returns {object[]}  Newly generated submenu.
+ **/
+function extensionsMenuGenerateMain(user, menuItemToProcess) {
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    options = menuItemToProcess.options || {},
+    currentAccessLevel = menuItemToProcess.accessLevel,
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0;
+  let subMenuIndex = 0,
+    subMenu = [];
+  if (isCurrentAccessLevelFull) {
+    const optionValue = configOptions.getOptionValue(cfgExternalMenuTimeout),
+      timeoutOptionDetails = configOptions.getOptionDetails(cfgExternalMenuTimeout),
+      timeoutOptions = {
+        ...options,
+        dataType: dataTypeConfig,
+        item: cfgExternalMenuTimeout,
+        value: optionValue,
+        valueToDisplay: `${optionValue}`,
+        valueType: timeoutOptionDetails.type,
+        showValueInName: true,
+        valueOptions: {},
+      };
+    if (timeoutOptionDetails.hasOwnProperty('min')) timeoutOptions.valueOptions.min = timeoutOptionDetails.min;
+    if (timeoutOptionDetails.hasOwnProperty('max')) timeoutOptions.valueOptions.max = timeoutOptionDetails.max;
+    if (timeoutOptionDetails.hasOwnProperty('step')) timeoutOptions.valueOptions.step = timeoutOptionDetails.step;
+    if (timeoutOptionDetails.hasOwnProperty('unit')) timeoutOptions.valueOptions.unit = timeoutOptionDetails.unit;
+    subMenuIndex = subMenu.push(
+      menuMenuItemGenerateEditItemBasedOnValueType(
+        user,
+        currentIndex,
+        subMenuIndex,
+        translationsItemCoreGet(user, cfgExternalMenuTimeout),
+        'timeout',
+        timeoutOptions,
+      ),
+    );
+    subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemMenuGet(user, idExtensions, 'list'),
+      icon: iconItemExtension,
+      accessLevel: currentAccessLevel,
+      options: {...options, dataType: dataTypeExtension},
+      submenu: extensionsMenuGenerateManageExtensions,
+    });
+  }
+  return subMenu;
+}
 
+/**
+ * This function generates a submenu to manage the `extensions`.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ * @returns {object[]}  Newly generated submenu.
+ */
+function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    currentAccessLevel = menuItemToProcess.accessLevel,
+    options = menuItemToProcess.options || {};
+  let subMenuIndex = 0,
+    subMenu = [];
+  Object.keys(extensionsList)
+    .filter((extensionId) => extensionsList[extensionId]?.isAvailable === true)
+    .sort((a, b) => a.localeCompare(b))
+    .forEach((extensionId) => {
+      subMenuIndex = subMenu.push({
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: translationsItemExtensionGet(user, extensionId, extensionId),
+        icon: extensionsList[extensionId].icon,
+        text: ` (${extensionId})`,
+        accessLevel: currentAccessLevel,
+        options: {...options, extensionId: extensionId},
+        submenu: extensionsMenuGenerateManageExtension,
+      });
+    });
+  return subMenu;
+}
+
+/**
+ * This function generates a submenu to manage the `translations` for the `extensions`.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ * @returns {object[]}  Newly generated submenu.
+ */
+function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    options = menuItemToProcess.options || {},
+    currentAccessLevel = menuItemToProcess.accessLevel,
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0;
+  let subMenuIndex = 0,
+    subMenu = [];
+  // subMenuIndex = subMenu.push({
+  //   index: `${currentIndex}.${subMenuIndex}`,
+  //   name: `${translationsItemMenuGet(user, 'extensionTranslations')}`,
+  //   id: options?.extensionId || '',
+  //   group: 'itemsEdit',
+  //   options: {...options},
+  //   submenu: translationsMenuGenerateExtensionsTranslationsItems,
+  // });
+  if (isCurrentAccessLevelAllowModify) {
+    // const menuItem = objectDeepClone(menuItemToProcess);
+    // if (typeof menuItem?.options !== 'object') menuItem.options = {};
+    // menuItem.options.offset = subMenuIndex;
+    // translationsMenuGenerateDownloadUpload(user, menuItem).forEach((subMenuItem) => {
+    //   subMenu.push(subMenuItem);
+    // });
+  }
+  return subMenu;
+}
 
 const extensionsInitCommand = autoTelegramMenuExtensionsInitCommand
     ? `${autoTelegramMenuExtensionsInitCommand}`
@@ -5236,8 +5361,8 @@ const enumerationsNamesMain = 'Main',
       simplifyMenuWithOneDevice: false,
       showDestNameOnSimplify: true,
       statesSectionsCount: 1,
-      iconOn: configOptions.getOption(cfgDefaultIconOn),
-      iconOff: configOptions.getOption(cfgDefaultIconOff),
+      iconOn: configOptions.getOptionValue(cfgDefaultIconOn),
+      iconOff: configOptions.getOptionValue(cfgDefaultIconOff),
     },
     [dataTypeExtension]: {
       isAvailable: true,
@@ -5549,8 +5674,8 @@ function enumerationsRereadItemName(user, enumerationType, enumerationItemId) {
     let newName = enumerationItemId;
     if (typeof currentEnum.name === 'string') {
       newName = currentEnum.name;
-    } else if (currentEnum.name[configOptions.getOption(cfgMenuLanguage)]) {
-      newName = currentEnum.name[configOptions.getOption(cfgMenuLanguage)];
+    } else if (currentEnum.name[configOptions.getOptionValue(cfgMenuLanguage)]) {
+      newName = currentEnum.name[configOptions.getOptionValue(cfgMenuLanguage)];
     } else if (currentEnum.name.en) {
       newName = currentEnum.name.en;
     }
@@ -6045,8 +6170,8 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
           index: `${currentIndex}.${subMenuIndex}`,
           name: `${translationsItemMenuGet(user, 'statesInFolders')} (${
             currentEnumerationItem[enumerationItemAttr] === 2
-              ? configOptions.getOption(cfgDefaultIconOn, user)
-              : configOptions.getOption(cfgDefaultIconOff, user)
+              ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+              : configOptions.getOptionValue(cfgDefaultIconOff, user)
           })`,
           command: isCurrentAccessLevelAllowModify ? cmdItemPress : cmdNoOperation,
           options: {
@@ -6068,8 +6193,8 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
               index: `${currentIndex}.${subMenuIndex}`,
               name: `${translationsItemMenuGet(user, enumerationItemAttr)} (${
                 currentEnumerationItem[enumerationItemAttr]
-                  ? configOptions.getOption(cfgDefaultIconOn, user)
-                  : configOptions.getOption(cfgDefaultIconOff, user)
+                  ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+                  : configOptions.getOptionValue(cfgDefaultIconOff, user)
               })`,
               command: isCurrentAccessLevelAllowModify ? cmdItemPress : cmdNoOperation,
               options: {
@@ -6282,7 +6407,7 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
       }
     }
     if (
-      (configOptions.getOption(cfgAllowToDeleteEmptyEnums) &&
+      (configOptions.getOptionValue(cfgAllowToDeleteEmptyEnums) &&
         typeof enumerationsIsItemCanBeDeleted(enumerationType, enumerationTypeExtraId, itemIdCurrent, true) !==
           'undefined') ||
       typeof enumerationsIsItemCanBeDeleted(enumerationType, enumerationTypeExtraId, itemIdCurrent, false) !==
@@ -6375,8 +6500,8 @@ function enumerationsMenuItemDetailsEnumerationItem(user, menuItemToProcess) {
       };
       if (typeof currentEnumerationItem[item] === 'boolean') {
         currentItemDetailsLineObject.value = currentEnumerationItem[item]
-          ? configOptions.getOption(cfgDefaultIconOn, user)
-          : configOptions.getOption(cfgDefaultIconOff, user);
+          ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+          : configOptions.getOptionValue(cfgDefaultIconOff, user);
       } else if (item === 'name') {
         currentItemDetailsLineObject.value = enumerationsItemName(
           user,
@@ -6432,8 +6557,8 @@ function enumerationsMenuItemDetailsEnumerationItem(user, menuItemToProcess) {
     currentItemDetailsList.unshift({
       label: translationsItemTextGet(user, 'list', 'isAvailable'),
       value: extensionsList?.[currentItem]?.isAvailable
-        ? configOptions.getOption(cfgDefaultIconOn, user)
-        : configOptions.getOption(cfgDefaultIconOff, user),
+        ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+        : configOptions.getOptionValue(cfgDefaultIconOff, user),
     });
   }
   if (enumerationType === dataTypePrimaryEnums) {
@@ -6446,21 +6571,21 @@ function enumerationsMenuItemDetailsEnumerationItem(user, menuItemToProcess) {
       label: `${translationsItemTextGet(user, 'canBeDeleted')}`,
       value: `${
         dataTypeActiveSubItemsCount === 0
-          ? configOptions.getOption(cfgDefaultIconOn, user)
-          : configOptions.getOption(cfgDefaultIconOff, user)
+          ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+          : configOptions.getOptionValue(cfgDefaultIconOff, user)
       }`,
     });
   } else if (currentEnumerationItem.enum) {
     currentItemDetailsList.push({
       label: `${translationsItemTextGet(user, 'canBeDeleted')}`,
       value: `${
-        (configOptions.getOption(cfgAllowToDeleteEmptyEnums) &&
+        (configOptions.getOptionValue(cfgAllowToDeleteEmptyEnums) &&
           typeof enumerationsIsItemCanBeDeleted(enumerationType, enumerationTypeExtraId, currentItem, true) !==
             'undefined') ||
         typeof enumerationsIsItemCanBeDeleted(enumerationType, enumerationTypeExtraId, currentItem, false) !==
           'undefined'
-          ? configOptions.getOption(cfgDefaultIconOn, user)
-          : configOptions.getOption(cfgDefaultIconOff, user)
+          ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+          : configOptions.getOptionValue(cfgDefaultIconOff, user)
       }`,
     });
   }
@@ -6869,11 +6994,11 @@ function enumerationsMenuGenerateDevice(user, menuItemToProcess) {
     primaryStateShortId = primaryStateId.replace(`${devicePrefix}.`, ''),
     currentAccessLevel = menuItemToProcess.accessLevel,
     isCurrentAccessLevelNonSilent = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelSilent) < 0,
-    historyAdapterId = configOptions.getOption(cfgHistoryAdapter, user),
-    graphsTemplatesFolder = configOptions.getOption(cfgGraphsTemplates, user),
+    historyAdapterId = configOptions.getOptionValue(cfgHistoryAdapter, user),
+    graphsTemplatesFolder = configOptions.getOptionValue(cfgGraphsTemplates, user),
     isGraphsEnabled = historyAdapterId && existsObject(`${graphsTemplatesFolder}.${graphsDefaultTemplate}`),
-    defaultIconOn = configOptions.getOption(cfgDefaultIconOn, user),
-    defaultIconOff = configOptions.getOption(cfgDefaultIconOff, user),
+    defaultIconOn = configOptions.getOptionValue(cfgDefaultIconOn, user),
+    defaultIconOff = configOptions.getOptionValue(cfgDefaultIconOff, user),
     statesForGraphs = new Map();
   let subMenuIndex = 0,
     subMenu = [];
@@ -7066,7 +7191,7 @@ function enumerationsMenuGenerateDevice(user, menuItemToProcess) {
         submenu: new Array(),
       };
       let subSubSubMenuIndex = 0;
-      const graphsIntervals = configOptions.getOption(cfgGraphsIntervals, user);
+      const graphsIntervals = configOptions.getOptionValue(cfgGraphsIntervals, user);
       if (graphsIntervals && Array.isArray(graphsIntervals) && graphsIntervals.length) {
         graphsIntervals.forEach(({id: graphsIntervalId, minutes: graphsIntervalMinutes}) => {
           subSubSubMenuIndex = subSubMenuItem.submenu.push({
@@ -7193,7 +7318,7 @@ function enumerationsEvaluateValueConversionCode(user, inputValue, convertValueC
     if (typeof convertValueCode === 'string' && convertValueCode.length > 0) {
       if (convertValueCode === printDate || convertValueCode === `${printDate};`) {
         try {
-          inputValue = formatDate(new Date(inputValue), configOptions.getOption(cfgDateTimeTemplate, user));
+          inputValue = formatDate(new Date(inputValue), configOptions.getOptionValue(cfgDateTimeTemplate, user));
         } catch (error) {
           warns(`Can't print date printDate(${inputValue})! Error is "${jsonStringify(error)}".`);
         }
@@ -7302,11 +7427,11 @@ function enumerationsStateValueDetails(user, stateIdOrObject, functionId, curren
         const currentIconOn =
             currentAttributeId === currentFunction.state
               ? currentFunction.iconOn
-              : configOptions.getOption(cfgDefaultIconOn, user),
+              : configOptions.getOptionValue(cfgDefaultIconOn, user),
           currentIconOff =
             currentAttributeId === currentFunction.state
               ? currentFunction.iconOff
-              : configOptions.getOption(cfgDefaultIconOff, user);
+              : configOptions.getOptionValue(cfgDefaultIconOff, user);
         if (isDefined(currentStateValue)) {
           text = translationsGetObjectName(user, currentStateValueTranslationId, functionId);
           if (text === 'Undefined' || text.includes(currentStateValueTranslationId)) {
@@ -7348,7 +7473,7 @@ function enumerationsMenuItemDetailsDevice(user, menuItemToProcess) {
   const currentAccessLevel = menuItemToProcess.accessLevel,
     options = menuItemToProcess.options,
     {function: currentFunctionId, state: primaryStateId, externalAttributes} = options,
-    isSkipAttributesWithNullValue = configOptions.getOption(cfgSkipAttributesWithNullValue, user),
+    isSkipAttributesWithNullValue = configOptions.getOptionValue(cfgSkipAttributesWithNullValue, user),
     optionsForAttributes = {
       ...options,
       attributes: 'all',
@@ -7396,15 +7521,15 @@ function enumerationsMenuItemDetailsDevice(user, menuItemToProcess) {
                       ? new Date(Number(attributeState[stateAttributeId]))
                       : undefined;
                     stateAttributeLine.value = timeStamp
-                      ? formatDate(timeStamp, configOptions.getOption(cfgDateTimeTemplate, user))
+                      ? formatDate(timeStamp, configOptions.getOptionValue(cfgDateTimeTemplate, user))
                       : '';
                     break;
                   }
 
                   case 'ack': {
                     stateAttributeLine.value = attributeState.ack
-                      ? configOptions.getOption(cfgDefaultIconOn, user)
-                      : configOptions.getOption(cfgDefaultIconOff, user);
+                      ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+                      : configOptions.getOptionValue(cfgDefaultIconOff, user);
                     break;
                   }
 
@@ -8111,7 +8236,7 @@ function alertsInit(checkStates = false) {
   });
   onMessageUnregister(extensionSendAlertToTelegramCommand);
   onMessage(extensionSendAlertToTelegramCommand, alertsOnAlertToTelegram);
-  if (checkStates && configOptions.getOption(cfgCheckAlertStatesOnStartUp)) {
+  if (checkStates && configOptions.getOptionValue(cfgCheckAlertStatesOnStartUp)) {
     statesToSubscribe.forEach((stateId) => {
       if (existsState(stateId)) {
         const currentValue = getState(stateId).val,
@@ -8249,7 +8374,7 @@ function alertsActionOnSubscribedState(object) {
           ? alertFunctionDeviceButtonsAndAttributes[alertStateShortId].convertValueCode
           : '',
         alertStateType = alertObject.common.type;
-      if (configOptions.getOption(cfgCheckAlertStatesOnStartUp))
+      if (configOptions.getOptionValue(cfgCheckAlertStatesOnStartUp))
         alertsStoreToCacheStateValue(stateId, object.state.val);
       alerts[stateId].chatIds.forEach((detailsOrThresholds, chatId) => {
         chatId = Number(chatId);
@@ -8306,7 +8431,7 @@ function alertsActionOnSubscribedState(object) {
               alertMessageTemplate =
                 typeof threshold?.alertMessageTemplateId === 'string'
                   ? threshold[alertMessageTemplateId]
-                  : configOptions.getOption(cfgAlertMessageTemplateMain, user),
+                  : configOptions.getOptionValue(cfgAlertMessageTemplateMain, user),
               idStoredTimerOn = [stateId, chatId, 'timerOn'].join(itemsDelimiter),
               idStoredTimerValue = [stateId, chatId, 'timerValue'].join(itemsDelimiter),
               storedTimerOn = thresholdsVariables.has(idStoredTimerOn)
@@ -8349,7 +8474,7 @@ function alertsActionOnSubscribedState(object) {
             (isTrigger || (alertStateType === 'number' && !isEmulatedForTriggers)) &&
             detailsOrThresholds.length
           ) {
-            const alertDefaultTemplate = configOptions.getOption(
+            const alertDefaultTemplate = configOptions.getOptionValue(
               isTrigger ? cfgAlertMessageTemplateTrigger : cfgAlertMessageTemplateThreshold,
               user,
             );
@@ -8695,7 +8820,7 @@ function alertsMenuGenerateHistoryOfAlerts(user, menuItemToProcess) {
   if (alertMessagesMaxIndex >= 0) {
     for (let alertIndex = alertMessagesMaxIndex; alertIndex >= 0; alertIndex--) {
       const alertMessage = alertMessages[alertIndex],
-        alertDate = formatDate(new Date(alertMessage.date), configOptions.getOption(cfgDateTimeTemplate, user));
+        alertDate = formatDate(new Date(alertMessage.date), configOptions.getOptionValue(cfgDateTimeTemplate, user));
       subMenuIndex = subMenu.push({
         index: `${currentIndex}.${subMenuIndex}`,
         name: `${alertDate}: ${alertMessage.message}`,
@@ -8721,7 +8846,7 @@ function alertsHistoryClearOld(user, alertsMessages) {
   const oldestDate = new Date(),
     noInput = !Array.isArray(alertsMessages);
   alertsMessages = noInput ? alertGetMessages(user) : alertsMessages;
-  oldestDate.setHours(oldestDate.getHours() - configOptions.getOption(cfgAlertMessagesHistoryDepth, user));
+  oldestDate.setHours(oldestDate.getHours() - configOptions.getOptionValue(cfgAlertMessagesHistoryDepth, user));
   const oldestDateNumber = oldestDate.valueOf();
   alertsMessages = Array.isArray(alertsMessages)
     ? alertsMessages.filter((alertsMessage) => alertsMessage.date > oldestDateNumber)
@@ -8741,7 +8866,7 @@ function alertsMenuGenerateSubscribed(user, menuItemToProcess) {
     destinationsList = enumerationsList[dataTypeDestination].list,
     functionsList = enumerationsList[dataTypeFunction].list,
     currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
-    isFunctionsFirst = configOptions.getOption(cfgMenuFunctionsFirst, user),
+    isFunctionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst, user),
     currentAccessLevel = menuItemToProcess.accessLevel,
     options = menuItemToProcess.options,
     {mode, function: functionId, destination: destinationId, item: deviceId} = options,
@@ -8974,7 +9099,7 @@ function alertsMenuItemGenerateSubscribedOn(user, itemIndex, itemName, options, 
       },
     };
     let isNumericString = false;
-    if (configOptions.getOption(cfgThresholdsForNumericString)) {
+    if (configOptions.getOptionValue(cfgThresholdsForNumericString)) {
       if (stateType === 'string' && !stateObject.common.hasOwnProperty('states')) {
         const currentState = getState(stateId),
           currentStateValue = typeof currentState === 'object' ? currentState.val : undefined,
@@ -9127,7 +9252,7 @@ function alertsMenuGenerateManageEnumerableStates(user, menuItemToProcess) {
     currentMessageTemplate =
       typeof threshold?.alertMessageTemplateId === 'string'
         ? threshold[alertMessageTemplateId]
-        : configOptions.getOption(cfgAlertMessageTemplateMain, user),
+        : configOptions.getOptionValue(cfgAlertMessageTemplateMain, user),
     timeText = `${translationsItemTextGet(user, onTimeIntervalId)} (${currentOnTimeInterval})`;
   let subMenu = [],
     subMenuIndex = 0;
@@ -9342,7 +9467,7 @@ function alertsMenuGenerateManageThreshold(user, menuItemToProcess) {
       } ${translationsItemTextGet(user, 'secondsShort')}`,
       currentThresholdMessageTemplate = threshold.hasOwnProperty(alertMessageTemplateId)
         ? threshold[alertMessageTemplateId]
-        : configOptions.getOption(cfgAlertMessageTemplateThreshold, user),
+        : configOptions.getOptionValue(cfgAlertMessageTemplateThreshold, user),
       thresholdOptions = {dataType: dataTypeAlertSubscribed, state: stateId, type: alertThresholdId, id, mode: 'edit'};
     subMenuIndex = subMenu.push(
       menuMenuItemGenerateEditItemStateValue(
@@ -9756,7 +9881,7 @@ function triggersLogsInit() {
  * @param {object} triggerLogItem - The trigger log item.
  */
 function triggersLogsPushTo(triggerLogItem) {
-  const maxLogsItems = configOptions.getOption(cfgTriggersLogsMaxCountRecordsPerTrigger);
+  const maxLogsItems = configOptions.getOptionValue(cfgTriggersLogsMaxCountRecordsPerTrigger);
   if (typeof triggerLogItem === 'object' && !Array.isArray(triggerLogItem)) {
     triggersLogs.push(triggerLogItem);
     if (
@@ -9791,7 +9916,7 @@ function triggersGetStateCommonType(stateId, stateObject) {
     const stateObjectCommon = stateObject.common,
       stateType = stateObjectCommon.type;
     let isNumericString = false;
-    if (configOptions.getOption(cfgThresholdsForNumericString)) {
+    if (configOptions.getOptionValue(cfgThresholdsForNumericString)) {
       if (stateType === 'string' && !stateObjectCommon.hasOwnProperty('states')) {
         const currentState = getState(stateId),
           currentStateValue = typeof currentState === 'object' ? currentState.val : undefined,
@@ -10095,7 +10220,7 @@ function triggersMenuGenerateManageTrigger(user, menuItemToProcess) {
       triggerValue = trigger.value,
       messageTemplate = trigger.hasOwnProperty(alertMessageTemplateId)
         ? trigger[alertMessageTemplateId]
-        : configOptions.getOption(cfgAlertMessageTemplateTrigger, user),
+        : configOptions.getOptionValue(cfgAlertMessageTemplateTrigger, user),
       onTimeInterval = `${
         trigger.hasOwnProperty(onTimeIntervalId) ? trigger[onTimeIntervalId] : 0
       } ${translationsItemTextGet(user, 'secondsShort')}`,
@@ -10140,8 +10265,8 @@ function triggersMenuGenerateManageTrigger(user, menuItemToProcess) {
         index: `${currentIndex}.${subMenuIndex}`,
         name: iconItemAbove,
         icon: trigger.onAbove
-          ? configOptions.getOption(cfgDefaultIconOn, user)
-          : configOptions.getOption(cfgDefaultIconOff, user),
+          ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+          : configOptions.getOptionValue(cfgDefaultIconOff, user),
         group: 'borders',
         command: cmdItemPress,
         options: {...triggerOptions, item: 'onAbove'},
@@ -10151,8 +10276,8 @@ function triggersMenuGenerateManageTrigger(user, menuItemToProcess) {
         index: `${currentIndex}.${subMenuIndex}`,
         name: iconItemBelow,
         icon: trigger.onBelow
-          ? configOptions.getOption(cfgDefaultIconOn, user)
-          : configOptions.getOption(cfgDefaultIconOff, user),
+          ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+          : configOptions.getOptionValue(cfgDefaultIconOff, user),
         group: 'borders',
         command: cmdItemPress,
         options: {...triggerOptions, item: 'onBelow'},
@@ -10302,7 +10427,10 @@ function triggersMenuGenerateManageTrigger(user, menuItemToProcess) {
           ...triggerOptions,
           item: 'log',
           value: trigger.log,
-          icons: [configOptions.getOption(cfgDefaultIconOn, user), configOptions.getOption(cfgDefaultIconOff, user)],
+          icons: [
+            configOptions.getOptionValue(cfgDefaultIconOn, user),
+            configOptions.getOptionValue(cfgDefaultIconOff, user),
+          ],
         }),
       );
       const activeUsersList = usersInMenu.getUsers(undefined, true),
@@ -10469,8 +10597,8 @@ function triggersMenuItemDetailsTrigger(user, menuItemToProcess) {
         {
           label: ` ${translationsItemTextGet(user, 'log')}`,
           value: trigger.log
-            ? configOptions.getOption(cfgDefaultIconOn, user)
-            : configOptions.getOption(cfgDefaultIconOff, user),
+            ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+            : configOptions.getOptionValue(cfgDefaultIconOff, user),
         },
         {
           label: ` ${translationsItemMenuGet(user, 'usersList')}`,
@@ -10561,7 +10689,7 @@ function triggersMenuGenerateManageTimeRange(user, menuItemToProcess) {
           break;
         }
         case triggersTimeRangeDaysOfWeek: {
-          const localDaysOfWeek = getLocalDaysOfWeekNames(configOptions.getOption(cfgMenuLanguage, user), 'long');
+          const localDaysOfWeek = getLocalDaysOfWeekNames(configOptions.getOptionValue(cfgMenuLanguage, user), 'long');
           localDaysOfWeek.forEach((dayOfWeekName, dayOfWeek) => {
             timeRangeAttributePossibleValues.set(dayOfWeek + 1, dayOfWeekName);
           });
@@ -10573,7 +10701,7 @@ function triggersMenuGenerateManageTimeRange(user, menuItemToProcess) {
             !isDefined(triggerTimeRange[triggersTimeRangeQuarters]) &&
             !isDefined(triggerTimeRange[triggersTimeRangeSeasons])
           ) {
-            const localMonths = getLocalMonthsNames(configOptions.getOption(cfgMenuLanguage, user), 'long');
+            const localMonths = getLocalMonthsNames(configOptions.getOptionValue(cfgMenuLanguage, user), 'long');
             localMonths.forEach((monthName, month) => {
               timeRangeAttributePossibleValues.set(month + 1, monthName);
             });
@@ -10730,7 +10858,7 @@ function timeRangeDeltaItemToString(user, deltaItem, timeRangeAttribute) {
       if (deltaItem?.length === 2) {
         result = `${zeroPad(deltaItem[1], 2)} ${
           deltaItem[0]
-            ? getLocalMonthsNames(configOptions.getOption(cfgMenuLanguage, user), 'short')[deltaItem[0] - 1]
+            ? getLocalMonthsNames(configOptions.getOptionValue(cfgMenuLanguage, user), 'short')[deltaItem[0] - 1]
             : '????'
         }`;
       } else {
@@ -10946,11 +11074,14 @@ function triggerTimeRangeShortDescription(user, timeRange, withoutShortNames = f
                 break;
               }
               case triggersTimeRangeDaysOfWeek: {
-                valuesLocalNames = getLocalDaysOfWeekNames(configOptions.getOption(cfgMenuLanguage, user), 'short');
+                valuesLocalNames = getLocalDaysOfWeekNames(
+                  configOptions.getOptionValue(cfgMenuLanguage, user),
+                  'short',
+                );
                 break;
               }
               case triggersTimeRangeMonths: {
-                valuesLocalNames = getLocalMonthsNames(configOptions.getOption(cfgMenuLanguage, user), 'short');
+                valuesLocalNames = getLocalMonthsNames(configOptions.getOptionValue(cfgMenuLanguage, user), 'short');
                 break;
               }
               case triggersTimeRangeQuarters: {
@@ -11799,7 +11930,7 @@ function triggersMenuGenerateTriggersLogs(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     options = typeof menuItemToProcess.options === 'object' ? menuItemToProcess.options : {},
     {state: triggerStateId, id: triggerId, function: functionId, destination: destinationId, item} = options,
-    functionsFirst = configOptions.getOption(cfgMenuFunctionsFirst, user),
+    functionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst, user),
     isFunctionDefined = typeof functionId === 'string',
     isDestinationDefined = typeof destinationId === 'string';
   let subMenu = [],
@@ -11809,9 +11940,9 @@ function triggersMenuGenerateTriggersLogs(user, menuItemToProcess) {
       const triggerLogs = triggersLogs
           .filter((logItem) => logItem.triggerState === triggerStateId && logItem.triggerId === triggerId)
           .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
-        template = configOptions.getOption(cfgDateTimeTemplate, user),
-        iconOn = configOptions.getOption(cfgDefaultIconOn, user),
-        iconOff = configOptions.getOption(cfgDefaultIconOff, user);
+        template = configOptions.getOptionValue(cfgDateTimeTemplate, user),
+        iconOn = configOptions.getOptionValue(cfgDefaultIconOn, user),
+        iconOff = configOptions.getOptionValue(cfgDefaultIconOff, user);
       if (triggerLogs.length) {
         triggerLogs.forEach((logItem) => {
           subMenuIndex = subMenu.push({
@@ -11912,12 +12043,12 @@ function triggersMenuGenerateTriggersLogs(user, menuItemToProcess) {
 function triggersMenuTriggersLogsItemDetails(user, menuItemToProcess) {
   const options = typeof menuItemToProcess.options === 'object' ? menuItemToProcess.options : {},
     {state: triggerStateId, id: triggerId, function: functionId, destination: destinationId, item} = options,
-    functionsFirst = configOptions.getOption(cfgMenuFunctionsFirst, user),
+    functionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst, user),
     isFunctionDefined = typeof functionId === 'string',
     isDestinationDefined = typeof destinationId === 'string',
     triggersLogsItemArray = new Array(),
-    iconOn = configOptions.getOption(cfgDefaultIconOn, user),
-    iconOff = configOptions.getOption(cfgDefaultIconOff, user);
+    iconOn = configOptions.getOptionValue(cfgDefaultIconOn, user),
+    iconOff = configOptions.getOptionValue(cfgDefaultIconOff, user);
   let text = '',
     functionText = '',
     destinationText = '',
@@ -11928,7 +12059,7 @@ function triggersMenuTriggersLogsItemDetails(user, menuItemToProcess) {
     triggersLogsItemArray.push(
       {
         label: `${translationsItemTextGet(user, 'date', 'time')}`,
-        value: formatDate(item.date, configOptions.getOption(cfgDateTimeTemplate, user)),
+        value: formatDate(item.date, configOptions.getOptionValue(cfgDateTimeTemplate, user)),
       },
       {
         label: `${translationsItemTextGet(user, 'success')}`,
@@ -12419,7 +12550,7 @@ function backupRestore(fileName, restoreItem) {
  */
 function backupDeleteOldFiles(mode) {
   const backupFiles = mode === backupModeAuto ? backupGetFolderList() : [],
-    maxBackupFiles = mode === backupModeAuto ? configOptions.getOption(cfgConfigBackupCopiesCount) : 0,
+    maxBackupFiles = mode === backupModeAuto ? configOptions.getOptionValue(cfgConfigBackupCopiesCount) : 0,
     deleteNextBackupFile = (resolve, reject) => {
       if (backupFiles.length > maxBackupFiles) {
         const backupFileName = backupFiles.shift();
@@ -12620,7 +12751,7 @@ function simpleReportMenuGenerateReportItemsNewSelectStates(user, menuItemToProc
         stateShortId = stateId.replace(`${deviceId}.`, ''),
         iconSelected =
           Array.isArray(queryStates) && queryStates?.includes(stateId)
-            ? configOptions.getOption(cfgDefaultIconOn, user)
+            ? configOptions.getOptionValue(cfgDefaultIconOn, user)
             : '',
         deviceIcon = `${iconSelected}${functions[functionId].icon}`,
         itemDetailsArray = [
@@ -12670,7 +12801,7 @@ function simpleReportMenuGenerateReportItemsNewSelectStates(user, menuItemToProc
     subMenuIndex = subMenu.push({
       index: `${currentIndex}.${subMenuIndex}`,
       name: `${translationsItemMenuGet(user, 'ItemsProcessMarked')}`,
-      icon: configOptions.getOption(cfgDefaultIconOn, user),
+      icon: configOptions.getOptionValue(cfgDefaultIconOn, user),
       group: cmdItemsProcess,
       command: cmdItemsProcess,
       options: {dataType: dataTypeReportMember, item: reportId, mode: 'marked'},
@@ -12723,7 +12854,7 @@ function simpleReportMenuGenerateReportItemsNewSelectDestination(user, menuItemT
           index: `${currentIndex}.${subMenuIndex}`,
           name: `${holderPrefix}${translationsGetEnumName(user, dataTypeDestination, destinationId)}`,
           icon: queryDests.includes(destinationId)
-            ? configOptions.getOption(cfgDefaultIconOn, user)
+            ? configOptions.getOptionValue(cfgDefaultIconOn, user)
             : destinations[destinationId].icon,
           command: cmdItemMark,
           options: {dataType: dataTypeReportMember, itemType: dataTypeDestination, item: destinationId},
@@ -13000,7 +13131,7 @@ function simpleReportMenuGenerateGraphs(user, menuItemToProcess) {
     reportId = menuItemToProcess.id,
     reportsList = enumerationsList[dataTypeReport].list,
     reportItem = reportsList[reportId],
-    graphsTemplatesFolder = configOptions.getOption(cfgGraphsTemplates, user);
+    graphsTemplatesFolder = configOptions.getOptionValue(cfgGraphsTemplates, user);
   let subMenu = [];
   if (reportItem) {
     const reportObject = getObject(`${prefixEnums}.${reportItem.enum}.${reportId}`);
@@ -13038,7 +13169,7 @@ function simpleReportMenuGenerateGraphs(user, menuItemToProcess) {
       };
       subMenuIndex = subMenu.push(subMenuRefresh);
       if (graphsTemplate) {
-        const graphsIntervals = configOptions.getOption(cfgGraphsIntervals, user);
+        const graphsIntervals = configOptions.getOptionValue(cfgGraphsIntervals, user);
         if (graphsIntervals && Array.isArray(graphsIntervals) && graphsIntervals.length) {
           graphsIntervals.forEach(({id: graphsIntervalId, minutes: graphsIntervalMinutes}) => {
             subMenuIndex = subMenu.push({
@@ -13091,7 +13222,10 @@ const menuItemButtonPrefix = 'menu-', // Technical parameter for the telegram me
  */
 function menuIconGenerate(user, value, iconsPair) {
   if (!Array.isArray(iconsPair)) {
-    iconsPair = [configOptions.getOption(cfgDefaultIconOn, user), configOptions.getOption(cfgDefaultIconOff, user)];
+    iconsPair = [
+      configOptions.getOptionValue(cfgDefaultIconOn, user),
+      configOptions.getOptionValue(cfgDefaultIconOff, user),
+    ];
   }
   return iconsPair[value ? 0 : 1];
 }
@@ -13110,9 +13244,9 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
       options: {[menuOptionHorizontalNavigation]: false},
       submenu: new Array(),
     },
-    isMenuFastGeneration = configOptions.getOption(cfgMenuFastGeneration, user),
-    isFunctionsFirst = configOptions.getOption(cfgMenuFunctionsFirst, user),
-    isFunctionsFirstGlobal = configOptions.getOption(cfgMenuFunctionsFirst),
+    isMenuFastGeneration = configOptions.getOptionValue(cfgMenuFastGeneration, user),
+    isFunctionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst, user),
+    isFunctionsFirstGlobal = configOptions.getOptionValue(cfgMenuFunctionsFirst),
     inverseMasks = isFunctionsFirst !== isFunctionsFirstGlobal,
     functionsList = enumerationsList[dataTypeFunction].list,
     functionsListIds = Object.keys(functionsList)
@@ -13178,6 +13312,13 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
           icon: iconItemRole,
           group: 'users',
           submenu: (user, menuItemToProcess) => rolesInMenu.menuGenerate(user, menuItemToProcess),
+        },
+        {
+          name: translationsItemMenuGet(user, idExtensions),
+          id: idExtensions,
+          icon: iconItemExtension,
+          group: idExtensions,
+          submenu: extensionsMenuGenerateMain,
         },
         {
           name: translationsItemMenuGet(user, 'Backup'),
@@ -13276,8 +13417,8 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
    * @returns {object} Newly generated `SimpleReports` item.
    */
   function menuMenuItemGenerateRootReports(user) {
-    const historyAdapterId = configOptions.getOption(cfgHistoryAdapter, user),
-      graphsTemplatesFolder = configOptions.getOption(cfgGraphsTemplates, user),
+    const historyAdapterId = configOptions.getOptionValue(cfgHistoryAdapter, user),
+      graphsTemplatesFolder = configOptions.getOptionValue(cfgGraphsTemplates, user),
       isGraphsEnabled = historyAdapterId && existsObject(`${graphsTemplatesFolder}.${graphsDefaultTemplate}`),
       menuItem = {
         name: translationsItemMenuGet(user, 'SimpleReports'),
@@ -13619,8 +13760,8 @@ function menuMenuItemGenerateResetItem(user, upperItemIndex, itemIndex, options)
 function menuMenuItemGenerateBooleanItem(user, upperItemIndex, itemIndex, itemName, groupId, options) {
   let menuItemIcon = typeof options?.icon === 'string' ? options.icon : '';
   const icons = options.icons || [
-    configOptions.getOption(cfgDefaultIconOn, user),
-    configOptions.getOption(cfgDefaultIconOff, user),
+    configOptions.getOptionValue(cfgDefaultIconOn, user),
+    configOptions.getOptionValue(cfgDefaultIconOff, user),
   ];
   if (icons) {
     if (typeof options?.value !== 'boolean') {
@@ -13894,7 +14035,7 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
  * @returns {object} The menu item object {index:..., name:..., icon:..., command:..., submenu:[...]}
  **/
 function menuMenuItemGenerateEditWeekDays(user, upperItemIndex, itemIndex, itemName, groupId, itemValues, options) {
-  const localDaysOfWeek = getLocalDaysOfWeekNames(configOptions.getOption(cfgMenuLanguage, user), 'long'),
+  const localDaysOfWeek = getLocalDaysOfWeekNames(configOptions.getOptionValue(cfgMenuLanguage, user), 'long'),
     daysOfWeekMap = new Map();
   localDaysOfWeek.forEach((dayOfWeekName, dayOfWeek) => {
     daysOfWeekMap.set(dayOfWeek + 1, dayOfWeekName);
@@ -13967,8 +14108,8 @@ function menuMenuItemGenerateEditItemBasedOnValueType(user, upperItemIndex, item
         if (valueOptions?.states === undefined) {
           const icons = inputOptions.icons;
           valueOptions.states = new Map([
-            [true, icons[0] || configOptions.getOption(cfgDefaultIconOn, user)],
-            [false, icons[1] || configOptions.getOption(cfgDefaultIconOff, user)],
+            [true, icons[0] || configOptions.getOptionValue(cfgDefaultIconOn, user)],
+            [false, icons[1] || configOptions.getOptionValue(cfgDefaultIconOff, user)],
           ]);
         }
         if (inputOptions?.icons) {
@@ -14490,8 +14631,8 @@ function menuExtensionsAssignTextAttributeToMenuItem(user, textValues) {
     switch (convert) {
       case 'boolean': {
         const icons = attributeTextValue.options?.icons || {
-          true: configOptions.getOption(cfgDefaultIconOn, user),
-          false: configOptions.getOption(cfgDefaultIconOff, user),
+          true: configOptions.getOptionValue(cfgDefaultIconOn, user),
+          false: configOptions.getOptionValue(cfgDefaultIconOff, user),
         };
         attributeTextValue.value = typeof value === 'boolean' ? icons[`${value}`] : iconItemNotFound;
         break;
@@ -14716,7 +14857,7 @@ function menuMenuPartGenerateMoveItemUpAndDown(
  */
 function menuMenuGenerateFirstLevelAfterRoot(user, menuItemToProcess) {
   const currentIndex = menuItemToProcess.index,
-    isFunctionsFirst = configOptions.getOption(cfgMenuFunctionsFirst, user),
+    isFunctionsFirst = configOptions.getOptionValue(cfgMenuFunctionsFirst, user),
     primaryInputType = isFunctionsFirst ? dataTypeFunction : dataTypeDestination,
     primaryMenuItemsList = enumerationsList[primaryInputType].list,
     primaryLevelMenuItemId = menuItemToProcess.holderId
@@ -14730,7 +14871,7 @@ function menuMenuGenerateFirstLevelAfterRoot(user, menuItemToProcess) {
       secondaryEnumerationId = isFunctionsFirst ? 'destination' : 'function',
       secondaryInputType = isFunctionsFirst ? dataTypeDestination : dataTypeFunction,
       namesCurrent = isFunctionsFirst ? enumerationsNamesMain : enumerationsNamesMany,
-      isFunctionsFirstGlobal = configOptions.getOption(cfgMenuFunctionsFirst),
+      isFunctionsFirstGlobal = configOptions.getOptionValue(cfgMenuFunctionsFirst),
       inverseMasks = isFunctionsFirst !== isFunctionsFirstGlobal,
       primaryMenuItem = primaryMenuItemsList[primaryLevelMenuItemId],
       secondaryMenuItemsList = enumerationsList[secondaryInputType].list,
@@ -14980,7 +15121,7 @@ function menuMenuGenerateFirstLevelAfterRoot(user, menuItemToProcess) {
  * @returns {string} The result formatted string.
  */
 function menuMenuItemDetailsPrintFixedLengthLines(user, linesArray) {
-  const maxLineLength = configOptions.getOptionWithModifier(cfgSummaryTextLengthMax, user);
+  const maxLineLength = configOptions.getOptionValueWithModifier(cfgSummaryTextLengthMax, user);
   let text = '';
   linesArray.forEach((line) => {
     let label = line.label;
@@ -15393,7 +15534,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             data: data,
             translations: translationsGetForExtension(user, extensionId),
           },
-          {timeout: configOptions.getOption(cfgExternalMenuTimeout)},
+          {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
           (newMenuItem) => {
             if (newMenuItem?.error === undefined && typeof newMenuItem?.id === 'string' && newMenuItem?.id.length > 0) {
               menuItemToProcess = menuMenuReIndex(newMenuItem);
@@ -15445,7 +15586,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
     }
 
     default: {
-      const hierarchicalCaption = configOptions.getOption(cfgHierarchicalCaption, user);
+      const hierarchicalCaption = configOptions.getOptionValue(cfgHierarchicalCaption, user);
       if (hierarchicalCaption) {
         if (typeof currentIndent !== 'string') currentIndent = '';
         currentIndent = currentIndent?.padStart(currentIndent?.length + hierarchicalCaption);
@@ -15493,7 +15634,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
         }
         if (
           subMenuMaxIndex > 0 &&
-          (horizontalNavigation > 0 || configOptions.getOption(cfgShowHorizontalNavigation, user)) &&
+          (horizontalNavigation > 0 || configOptions.getOptionValue(cfgShowHorizontalNavigation, user)) &&
           horizontalNavigation >= 0
         ) {
           if (subMenuPos > 0) {
@@ -15547,7 +15688,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             data: externalAttributes,
             translations: translationsGetForExtension(user, extensionId),
           },
-          {timeout: configOptions.getOption(cfgExternalMenuTimeout)},
+          {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
           (result) => {
             if (result?.error === undefined) {
               if (typeof menuItemToProcess?.options !== 'object') menuItemToProcess.options = {};
@@ -15583,7 +15724,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
               data: externalAttributesProperties,
               translations: translationsGetForExtension(user, extensionId),
             },
-            {timeout: configOptions.getOption(cfgExternalMenuTimeout)},
+            {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
             (result) => {
               if (result?.error === undefined) {
                 if (typeof menuItemToProcess?.options !== 'object') menuItemToProcess.options = {};
@@ -15635,7 +15776,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           backIndexCurrent = indexCurrent ? indexCurrent.split('.').slice(0, -1).join('.') : undefined,
           indexCurrentShort = indexCurrent.replace(messageObject.index, messageObject.shortIndex),
           currentBackIndexShort = indexCurrentShort ? indexCurrentShort.split('.').slice(0, -1).join('.') : undefined,
-          buttonsCountMax = configOptions.getOption(cfgMaxButtonsOnScreen, user);
+          buttonsCountMax = configOptions.getOptionValue(cfgMaxButtonsOnScreen, user);
         let buttonsCount = subMenu.length;
         let buttonsOffset = 0;
         if (buttonsCount > buttonsCountMax) {
@@ -15802,7 +15943,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           lastRow[0].callback_data += `${itemsDelimiter}${user.userId}`;
         }
         if (typeof backIndexCurrent === 'string') {
-          if (configOptions.getOption(cfgShowHomeButton, user)) {
+          if (configOptions.getOptionValue(cfgShowHomeButton, user)) {
             lastRow.unshift({text: translationsItemCoreGet(user, cmdHome), callback_data: cmdHome});
           }
           callbackData = CommandOptionsCache.prepareIndex(
@@ -15825,7 +15966,10 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           alertMessagesCount = alertMessages.length,
           alertMessage = alertMessages.pop();
         if (alertMessagesCount) {
-          const alertDate = formatDate(new Date(alertMessage.date), configOptions.getOption(cfgDateTimeTemplate, user));
+          const alertDate = formatDate(
+            new Date(alertMessage.date),
+            configOptions.getOptionValue(cfgDateTimeTemplate, user),
+          );
           messageObject.alert = `<b><u>${alertDate}:</u> ${alertMessage.message}</b>\r\n\r\n`;
           const alerts = alertsGet(),
             lastAlertId = alertMessage.id,
@@ -16124,7 +16268,7 @@ function menuButtonsArraySplitIntoButtonsPerRowsArray(user, buttonsArray) {
     triggeredMaxButtonsCountInRow = 2,
     // by some reasons "length" of the buttons row in a group chat is more then text part of message
     // that's why the modifier is not applied
-    maxTextLength = configOptions.getOption(cfgSummaryTextLengthMax, user),
+    maxTextLength = configOptions.getOptionValue(cfgSummaryTextLengthMax, user),
     menuButtonsDefaultGroup = 'defaultGroup';
   let buttonsRowsArray = [],
     buttonsRow = [],
@@ -16730,7 +16874,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                 if (commandOptions.item === cfgMenuLanguage) {
                   cachedValueSet(user, cachedConfigNewLanguageId, userInputToProcess);
                 } else {
-                  const configItem = configOptions.getOption(
+                  const configItem = configOptions.getOptionValue(
                     commandOptions.item,
                     commandOptions.scope === configOptionScopeGlobal ? null : user,
                   );
@@ -16782,11 +16926,11 @@ async function commandsUserInputProcess(user, userInputValue) {
                         if (menuMessageObject.message) menuMessageObject.message = '';
                       }
                     }
-                    configOptions.setOption(commandOptions.item, user, configItem);
+                    configOptions.setOptionValue(commandOptions.item, user, configItem);
                   } else {
-                    const parsedValue = configOptions.parseOption(commandOptions.item, userInputToProcess);
+                    const parsedValue = configOptions.parseOptionValue(commandOptions.item, userInputToProcess);
                     if (!isDefined(parsedValue)) {
-                      const configItem = configOptions.getOption(
+                      const configItem = configOptions.getOptionValue(
                           commandOptions.item,
                           commandOptions.scope === configOptionScopeGlobal ? null : user,
                         ),
@@ -16805,7 +16949,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                         configItemMask ? ` [${translationsItemTextGet(user, 'Mask')}: '${configItemMask}']` : ''
                       }:`;
                     } else {
-                      configOptions.setOption(
+                      configOptions.setOptionValue(
                         commandOptions.item,
                         commandOptions.scope === configOptionScopeGlobal ? null : user,
                         parsedValue,
@@ -17424,12 +17568,12 @@ async function commandsUserInputProcess(user, userInputValue) {
   } else if (commandCurrent.indexOf(cmdClose) === 0) {
     logs(`menuClose: currentCommand = ${commandCurrent}`);
     menuMenuClose(user);
-  } else if (configOptions.getOption(cfgMessagesForMenuCall, user).includes(commandCurrent)) {
+  } else if (configOptions.getOptionValue(cfgMessagesForMenuCall, user).includes(commandCurrent)) {
     logs(`menuCall: currentCommand = ${commandCurrent}`);
     /** if it private chat - delete user input, if configured **/
     menuMenuDraw(user, undefined, {
       clearBefore: true,
-      clearUserMessage: configOptions.getOption(cfgClearMenuCall, user) && user.userId === user.chatId,
+      clearUserMessage: configOptions.getOptionValue(cfgClearMenuCall, user) && user.userId === user.chatId,
     });
   } else if (commandCurrent.startsWith(menuItemButtonPrefix) === true) {
     logs(`menuItem.go: currentCommand = ${commandCurrent}, options = ${jsonStringify(commandOptions)}`);
@@ -17612,7 +17756,7 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            const configItem = configOptions.getOption(
+            const configItem = configOptions.getOptionValue(
                 commandOptions.item,
                 commandOptions.scope === configOptionScopeGlobal ? null : user,
               ),
@@ -17756,7 +17900,7 @@ async function commandsUserInputProcess(user, userInputValue) {
               ` No response from external command ${commandOptions.command} for function ${commandOptions.function}` +
               ` with params ${jsonStringify(commandOptions)} in extension ${commandOptions.extensionId}!`,
           );
-        }, configOptions.getOption(cfgExternalMenuTimeout) + 10);
+        }, configOptions.getOptionValue(cfgExternalMenuTimeout) + 10);
         logs(
           `External command ${commandOptions.command} for function ${commandOptions.function}, ` +
             `with params ${jsonStringify(commandOptions)} in extension ${commandOptions.extensionId}.`,
@@ -17769,7 +17913,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             data: commandOptions,
             translations: translationsGetForExtension(user, commandOptions.extensionId),
           },
-          {timeout: configOptions.getOption(cfgExternalMenuTimeout)},
+          {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
           (result) => stateOrCommandProcessed(user, result),
         );
         menuPositionCurrent = undefined;
@@ -17934,7 +18078,7 @@ async function commandsUserInputProcess(user, userInputValue) {
           case dataTypeConfig: {
             switch (commandOptions.item) {
               case cfgMenuLanguage:
-                configOptions.setOption(
+                configOptions.setOptionValue(
                   commandOptions.item,
                   commandOptions.scope === configOptionScopeUser ? user : null,
                   commandOptions.value,
@@ -17943,10 +18087,10 @@ async function commandsUserInputProcess(user, userInputValue) {
                 menuCacheClearAt(user, []);
                 break;
               default:
-                configOptions.setOption(
+                configOptions.setOptionValue(
                   commandOptions.item,
                   commandOptions.scope === configOptionScopeUser ? user : null,
-                  !configOptions.getOption(
+                  !configOptions.getOptionValue(
                     commandOptions.item,
                     commandOptions.scope === configOptionScopeUser ? user : null,
                   ),
@@ -18317,7 +18461,7 @@ async function commandsUserInputProcess(user, userInputValue) {
           if (err) {
             warns(`Can't create temporary directory! Error: '${jsonStringify(err)}'.`);
           } else {
-            const languageId = configOptions.getOption(cfgMenuLanguage),
+            const languageId = configOptions.getOptionValue(cfgMenuLanguage),
               {translationPart, extensionId} = commandOptions;
             let currentTranslation = translationsGetCurrentForUser(user),
               fileNameSuffix = '';
@@ -18388,7 +18532,7 @@ async function commandsUserInputProcess(user, userInputValue) {
               }
 
               case doUploadFromRepo: {
-                const currentLanguageId = configOptions.getOption(cfgMenuLanguage, user);
+                const currentLanguageId = configOptions.getOptionValue(cfgMenuLanguage, user);
                 translationsLoadLocalesFromRepository(
                   currentLanguageId,
                   commandOptions.translationPart === idExtensions
@@ -18684,14 +18828,14 @@ async function commandsUserInputProcess(user, userInputValue) {
               }
 
               default: {
-                let configItemArray = configOptions.getOption(
+                let configItemArray = configOptions.getOptionValue(
                   commandOptions.item,
                   commandOptions.scope === configOptionScopeGlobal ? null : user,
                 );
                 if (configItemArray && Array.isArray(configItemArray)) {
                   if (configItemArray.length > Number(commandOptions.index)) {
                     configItemArray.splice(Number(commandOptions.index), 1);
-                    configOptions.setOption(
+                    configOptions.setOptionValue(
                       commandOptions.item,
                       commandOptions.scope === configOptionScopeGlobal ? null : user,
                       configItemArray,
@@ -19147,8 +19291,8 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeGraph: {
-            const graphsTemplatesFolder = configOptions.getOption(cfgGraphsTemplates, user),
-              historyAdapter = `system.adapter.${configOptions.getOption(cfgHistoryAdapter)}`,
+            const graphsTemplatesFolder = configOptions.getOptionValue(cfgGraphsTemplates, user),
+              historyAdapter = `system.adapter.${configOptions.getOptionValue(cfgHistoryAdapter)}`,
               currentState = commandOptions.state,
               currentShortStateId = currentState ? currentState.split('.').pop() : undefined,
               templateExists = (template) => template && existsObject(`${graphsTemplatesFolder}.${template}`);
@@ -19253,7 +19397,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                         warns(`Can't create temporary directory! Error: '${jsonStringify(err)}'.`);
                       } else {
                         const tmpGraphFileName = nodePath.join(tmpDirectory, 'graph.png'),
-                          scaleSize = configOptions.getOption(cfgGraphsScale, user);
+                          scaleSize = configOptions.getOptionValue(cfgGraphsScale, user);
                         sendTo(
                           graphAdapter,
                           {
@@ -19335,7 +19479,7 @@ async function commandsUserInputProcess(user, userInputValue) {
         switch (commandOptions.dataType) {
           case dataTypeConfig: {
             if (configOptions.isUserConfigOption(commandOptions.item, user)) {
-              configOptions.deleteUserOption(commandOptions.item, user);
+              configOptions.deleteUserOptionValue(commandOptions.item, user);
             }
             break;
           }
@@ -19477,7 +19621,7 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            const currentOptionArray = configOptions.getOption(
+            const currentOptionArray = configOptions.getOptionValue(
               commandOptions.item,
               commandOptions.scope === configOptionScopeGlobal ? null : user,
             );
@@ -19489,7 +19633,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                 currentOptionArray.splice(currentIntervalIndex, 1);
                 currentOptionArray.splice(newPosition, 0, currentInterval);
                 menuPositionCurrent.splice(-1, 1, newPosition);
-                configOptions.setOption(
+                configOptions.setOptionValue(
                   commandOptions.item,
                   commandOptions.scope === configOptionScopeGlobal ? null : user,
                   currentOptionArray,
@@ -19764,7 +19908,7 @@ function telegramMessageObjectPush(user, messageObject, messageOptions) {
   const {clearBefore, clearUserMessage, createNewMessage, isSilent} = messageOptions;
   const isMenuOn = cachedValueExists(user, cachedMenuOn) && cachedValueGet(user, cachedMenuOn);
   if (isMenuOn || createNewMessage) {
-    const timeStamp = '<i>' + formatDate(new Date(), configOptions.getOption(cfgDateTimeTemplate, user)) + '</i> ',
+    const timeStamp = '<i>' + formatDate(new Date(), configOptions.getOptionValue(cfgDateTimeTemplate, user)) + '</i> ',
       lastMessagePlainText = cachedValueExists(user, cachedLastMessage) ? cachedValueGet(user, cachedLastMessage) : '',
       currentMessagePlainText = jsonStringify(messageObject);
     if (lastMessagePlainText !== currentMessagePlainText || createNewMessage || clearBefore) {
@@ -20162,7 +20306,7 @@ function telegramMessageClearCurrent(
  * @param {boolean=} showAlert - The show alert attribute.
  */
 function telegramMessageDisplayPopUp(user, text, showAlert = false) {
-  if (configOptions.getOption(cfgShowResultMessages, user)) {
+  if (configOptions.getOptionValue(cfgShowResultMessages, user)) {
     const telegramObject = {
       answerCallbackQuery: {
         show_alert: showAlert,
@@ -20589,7 +20733,7 @@ function telegramActionOnConnected(connected) {
  * This function is used to init and start an Auto Telegram Menu.
  */
 async function autoTelegramMenuInstanceInit() {
-  configOptions.loadOptions(); // 1
+  configOptions.loadOptionsValues(); // 1
   configOptions.subscribeOnOptions();
 
   /** extensions Init */
@@ -20611,7 +20755,7 @@ async function autoTelegramMenuInstanceInit() {
   usersInMenu.assignRelated((roleId, compiled) => rolesInMenu.getRoles(roleId, compiled));
   usersInMenu.refresh();
   usersInMenu.getUsers().forEach((userId) => {
-    if (usersInMenu.validId(userId)) configOptions.loadOptions(usersInMenu.getUser(userId));
+    if (usersInMenu.validId(userId)) configOptions.loadOptionsValues(usersInMenu.getUser(userId));
   }); // 3
   configOptions.subscribeOnOption(cfgMenuUsers, () => {
     usersInMenu.refresh();
@@ -20641,13 +20785,13 @@ async function autoTelegramMenuInstanceInit() {
   /** load and subcribe on alerts */
   alertsInit(true);
 
-  if (configOptions.getOption(cfgConfigBackupCopiesCount)) {
+  if (configOptions.getOptionValue(cfgConfigBackupCopiesCount)) {
     _backupScheduleReference = schedule({hour: 2, minute: 5}, () => {
       backupCreate(backupModeAuto);
     });
   }
-  if (configOptions.getOption(cfgUpdateMessagesOnStart)) {
-    const updateAt = new Date(Date.now() + configOptions.getOption(cfgUpdateMessagesOnStart) * 60 * 1000);
+  if (configOptions.getOptionValue(cfgUpdateMessagesOnStart)) {
+    const updateAt = new Date(Date.now() + configOptions.getOptionValue(cfgUpdateMessagesOnStart) * 60 * 1000);
     schedule(
       {
         second: updateAt.getSeconds(),
@@ -20668,11 +20812,11 @@ async function autoTelegramMenuInstanceInit() {
     telegramActiveChatGroups = telegramGetGroupChats(true);
   });
   if (!configOptions.existsOptionState(cfgUpdateMessageTime)) {
-    configOptions.functionScheduleMenuMessageRenew(configOptions.getOption(cfgUpdateMessageTime));
+    configOptions.functionScheduleMenuMessageRenew(configOptions.getOptionValue(cfgUpdateMessageTime));
   }
   setTimeout(() => {
     menuMenuMessageRenew(menuRefreshTimeAllUsers, true, true);
-  }, configOptions.getOption(cfgExternalMenuTimeout));
+  }, configOptions.getOptionValue(cfgExternalMenuTimeout));
 }
 
 autoTelegramMenuInstanceInit();
@@ -20797,7 +20941,7 @@ function getObjectEnriched(id, enumId) {
   if (existsObject(id)) {
     const currentObject = enumId ? getObject(id, enumId) : getObject(id);
     if (
-      configOptions.getOption(cfgUseAliasOriginForCommonAttrs) &&
+      configOptions.getOptionValue(cfgUseAliasOriginForCommonAttrs) &&
       currentObject.hasOwnProperty('common') &&
       currentObject.common
     ) {
@@ -21045,7 +21189,7 @@ function getLocalMonthsNames(locale, type) {
  * @param {any=} debug - The selector for the logging.
  */
 function logs(txt, debug) {
-  if (configOptions.getOption(cfgDebugMode) || isDefined(debug)) {
+  if (configOptions.getOptionValue(cfgDebugMode) || isDefined(debug)) {
     console.log((arguments?.callee?.caller?.name ? arguments.callee.caller.name : '') + ': ' + txt); // NOSONAR
   }
 }
