@@ -1468,7 +1468,7 @@ class ConfigOptions {
               currentItem.name = formatItemName(currentItem.name, currentOptionValue, itemType);
             switch (cfgItem) {
               case cfgMenuLanguage:
-                subMenuItem.options = {scope: optionScope, value: currentOptionValue};
+                subMenuItem.options = {item: cfgItem, scope: optionScope, value: currentOptionValue};
                 subMenuItem.submenu = menuSubMenuLanguage;
                 break;
 
@@ -13858,9 +13858,10 @@ function menuMenuItemGenerateEditItemBasedOnValueType(user, upperItemIndex, item
     ) {
       if (valueType === 'boolean') {
         if (valueOptions?.states === undefined) {
+          const icons = inputOptions.icons;
           valueOptions.states = new Map([
-            [true, configOptions.getOption(cfgDefaultIconOn, user)],
-            [false, configOptions.getOption(cfgDefaultIconOff, user)],
+            [true, icons[0] || configOptions.getOption(cfgDefaultIconOn, user)],
+            [false, icons[1] || configOptions.getOption(cfgDefaultIconOff, user)],
           ]);
         }
         if (inputOptions?.icons) {
@@ -19904,8 +19905,10 @@ function telegramQueueProcess(user, messageId) {
                 `Can't delete temporary file  '${telegramObject.text}' and directory! Error: '${jsonStringify(err)}'.`,
               );
           });
-      } else if (typeof telegramObject?.[telegramCommandDeleteMessage]?.isBotMessage === 'number') {
-        cachedValueSet(user, cachedBotSendMessageId, 0);
+      } else if (typeof telegramObject?.[telegramCommandDeleteMessage]?.isBotMessage === 'boolean') {
+        if (telegramObject[telegramCommandDeleteMessage].isBotMessage === true) {
+          cachedValueSet(user, cachedBotSendMessageId, 0);
+        }
       } else {
         cachedValueSet(user, cachedBotSendMessageId, resultObject.messageId);
       }
@@ -19955,7 +19958,7 @@ function telegramQueueProcess(user, messageId) {
       do {
         telegramObjects = objectDeepClone(queueOfUser[0]);
         if (typeof telegramObjects === 'object' && !Array.isArray(telegramObjects)) telegramObjects = [telegramObjects];
-        if (telegramObjects?.[0]?.[telegramCommandDeleteMessage]?.isBotMessage) {
+        if (telegramObjects?.[0]?.[telegramCommandDeleteMessage]?.isBotMessage === true) {
           telegramObjects[0][telegramCommandDeleteMessage].options.message_id = messageId;
           if (typeof telegramObjects[0][telegramCommandDeleteMessage].options.message_id !== 'number') {
             warns(`No message for Delete! Going to skip command ${jsonStringify(telegramObjects[0])}.`);
