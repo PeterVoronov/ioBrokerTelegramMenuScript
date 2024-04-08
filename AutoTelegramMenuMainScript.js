@@ -5354,9 +5354,10 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
               },
             );
             ['asButton', 'asAttribute', 'asAttributeProperty'].forEach((attributeType) => {
+              const attributeTypeText = attributeType.slice(2);
               extensionAttributesArray.push(
                 {
-                  label: `   ${translationsItemTextGet(user, attributeType.slice(2))}`,
+                  label: `   ${translationsItemTextGet(user, attributeTypeText)}`,
                   value: attributes[attributeId][attributeType] === true ? iconItemOn : ' ',
                 },
               );
