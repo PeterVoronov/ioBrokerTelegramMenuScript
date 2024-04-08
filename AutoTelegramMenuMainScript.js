@@ -122,6 +122,7 @@ const cmdPrefix = 'cmd',
   prefixExtensionId = 'ext',
   prefixExternalStates = 'external',
   prefixEnums = 'enum',
+  prefixSystemAdapters = 'system.adapter',
   //*** Bot message identification stamp ***//
   botMessageStamp = '\u200B\uFEFF\uFEFF\uFEFF\u200B',
   //*** Graphs related constants ***//
@@ -159,6 +160,7 @@ const cmdPrefix = 'cmd',
   timeDelta48 = {hours: 47, minutes: 59, seconds: 0},
   timeDelta96 = {hours: 95, minutes: 59, seconds: 0},
   //*** ID constants ***//
+  idAdapter = 'javascript',
   idEnumerations = 'enumerations',
   idFunctions = 'functions',
   idDestinations = 'destinations',
@@ -254,7 +256,7 @@ const cmdPrefix = 'cmd',
   iconItemExtension = '👽';
 const attributesToCopyFromOriginToAlias = ['read', 'write', 'min', 'max', 'step', 'states', 'unit'];
 const checkEmojiRegex = emojiRegex();
-
+const adapterVersion = adapterGetVersion();
 const encodedStr = (rawStr) => rawStr.replace(/[<>&]/g, (char) => '&#' + char.charCodeAt(0) + ';');
 
 //*** ConfigOptions - begin ***//
@@ -19432,7 +19434,7 @@ async function commandsUserInputProcess(user, userInputValue) {
 
           case dataTypeGraph: {
             const graphsTemplatesFolder = configOptions.getOptionValue(cfgGraphsTemplates, user),
-              historyAdapter = `system.adapter.${configOptions.getOptionValue(cfgHistoryAdapter)}`,
+              historyAdapter = `${prefixSystemAdapters}.${configOptions.getOptionValue(cfgHistoryAdapter)}`,
               currentState = commandOptions.state,
               currentShortStateId = currentState ? currentState.split('.').pop() : undefined,
               templateExists = (template) => template && existsObject(`${graphsTemplatesFolder}.${template}`);
@@ -19965,9 +19967,7 @@ function telegramFileSend(user, fileFullPath, callback) {
         type: 'document',
       };
       if (user.userId) documentTelegramObject.user = telegramGetUserIdForTelegram(user);
-      if (user.userId != user.chatId) {
-        documentTelegramObject.chatId = user.chatId;
-      }
+      documentTelegramObject.chatId = user.chatId;
       menuCacheClearAt(user);
       const clearCurrent = telegramMessageClearCurrent(user, false, true);
       telegramObjectPushToQueue(user, clearCurrent ? [clearCurrent, documentTelegramObject] : documentTelegramObject);
@@ -19983,7 +19983,8 @@ function telegramFileSend(user, fileFullPath, callback) {
  * @param {function=} callback - The callback function, to return the result of sending image.
  */
 function telegramImageSend(user, imageFullPath, callback) {
-  nodeFS.access(imageFullPath, nodeFS.constants.R_OK, (error) => {
+  const readIsOk = adapterVersion >= 8000000 ? 4 : nodeFS.constants.R_OK;
+  nodeFS.access(imageFullPath, readIsOk, (error) => {
     if (error) {
       const errorMessage = `Can't read file ${imageFullPath}! Error is ${jsonStringify(error)}`;
       warns(errorMessage);
@@ -19994,9 +19995,7 @@ function telegramImageSend(user, imageFullPath, callback) {
         type: 'photo',
       };
       if (user.userId) imageTelegramObject.user = telegramGetUserIdForTelegram(user);
-      if (user.userId != user.chatId) {
-        imageTelegramObject.chatId = user.chatId;
-      }
+      imageTelegramObject.chatId = user.chatId;
       menuCacheClearAt(user);
       const clearCurrent = telegramMessageClearCurrent(user, false, true);
       telegramObjectPushToQueue(user, clearCurrent ? [clearCurrent, imageTelegramObject] : imageTelegramObject);
@@ -20500,17 +20499,10 @@ const telegramQueuesIsWaitingConnection = [],
  * @returns {number} The version of the Telegram adapter.
  **/
 function telegramGetAdapterVersion() {
-  const adapterObjectId = 'system.adapter.telegram',
+  const adapterObjectId = `${prefixSystemAdapters}.telegram`,
     adapterObject = getObject(adapterObjectId),
     adapterVersionString = adapterObject?.common?.version;
-  let version = 0;
-  if (typeof adapterVersionString === 'string' && adapterVersionString.length) {
-    const adapterVersionArray = adapterVersionString.split('.');
-    if (adapterVersionArray.length === 3) {
-      version = adapterVersionArray.reduce((acc, val, index) => acc + Number(val) * Math.pow(1000, 2 - index), 0);
-    }
-  }
-  return version;
+    return adapterVersionConvertToNumber(adapterVersionString, 3);
 }
 
 /**
@@ -20914,7 +20906,7 @@ async function autoTelegramMenuInstanceInit() {
     await translationsInitialLoadLocalesFromRepository();
   }
 
-  const telegramConnectedId = `system.adapter.${telegramAdapter}.connected`;
+  const telegramConnectedId = `${prefixSystemAdapters}.${telegramAdapter}.connected`;
   /*** subscribe on Telegram ***/
   telegramActionOnConnected({state: getState(telegramConnectedId)});
   on({id: telegramConnectedId, change: 'ne'}, telegramActionOnConnected);
@@ -20962,6 +20954,35 @@ async function autoTelegramMenuInstanceInit() {
 autoTelegramMenuInstanceInit();
 
 //*** Utility functions - begin ***//
+
+/**
+ * This function is used to get version of the Javascript adapter.
+ * @returns {number} The version of the Scheduler adapter.
+ **/
+function adapterGetVersion() {
+  const adapterObjectId = `${prefixSystemAdapters}.${idAdapter}`,
+    adapterObject = getObject(adapterObjectId),
+    adapterVersionString = adapterObject?.common?.version;
+  return adapterVersionConvertToNumber(adapterVersionString, 3);
+}
+
+/**
+ * This function is used to convert adapter version string to the number
+ * @param {string} versionString - The version string to convert.
+ * @param {number} versionParts - The number of parts in the version string.
+ * @returns {number} The version number.
+ **/
+function adapterVersionConvertToNumber(versionString, versionParts) {
+  let version = 0;
+  if (typeof versionString === 'string' && versionString.length) {
+    const adapterVersionArray = versionString.split('.');
+    if (adapterVersionArray.length <= versionParts) {
+      version =
+        adapterVersionArray.reduce((acc, val, index) => acc + Number(val) * Math.pow(1000, versionParts - index), 0);
+    }
+  }
+  return version;
+}
 
 /**
  * Simple check is variable defined or not.
