@@ -4495,7 +4495,7 @@ function translationsMenuGenerateManageExtensions(user, menuItemToProcess) {
         index: `${currentIndex}.${subMenuIndex}`,
         name: translationsItemExtensionGet(user, extensionId, extensionId),
         icon: iconItemTranslation,
-        text: ` (${extensionId})`,
+        text: extensionsMenuItemDetailsExtension,
         options: {...options, extensionId: extensionId},
         submenu: translationsMenuGenerateManageExtension,
       });
@@ -5146,17 +5146,18 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
         typeof extensionsList?.[extensionId] !== 'object' ||
         (extensionsList[extensionId].type === type && extensionsList[extensionId].scriptName === scriptName)
       ) {
-        if (typeof extensionsList[extensionId] === 'object')
+        if (typeof extensionsList[extensionId] === 'object') {
           log(`Extension "${extensionId}" is already registered. Going to update it.`);
-        extensionsList[extensionId] = {
-          isAvailable: true,
-          type: type,
-          nameTranslationId: nameTranslationId,
-          icon: icon,
-          scriptName: scriptName,
-          translationsKeys: [...translationsKeys],
-          options: objectDeepClone(options),
-        };
+        } else {
+          extensionsList[extensionId] = {isEnabled: true};
+        }
+        extensionsList[extensionId]['isAvailable'] = true;
+        extensionsList[extensionId]['type'] = type;
+        extensionsList[extensionId]['nameTranslationId'] = nameTranslationId;
+        extensionsList[extensionId]['icon'] = icon;
+        extensionsList[extensionId]['scriptName'] = scriptName;
+        extensionsList[extensionId]['translationsKeys'] = [...translationsKeys];
+        extensionsList[extensionId]['options'] = objectDeepClone(options);
         if (typeof functionId === 'string') extensionsList[extensionId].functionId = functionId;
         extensionsSave();
         log(`Extension "${extensionId}" is registered: ${jsonStringify(extensionsList[extensionId])}.`);
@@ -5182,7 +5183,6 @@ function extensionsMenuGenerateMain(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     options = menuItemToProcess.options || {},
     currentAccessLevel = menuItemToProcess.accessLevel,
-    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
     isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0;
   let subMenuIndex = 0,
     subMenu = [];
@@ -5245,7 +5245,7 @@ function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
         index: `${currentIndex}.${subMenuIndex}`,
         name: translationsItemExtensionGet(user, extensionId, extensionId),
         icon: extensionsList[extensionId].icon,
-        text: ` (${extensionId})`,
+        text: extensionsMenuItemDetailsExtension,
         accessLevel: currentAccessLevel,
         options: {...options, extensionId: extensionId},
         submenu: extensionsMenuGenerateManageExtension,
@@ -5263,28 +5263,111 @@ function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
 function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     options = menuItemToProcess.options || {},
+    {extensionId} = options,
     currentAccessLevel = menuItemToProcess.accessLevel,
-    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0;
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    extension = extensionsList[extensionId];
   let subMenuIndex = 0,
     subMenu = [];
-  // subMenuIndex = subMenu.push({
-  //   index: `${currentIndex}.${subMenuIndex}`,
-  //   name: `${translationsItemMenuGet(user, 'extensionTranslations')}`,
-  //   id: options?.extensionId || '',
-  //   group: 'itemsEdit',
-  //   options: {...options},
-  //   submenu: translationsMenuGenerateExtensionsTranslationsItems,
-  // });
   if (isCurrentAccessLevelAllowModify) {
-    // const menuItem = objectDeepClone(menuItemToProcess);
-    // if (typeof menuItem?.options !== 'object') menuItem.options = {};
-    // menuItem.options.offset = subMenuIndex;
-    // translationsMenuGenerateDownloadUpload(user, menuItem).forEach((subMenuItem) => {
-    //   subMenu.push(subMenuItem);
-    // });
+    subMenuIndex = subMenu.push(
+      menuMenuItemGenerateEditItemBasedOnValueType(
+        user,
+        currentIndex,
+        subMenuIndex,
+        translationsItemTextGet(user, 'isEnabled'),
+        'isEnabled',
+        {
+          ...options,
+          item: 'isEnabled',
+          icons: [iconItemExtension, iconItemDisabled],
+          value: extension.isEnabled,
+          valueType: 'boolean',
+          valueOptions: {
+            type: 'boolean',
+          },
+        },
+      ),
+    );
+    subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemMenuGet(user, 'translation'),
+      icon: iconItemTranslation,
+      text: extensionsMenuItemDetailsExtension,
+      options: {...options, dataType: dataTypeTranslation, translationPart: idExtensions},
+      submenu: translationsMenuGenerateManageExtension,
+    });
   }
   return subMenu;
 }
+
+
+/**
+ * This function generates a string containing formatted details/properties of current extension.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, for which the description will be generated.
+ * @returns {string} A formatted string.
+ */
+function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
+  const _currentAccessLevel = menuItemToProcess.accessLevel,
+    options = menuItemToProcess.options,
+    {extensionId} = options,
+    extension = extensionsList[extensionId],
+    extensionAttributesArray = [];
+    extensionAttributesArray.push(
+      {
+        label: `${translationsItemExtensionGet(user, extensionId, extensionId)}:`
+      },
+      {
+        label: ` ${translationsItemTextGet(user, 'isAvailable')}`,
+        value: extension.isAvailable === true ? iconItemExtension : iconItemDisabled,
+      },
+      {
+        label: ` ${translationsItemTextGet(user, 'script')}`,
+        value: extension.scriptName,
+      },
+      {
+        label: ` ${translationsItemTextGet(user, 'type')}`,
+        value: translationsItemTextGet(user, extension.type),
+      },
+    );
+    if (typeof extension.options === 'object') {
+      if (extension.type === extensionTypeAttributes) {
+        const attributes = extension.options.attributes;
+        extensionAttributesArray.push(
+          {
+            label: ` ${translationsItemTextGet(user, 'assignmentMode')}`,
+            value: translationsItemTextGet(user, extension.options.stateAssignment),
+          },
+        );
+        if (typeof  attributes === 'object' && Object.keys(attributes).length > 0) {
+          extensionAttributesArray.push(
+            {
+              label: ` ${translationsItemTextGet(user, 'attributes')}:`
+            },
+          );
+          Object.keys(attributes).forEach((attributeId) => {
+            extensionAttributesArray.push(
+              {
+                label: `  ${attributes[attributeId].icon}` +
+                  `${translationsItemExtensionGet(user, extensionId, attributeId)}:`,
+              },
+            );
+            ['asButton', 'asAttribute', 'asAttributeProperty'].forEach((attributeType) => {
+              extensionAttributesArray.push(
+                {
+                  label: `   ${translationsItemTextGet(user, attributeType.slice(2))}`,
+                  value: attributes[attributeId][attributeType] === true ? iconItemOn : ' ',
+                },
+              );
+            });
+          });
+        }
+      }
+    }
+  return `${menuMenuItemDetailsPrintFixedLengthLines(user, extensionAttributesArray)}`;
+}
+
 
 const extensionsInitCommand = autoTelegramMenuExtensionsInitCommand
     ? `${autoTelegramMenuExtensionsInitCommand}`
@@ -5770,7 +5853,10 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
   if (currentEnumerationItem?.isEnabled) {
     currentIcon = currentEnumerationItem.icon || '';
     if (enumerationType === dataTypeAssociatedExtensions) {
-      if (!extensionsList?.[itemIdCurrent]?.isAvailable) {
+      if (
+        extensionsList?.[itemIdCurrent]?.isAvailable !== true ||
+        extensionsList?.[itemIdCurrent]?.isEnabled !== true
+      ) {
         currentIcon = iconItemNotFound;
       } else if (currentEnumerationItem?.isEnabled) {
         currentIcon = extensionsList?.[itemIdCurrent]?.icon || '';
@@ -5795,11 +5881,18 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
       };
       if (
         (typeof currentEnumerationItem?.isAvailable === 'boolean' && currentEnumerationItem.isAvailable !== true) ||
-        (enumerationType === dataTypeAssociatedExtensions && extensionsList?.[itemIdCurrent]?.isAvailable !== true) ||
+        (enumerationType === dataTypeAssociatedExtensions &&
+          (extensionsList?.[itemIdCurrent]?.isAvailable !== true ||
+            extensionsList?.[itemIdCurrent]?.isEnabled !== true)) ||
+        (enumerationType === dataTypeFunction &&
+          currentEnumerationItem?.isExternal === true &&
+          (extensionsList?.[currentEnumerationItem?.extensionId]?.isAvailable !== true ||
+            extensionsList?.[currentEnumerationItem?.extensionId]?.isEnabled !== true)) ||
         (enumerationsDeviceStatesTypes.includes(enumerationType) &&
           currentEnumerationItem?.isExternal === true &&
           (primaryEnumItem?.associatedExtensions?.[currentEnumerationItem?.extensionId]?.isEnabled !== true ||
-            extensionsList?.[currentEnumerationItem?.extensionId]?.isAvailable !== true))
+            extensionsList?.[currentEnumerationItem?.extensionId]?.isAvailable !== true ||
+            extensionsList?.[currentEnumerationItem?.extensionId]?.isEnabled !== true))
       ) {
         subMenuItem.command = cmdNoOperation;
       }
@@ -5978,7 +6071,8 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
       case 'targetStateId': {
         if (
           currentEnumerationItem.isExternal === true &&
-          extensionsList[currentEnumerationItem?.extensionId]?.isAvailable === true
+          extensionsList[currentEnumerationItem?.extensionId]?.isAvailable === true &&
+          extensionsList[currentEnumerationItem?.extensionId]?.isEnabled === true
         ) {
           const valueCurrent = currentEnumerationItem[enumerationItemAttr],
             associatedExtensions = primaryEnumItem?.associatedExtensions || {},
@@ -5986,7 +6080,8 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
               (extensionId) =>
                 associatedExtensions[extensionId].isEnabled &&
                 extensionsList[extensionId]?.type === extensionTypeAttributes &&
-                extensionsList[extensionId]?.isAvailable,
+                extensionsList[extensionId]?.isAvailable &&
+                extensionsList[extensionId]?.isEnabled,
             ),
             associatedExtensionsAvailableCount = associatedExtensionsAvailableKeys.length;
           if (
@@ -6556,9 +6651,10 @@ function enumerationsMenuItemDetailsEnumerationItem(user, menuItemToProcess) {
   if (enumerationType === dataTypeAssociatedExtensions) {
     currentItemDetailsList.unshift({
       label: translationsItemTextGet(user, 'list', 'isAvailable'),
-      value: extensionsList?.[currentItem]?.isAvailable
-        ? configOptions.getOptionValue(cfgDefaultIconOn, user)
-        : configOptions.getOptionValue(cfgDefaultIconOff, user),
+      value:
+        extensionsList?.[currentItem]?.isAvailable && extensionsList?.[currentItem]?.isEnabled
+          ? configOptions.getOptionValue(cfgDefaultIconOn, user)
+          : configOptions.getOptionValue(cfgDefaultIconOff, user),
     });
   }
   if (enumerationType === dataTypePrimaryEnums) {
@@ -6719,7 +6815,11 @@ function enumerationsMenuGenerateListOfEnumerationItems(user, menuItemToProcess)
     const associatedExtensions = currentFunction?.associatedExtensions || {};
     let enumerationsListIsChanged = false;
     Object.keys(associatedExtensions).forEach((extensionId) => {
-      if (associatedExtensions[extensionId]?.isEnabled && extensionsList[extensionId]?.isAvailable) {
+      if (
+        associatedExtensions[extensionId]?.isEnabled &&
+        extensionsList[extensionId]?.isAvailable &&
+        extensionsList[extensionId]?.isEnabled
+      ) {
         const extensionInfo = extensionsList?.[extensionId] || {},
           stateAssignmentMode = extensionInfo?.options?.stateAssignmentMode || '',
           attributes = extensionsList[extensionId]?.options?.attributes;
@@ -6770,7 +6870,10 @@ function enumerationsMenuGenerateListOfEnumerationItems(user, menuItemToProcess)
       if (currentEnumerationItem.isEnabled) {
         currentIcon = currentEnumerationItem.icon || '';
         if (enumerationType === dataTypeAssociatedExtensions) {
-          if (!extensionsList?.[currentItem]?.isAvailable) {
+          if (
+            extensionsList?.[currentItem]?.isAvailable !== true ||
+            extensionsList?.[currentItem]?.isEnabled !== true
+          ) {
             currentIcon = iconItemNotFound;
           } else if (currentEnumerationItem.isEnabled) {
             currentIcon = extensionsList?.[currentItem]?.icon || '';
@@ -7601,7 +7704,10 @@ function enumerationsGetDeviceExternalAttributes(user, options, accessLevel) {
     functionObject = enumerationsList[dataTypeFunction].list[functionId] || {},
     associatedExtensions = functionObject?.associatedExtensions || {},
     associatedExtensionsIds = Object.keys(associatedExtensions).filter(
-      (extensionId) => associatedExtensions[extensionId]?.isEnabled && extensionsList[extensionId]?.isAvailable,
+      (extensionId) =>
+        associatedExtensions[extensionId]?.isEnabled &&
+        extensionsList[extensionId]?.isAvailable &&
+        extensionsList[extensionId]?.isEnabled,
     );
   let attributesToEvaluate;
   if (associatedExtensionsIds.length > 0) {
@@ -15023,7 +15129,12 @@ function menuMenuGenerateFirstLevelAfterRoot(user, menuItemToProcess) {
                   Object.keys(functionCurrent.associatedExtensions).forEach((extensionId) => {
                     const extension = functionCurrent.associatedExtensions[extensionId],
                       extensionInfo = extensionsList[extensionId] || {};
-                    if (extension?.isEnabled && extensionInfo?.isAvailable && extensionInfo?.type === 'attributes') {
+                    if (
+                      extension?.isEnabled &&
+                      extensionInfo?.isAvailable &&
+                      extensionInfo?.isEnabled &&
+                      extensionInfo?.type === 'attributes'
+                    ) {
                       const extensionAttributes = extensionInfo?.options?.attributes;
                       if (typeof extensionAttributes === 'object' && Object.keys(extensionAttributes).length) {
                         Object.keys(extensionAttributes)
@@ -15515,7 +15626,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
     case 'string': {
       const extensionMenuId = subMenu,
         extensionId = menuItemToProcess.extensionId;
-      if (extensionsList?.[extensionId]?.isAvailable === true) {
+      if (extensionsList?.[extensionId]?.isAvailable === true && extensionsList?.[extensionId]?.isEnabled === true) {
         const data = objectDeepClone(menuItemToProcess),
           externalValueId = data?.options?.valueOptions?.externalValueId || data.index;
         if (typeof externalValueId === 'string' && cachedValueExists(user, cachedInterimValue)) {
@@ -17406,6 +17517,34 @@ async function commandsUserInputProcess(user, userInputValue) {
                 break;
               }
 
+              case dataTypeExtension: {
+                const extensionId = commandOptions.extensionId,
+                  extension = extensionsList[extensionId],
+                  item = commandOptions.item;
+                if (typeof extension === 'object' && typeof item === 'string') {
+                  if (item === 'isEnabled' && typeof userInputToProcess === 'boolean') {
+                    if (typeof extension[item] === 'boolean') {
+                      extension[item] = !extension[item];
+                    } else {
+                      extension[item] = userInputToProcess;
+                    }
+                    if (
+                      typeof extension['functionId'] === 'string' &&
+                      extension['functionId'].length > 0 &&
+                      extension[item] === false
+                    ) {
+                      const functionsList = enumerationsList[dataTypeFunction].list,
+                        functionCurrent = functionsList?.[extension['functionId']];
+                      if (typeof functionCurrent === 'object') {
+                        functionCurrent['isEnabled'] = false;
+                        enumerationsSave(dataTypeFunction);
+                      }
+                    }
+                    extensionsSave();
+                  }
+                }
+                break;
+              }
               case dataTypeExternal: {
                 const interimValues = cachedValueGet(user, cachedInterimValue) || {},
                   externalValueId = commandOptions?.valueOptions?.externalValueId || '',
