@@ -165,7 +165,9 @@ function autoTelegramMenuExtensionScheduler() {
         intervalDuration: 4,
         intervals: [22, 22, 22, 22, 22, 22],
       },
-    };
+    },
+    adapterVersionSameValues = 1002001,
+    adapterVersionHolidays = 1003002;
 
   let adapterVersion = getAdapterVersion();
 
@@ -205,10 +207,15 @@ function autoTelegramMenuExtensionScheduler() {
    **/
   function adapterRefresh(versionString) {
     adapterVersion = getAdapterVersion(versionString);
-    if (adapterVersion >= 1002001) {
+    if (adapterVersion >= adapterVersionSameValues) {
       if (typeof scheduleTemplate.data['ignoreSameValues'] !== 'boolean') {
         scheduleTemplate.data['ignoreSameValues '] = false;
         scheduleTemplate.data['doNotWriteSameValue'] = false;
+      }
+    }
+    if (adapterVersion >= adapterVersionHolidays) {
+      if (typeof scheduleTemplate.data['holiday'] !== 'boolean') {
+        scheduleTemplate.data['holiday'] = false;
       }
     }
   }
@@ -874,9 +881,11 @@ function autoTelegramMenuExtensionScheduler() {
         scheduleA.data?.type === scheduleB.data?.type &&
         scheduleA.data?.state === scheduleB.data?.state &&
         scheduleA.data?.prio === scheduleB.data?.prio &&
-        (adapterVersion < 1002001 ||
+        (adapterVersion < adapterVersionSameValues ||
           (scheduleA.data?.ignoreSameValues === scheduleB.data?.ignoreSameValues &&
             scheduleA.data?.doNotWriteSameValue === scheduleB.data?.doNotWriteSameValue)) &&
+        (adapterVersion < adapterVersionHolidays ||
+          scheduleA.data?.holiday === scheduleB.data?.holiday) &&
         scheduleA.data?.dow.every((day1, dayIndex) => day1 === scheduleB.data?.dow[dayIndex]) &&
         scheduleA.data?.intervalDuration === scheduleB.data?.intervalDuration &&
         scheduleA.data?.intervals.length === scheduleB.data?.intervals.length &&
@@ -1290,6 +1299,12 @@ function autoTelegramMenuExtensionScheduler() {
                   }
                   break;
                 }
+                case 'holidays': {
+                  if (typeof scheduleEdit?.holidays === 'boolean') {
+                    schedule.data.holidays = scheduleEdit.holidays;
+                  }
+                  break;
+                }
                 case 'intervalDuration': {
                   if (typeof scheduleEdit?.intervalDuration === 'number') {
                     const intervals = Schedules.scheduleIntervalsDecode(schedule);
@@ -1491,6 +1506,7 @@ function autoTelegramMenuExtensionScheduler() {
                 submenu: [],
               });
             } else {
+              const iconsDefault = Object.values(defaultOnOff);
               menuItem.submenu.push(
                 {
                   name: getTranslation(translations, 'enabled'),
@@ -1538,7 +1554,7 @@ function autoTelegramMenuExtensionScheduler() {
                   id: 'weekdays',
                   extensionId: extensionId,
                   icon: extensionInfo.icon,
-                  group: 'weekdays',
+                  group: 'days',
                   type: 'internalMenuItem',
                   command: 'editValue',
                   options: {
@@ -1592,10 +1608,9 @@ function autoTelegramMenuExtensionScheduler() {
                   submenu: messageToId,
                 },
               );
-              if (adapterVersion >= 1002001) {
-                const icons = Object.values(defaultOnOff);
+              if (adapterVersion >= adapterVersionSameValues) {
                 menuItem.submenu.splice(
-                  2,
+                  menuItem.submenu.findIndex((item) => item.id === 'priority') + 1,
                   0,
                   {
                     name: getTranslation(translations, 'ignoreSameValues'),
@@ -1609,7 +1624,7 @@ function autoTelegramMenuExtensionScheduler() {
                       subItem: 'edit.ignoreSameValues',
                       value: schedule.data?.ignoreSameValues,
                       mode: 'edit',
-                      icons: icons,
+                      icons: iconsDefault,
                       valueOptions: {
                         ...options.valueOptions,
                         type: 'boolean',
@@ -1629,7 +1644,33 @@ function autoTelegramMenuExtensionScheduler() {
                       subItem: 'edit.doNotWriteSameValue',
                       value: schedule.data?.doNotWriteSameValue,
                       mode: 'edit',
-                      icons: icons,
+                      icons: iconsDefault,
+                      valueOptions: {
+                        ...options.valueOptions,
+                        type: 'boolean',
+                      },
+                    },
+                    submenu: [],
+                  },
+                );
+              }
+              if (adapterVersion >= adapterVersionHolidays) {
+                menuItem.submenu.splice(
+                  menuItem.submenu.findIndex((item) => item.id === 'weekdays') + 1,
+                  0,
+                  {
+                    name: getTranslation(translations, 'holidays'),
+                    id: 'holidays',
+                    extensionId: extensionId,
+                    group: 'days',
+                    type: 'internalMenuItem',
+                    command: 'editValue',
+                    options: {
+                      ...options,
+                      subItem: 'edit.holidays',
+                      value: schedule.data?.holidays,
+                      mode: 'edit',
+                      icons: iconsDefault,
                       valueOptions: {
                         ...options.valueOptions,
                         type: 'boolean',
