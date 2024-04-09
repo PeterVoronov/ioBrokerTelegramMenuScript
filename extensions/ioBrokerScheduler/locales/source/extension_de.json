@@ -11,6 +11,7 @@
         "enabled": "Aktiviert",
         "time": "Zeit",
         "weekdays": "Wochentage",
+        "holidays": "",
         "browse": "Durchsuchen",
         "delete": "Löschen",
         "add": "Hinzufügen",

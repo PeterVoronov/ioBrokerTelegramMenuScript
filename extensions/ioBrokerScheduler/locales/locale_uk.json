@@ -20,6 +20,7 @@
           "folder": "Папка",
           "high": "високий",
           "high-weekends": "високий (вихідні)",
+          "holidays": "extensions.ioBrokerScheduler.translations.holidays",
           "humidity": "вологість",
           "ignoreSameValues": "Ігнорувати ті, що залишилися як раніше",
           "interval": "Проміжок",
