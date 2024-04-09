@@ -20,7 +20,7 @@
           "folder": "Ordner",
           "high": "hoch",
           "high-weekends": "hoch (Wochenende)",
-          "holidays": "extensions.ioBrokerScheduler.translations.holidays",
+          "holidays": "Urlaub",
           "humidity": "luftfeuchte",
           "ignoreSameValues": "Ignoriere die gleichen Werte wie vorherige",
           "interval": "Intervall",
