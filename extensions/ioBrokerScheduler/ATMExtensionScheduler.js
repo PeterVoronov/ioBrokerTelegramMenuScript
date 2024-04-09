@@ -97,6 +97,7 @@ function autoTelegramMenuExtensionScheduler() {
         ...Object.values(stateSchedulesFromRoles),
         'time',
         'weekdays',
+        'holidays',
         'browse',
         'delete',
         'add',
