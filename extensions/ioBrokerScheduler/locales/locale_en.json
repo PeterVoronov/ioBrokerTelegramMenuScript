@@ -20,6 +20,7 @@
           "folder": "Folder",
           "high": "high",
           "high-weekends": "high (weekends)",
+          "holidays": "Holidays",
           "humidity": "humidity",
           "ignoreSameValues": "Ignore same values as previous",
           "interval": "Interval",

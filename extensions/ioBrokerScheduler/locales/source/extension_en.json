@@ -11,6 +11,7 @@
         "enabled": "Enabled",
         "time": "Time",
         "weekdays": "Weekdays",
+        "holidays": "Holidays",
         "browse": "Browse",
         "delete": "Delete",
         "add": "Add",
