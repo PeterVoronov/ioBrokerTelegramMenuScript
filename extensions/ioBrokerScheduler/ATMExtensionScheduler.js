@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Extension Scheduler
- * Version: 1.0.1
+ * Version: 1.0.2
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-05
+ * Last Updated: 2024-04-10
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -74,11 +74,13 @@ function autoTelegramMenuExtensionScheduler() {
       [scheduleTemperature]: 'number',
       [scheduleHumidity]: 'number',
     },
+    adapterRestartInterval = 5000,
     extensionInfo = {
       id: extensionId,
       type: 'attributes',
       icon: '🗓️',
       options: {
+        timeout: adapterRestartInterval + extensionsTimeout,
         attributes: extensionAttributes,
         repository: extensionRepository,
         stateAssignment: 'filtered',
@@ -375,7 +377,16 @@ function autoTelegramMenuExtensionScheduler() {
                     } else {
                       log(`Schedules written successfully: ${JSON.stringify(result)}`);
                     }
-                    callback();
+                    const respondTimeout = setTimeout(() => {callback()}, adapterRestartInterval),
+                      adapterConnected = on(
+                        {id: `${systemPrefix}.${adapterPrefix}.${adapterId}${adapterSuffixConnected}`, change: 'ne'},
+                        (obj) => {
+                      if (obj.state.val === true) {
+                        clearTimeout(respondTimeout);
+                        unsubscribe(adapterConnected);
+                        callback();
+                      }
+                    });
                   });
                 }
               });
