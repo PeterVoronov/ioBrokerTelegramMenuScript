@@ -259,6 +259,8 @@ const checkEmojiRegex = emojiRegex();
 const adapterVersion = adapterGetVersion();
 const encodedStr = (rawStr) => rawStr.replace(/[<>&]/g, (char) => '&#' + char.charCodeAt(0) + ';');
 
+let scheduleExtensionsRefresh;
+
 //*** ConfigOptions - begin ***//
 
 const cfgPrefix = 'cfg',
@@ -288,7 +290,8 @@ const cfgPrefix = 'cfg',
   cfgMenuFunctionsFirst = `${cfgPrefix}MenuFunctionsFirst`,
   cfgMenuFastGeneration = `${cfgPrefix}MenuFastGeneration`,
   cfgDateTimeTemplate = `${cfgPrefix}DateTimeTemplate`,
-  cfgExternalMenuTimeout = `${cfgPrefix}ExternalMenuTimeout`,
+  cfgExtensionExecutionTimeout = `${cfgPrefix}ExtensionExecutionTimeout`,
+  cfgExtensionsRefreshInterval = `${cfgPrefix}ExtensionsRefreshInterval`,
   cfgHierarchicalCaption = `${cfgPrefix}HierarchicalCaption`,
   cfgHistoryAdapter = `${cfgPrefix}HistoryAdapter`,
   cfgGraphsTemplates = `${cfgPrefix}GraphsTemplates`,
@@ -301,24 +304,44 @@ const cfgPrefix = 'cfg',
   cfgTriggersLogsMaxCountRecordsPerTrigger = `${cfgPrefix}TriggersLogsMaxCountRecordsPerTrigger`;
 
 const configOptionsParameters = {
-    [cfgMenuUsers]: {type: 'object', systemLevel: true, hidden: true, default: {}, description: 'Menu users'},
-    [cfgMenuRoles]: {type: 'object', systemLevel: true, hidden: true, default: {}, description: 'Menu roles'},
+    [cfgMenuUsers]: {
+      type: 'object',
+      systemLevel: true,
+      hidden: true,
+      valueOptions: {
+        default: {},
+      },
+      description: 'Menu users',
+    },
+    [cfgMenuRoles]: {
+      type: 'object',
+      systemLevel: true,
+      hidden: true,
+      valueOptions: {
+        default: {},
+      },
+      description: 'Menu roles',
+    },
     [cfgMessagesForMenuCall]: {
       type: 'array',
       subType: 'string',
       systemLevel: true,
       hidden: false,
-      default: ['/menu'],
+      valueOptions: {
+        default: ['/menu'],
+      },
       description: 'List of commands to show the menu',
     },
     [cfgMaxButtonsOnScreen]: {
       type: 'number',
-      min: 10,
-      max: 50,
-      step: 1,
+      valueOptions: {
+        min: 10,
+        max: 50,
+        step: 1,
+        default: 24,
+      },
       systemLevel: true,
       hidden: false,
-      default: 24,
       description: 'Maximum buttons on one screen except alerts and global menu related',
     },
     [cfgMenuRefreshInterval]: {
@@ -328,143 +351,194 @@ const configOptionsParameters = {
       template: 'ms',
       systemLevel: true,
       hidden: false,
-      default: 0,
+      valueOptions: {
+        default: 0,
+      },
       description: 'Interval to refresh current menu screen(disabled if "0")',
     },
-    [cfgExternalMenuTimeout]: {
+    [cfgExtensionExecutionTimeout]: {
       type: 'number',
-      min: 100,
-      max: 10000,
-      step: 10,
-      unit: 'ms',
+      valueOptions: {
+        min: 100,
+        max: 10000,
+        step: 10,
+        unit: 'ms',
+        default: 500,
+      },
       systemLevel: true,
       hidden: true,
-      default: 500,
       description: 'Timeout to wait an answer from extensions',
+    },
+    [cfgExtensionsRefreshInterval]: {
+      type: 'number',
+      typeExtended: 'time',
+      template: 'h',
+      mode: timeInternalModeInterval,
+      valueOptions: {
+        default: 6,
+      },
+      systemLevel: true,
+      hidden: true,
+      description: 'Refresh interval to update extensions info',
     },
     [cfgHistoryAdapter]: {
       type: 'string',
       systemLevel: true,
       hidden: false,
-      default: '',
+      valueOptions: {
+        default: '',
+      },
       description: 'History adapter',
     },
     [cfgGraphsTemplates]: {
       type: 'string',
       systemLevel: true,
       hidden: false,
-      default: '',
+      valueOptions: {
+        default: '',
+      },
       description: 'Folder with e-charts templates',
     },
     [cfgUseAliasOriginForCommonAttrs]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: 'Get object "common" description from alias "source".',
     },
     [cfgSkipAttributesWithNullValue]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: "Don't show device attributes with `null` value. Except Buttons and PrimaryState",
     },
     [cfgAllowToDeleteEmptyEnums]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: 'Allow to delete an empty enums (functions, destinations, reports)',
     },
     [cfgConfigBackupCopiesCount]: {
       type: 'number',
-      min: 0,
-      max: 50,
-      step: 1,
+      valueOptions: {
+        min: 0,
+        max: 50,
+        step: 1,
+        default: 7,
+      },
       systemLevel: true,
       hidden: false,
-      default: 7,
       description: 'Max backup copies of config to be stored. If 0 - automatic backup will not work',
     },
     [cfgAlertMessageTemplateMain]: {
       type: 'string',
       systemLevel: false,
       hidden: false,
-      default:
-        '${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}"' +
-        '${alertStateName? $value: -} ${alertStateValue}',
+      valueOptions: {
+        default:
+          '${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}"' +
+          '${alertStateName? $value: -} ${alertStateValue}',
+      },
       description: 'Template for alert message',
     },
     [cfgAlertMessageTemplateThreshold]: {
       type: 'string',
       systemLevel: false,
       hidden: false,
-      default:
-        '${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}"' +
-        '${alertStateName? $value: -} ${alertStateValue} [${alertThresholdIcon}${alertThresholdValue}]',
+      valueOptions: {
+        default:
+          '${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}"' +
+          '${alertStateName? $value: -} ${alertStateValue} [${alertThresholdIcon}${alertThresholdValue}]',
+      },
       description: 'Template for alert message with threshold',
     },
     [cfgAlertMessageTemplateTrigger]: {
       type: 'string',
       systemLevel: true,
       hidden: false,
-      default:
-        '${targetFunctionName} "${targetDeviceName} ${translations(In).toLowerCase} ${targetDestinationName}"' +
-        ' ${targetStateName} ${translations(HasChangedTo).toLowerCase} "${targetStateValue}" ' +
-        '${translations(IsTriggeredBy).toLowerCase} ${translations(TriggerWithId).toLowerCase} "${triggerId}"' +
-        ' ${translations(Because).toLowerCase} ${alertFunctionName} "${alertDeviceName} ' +
-        '${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName} ' +
-        '${translations(HasChangedTo).toLowerCase} "${alertStateValue}"',
+      valueOptions: {
+        default:
+          '${targetFunctionName} "${targetDeviceName} ${translations(In).toLowerCase} ${targetDestinationName}"' +
+          ' ${targetStateName} ${translations(HasChangedTo).toLowerCase} "${targetStateValue}" ' +
+          '${translations(IsTriggeredBy).toLowerCase} ${translations(TriggerWithId).toLowerCase} "${triggerId}"' +
+          ' ${translations(Because).toLowerCase} ${alertFunctionName} "${alertDeviceName} ' +
+          '${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName} ' +
+          '${translations(HasChangedTo).toLowerCase} "${alertStateValue}"',
+      },
       description: 'Template for triggers',
     },
     [cfgCheckAlertStatesOnStartUp]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: false,
+      valueOptions: {
+        default: false,
+      },
       description: 'Check stored states values on the start of script, to raise an alert',
     },
     [cfgThresholdsForNumericString]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: false,
+      valueOptions: {
+        default: false,
+      },
       description: 'Make possible to set thresholds for states of string type, which is really numeric',
     },
     [cfgTriggersLogsMaxCountRecordsPerTrigger]: {
       type: 'numeric',
       systemLevel: true,
       hidden: false,
-      default: 50,
+      valueOptions: {
+        min: 0,
+        max: 100,
+        step: 1,
+        default: 50,
+      },
       description: 'Maximum count of records per trigger in trigger logs',
     },
     [cfgDebugMode]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: false,
+      valueOptions: {
+        default: false,
+      },
       description: 'Enable debug mode - huge amount of logs',
     },
     [cfgMenuLanguage]: {
       type: 'string',
       systemLevel: false,
       hidden: true,
-      default: 'ru',
+      valueOptions: {
+        default: 'ru',
+      },
       description: 'Menu display language',
     },
     [cfgMenuFunctionsFirst]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: 'Menu display functions on top (or destinations)',
     },
     [cfgMenuFastGeneration]: {
       type: 'boolean',
       systemLevel: true,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: 'Menu generation buster - less checks, possible empty submenus',
     },
     [cfgSummaryTextLengthMax]: {
@@ -474,65 +548,81 @@ const configOptionsParameters = {
       step: 1,
       systemLevel: false,
       hidden: false,
-      default: 30,
+      valueOptions: {
+        default: 30,
+      },
       description: 'Maximum numbers of symbols per line (approximate, for )',
     },
     [cfgTextLengthModifierForGChats]: {
       type: 'number',
-      min: -10,
-      max: 10,
-      step: 1,
+      valueOptions: {
+        min: -20,
+        max: 10,
+        step: 1,
+        default: -4,
+      },
       systemLevel: false,
       hidden: false,
-      default: -4,
       description: 'Modifier for the max of symbols per line for a group chats',
     },
     [cfgClearMenuCall]: {
       type: 'boolean',
       systemLevel: false,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: 'Delete command, after menu is shown',
     },
     [cfgHierarchicalCaption]: {
       type: 'number',
-      min: 0,
-      max: 10,
-      step: 1,
+      valueOptions: {
+        min: 0,
+        max: 10,
+        step: 1,
+        default: 0,
+      },
       systemLevel: false,
       hidden: false,
-      default: 0,
       description: 'show caption of the current menu hierarchically',
     },
     [cfgShowHomeButton]: {
       type: 'boolean',
       systemLevel: false,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: "Always show 'Home' button",
     },
     [cfgShowHorizontalNavigation]: {
       type: 'boolean',
       systemLevel: false,
       hidden: false,
-      default: false,
+      valueOptions: {
+        default: false,
+      },
       description: 'Always show "Horizontal" navigation buttons,',
     },
     [cfgShowResultMessages]: {
       type: 'boolean',
       systemLevel: false,
       hidden: false,
-      default: true,
+      valueOptions: {
+        default: true,
+      },
       description: 'Show alert messages, as reactions on some input',
     },
     [cfgGraphsScale]: {
       type: 'number',
-      min: 0.1,
-      max: 10,
-      step: 0.1,
+      valueOptions: {
+        min: 0.1,
+        max: 10,
+        step: 0.1,
+        default: 1,
+      },
       systemLevel: false,
       hidden: false,
-      default: 1,
       description: 'Scale for e-charts graphs',
     },
     [cfgGraphsIntervals]: {
@@ -541,33 +631,39 @@ const configOptionsParameters = {
       systemLevel: false,
       hidden: false,
       template: {text: '#m|#h|#D|#W|#M|#Y', rule: new RegExp(`^(\\d+)([${timeIntervalsIndexList}])$`)},
-      default: [
-        {id: '2h', minutes: timeIntervalsInMinutes.h * 2},
-        {id: '6h', minutes: timeIntervalsInMinutes.h * 6},
-        {id: '12h', minutes: timeIntervalsInMinutes.h * 12},
-        {id: '1D', minutes: timeIntervalsInMinutes.D},
-        {id: '3D', minutes: timeIntervalsInMinutes.D * 3},
-        {id: '1W', minutes: timeIntervalsInMinutes.W},
-        {id: '2W', minutes: timeIntervalsInMinutes.W * 2},
-        {id: '1M', minutes: timeIntervalsInMinutes.M},
-        {id: '3M', minutes: timeIntervalsInMinutes.M * 3},
-        {id: '6M', minutes: timeIntervalsInMinutes.M * 6},
-        {id: '1Y', minutes: timeIntervalsInMinutes.Y},
-      ],
+      valueOptions: {
+        default: [
+          {id: '2h', minutes: timeIntervalsInMinutes.h * 2},
+          {id: '6h', minutes: timeIntervalsInMinutes.h * 6},
+          {id: '12h', minutes: timeIntervalsInMinutes.h * 12},
+          {id: '1D', minutes: timeIntervalsInMinutes.D},
+          {id: '3D', minutes: timeIntervalsInMinutes.D * 3},
+          {id: '1W', minutes: timeIntervalsInMinutes.W},
+          {id: '2W', minutes: timeIntervalsInMinutes.W * 2},
+          {id: '1M', minutes: timeIntervalsInMinutes.M},
+          {id: '3M', minutes: timeIntervalsInMinutes.M * 3},
+          {id: '6M', minutes: timeIntervalsInMinutes.M * 6},
+          {id: '1Y', minutes: timeIntervalsInMinutes.Y},
+        ],
+      },
       description: 'Time ranges back from now, in minutes',
     },
     [cfgDefaultIconOn]: {
       type: 'string',
       systemLevel: false,
       hidden: false,
-      default: iconItemOn,
+      valueOptions: {
+        default: iconItemOn,
+      },
       description: 'Default icon for ON state',
     },
     [cfgDefaultIconOff]: {
       type: 'string',
       systemLevel: false,
       hidden: false,
-      default: iconItemOff,
+      valueOptions: {
+        default: iconItemOff,
+      },
       description: 'Default icon for OFF state',
     },
     [cfgAlertMessagesHistoryDepth]: {
@@ -577,7 +673,9 @@ const configOptionsParameters = {
       template: 'dh',
       systemLevel: false,
       hidden: false,
-      default: 48,
+      valueOptions: {
+        default: 48,
+      },
       description: 'Alert messages history depth in hours',
     },
     [cfgUpdateMessageTime]: {
@@ -587,7 +685,9 @@ const configOptionsParameters = {
       template: 'hm',
       systemLevel: false,
       hidden: false,
-      default: '12:05',
+      valueOptions: {
+        default: '12:05',
+      },
       description: 'Time to update menu messages',
     },
     [cfgUpdateMessagesOnStart]: {
@@ -597,14 +697,18 @@ const configOptionsParameters = {
       template: 'm',
       systemLevel: false,
       hidden: false,
-      default: 5,
+      valueOptions: {
+        default: 5,
+      },
       description: 'Refresh menu messages after script start. If 0 - will not refresh.',
     },
     [cfgDateTimeTemplate]: {
       type: 'string',
       systemLevel: false,
       hidden: false,
-      default: 'DD.MM hh:mm:ss',
+      valueOptions: {
+        default: 'DD.MM hh:mm:ss',
+      },
       description: 'Template for date and time in Menu',
     },
   },
@@ -629,7 +733,7 @@ class ConfigOptions {
     this.configOptions = {...optionsDetails};
     this.globalConfig = {};
     Object.keys(optionsDetails).forEach((key) => {
-      this.globalConfig[key] = optionsDetails[key].default;
+      this.globalConfig[key] = optionsDetails[key].valueOptions.default;
     });
     this.perUserConfig = new Map();
     this.externalSubscriptions = new Map();
@@ -1439,12 +1543,9 @@ class ConfigOptions {
                       valueType: item.type,
                       valueOptions: {
                         ...subMenuItem.options.valueOptions,
+                        ...item.valueOptions,
                       },
                     };
-                    if (item.hasOwnProperty('min')) interimItemOptions.valueOptions.min = item.min;
-                    if (item.hasOwnProperty('max')) interimItemOptions.valueOptions.max = item.max;
-                    if (item.hasOwnProperty('step')) interimItemOptions.valueOptions.step = item.step;
-                    if (item.hasOwnProperty('unit')) interimItemOptions.valueOptions.unit = item.unit;
                     interimItem = menuMenuItemGenerateEditItemBasedOnValueType(
                       user,
                       subSubMenuIndexPrefix,
@@ -5050,7 +5151,10 @@ function extensionsInit() {
  * This function send a message to all Extensions with request to the to send a registration Message.
  */
 function extensionsRefresh() {
-  const timeout = configOptions.getOptionValue(cfgExternalMenuTimeout);
+  const timeout = configOptions.getOptionValue(cfgExtensionExecutionTimeout);
+  Object.keys(extensionsList).forEach((extensionId) => {
+    extensionsList[extensionId].isAvailable = false;
+  });
   messageTo(
     extensionsInitCommand,
     {messageId: extensionsRegisterCommand, timeout: timeout},
@@ -5153,16 +5257,20 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
         } else {
           extensionsList[extensionId] = {isEnabled: true};
         }
-        extensionsList[extensionId]['isAvailable'] = true;
-        extensionsList[extensionId]['type'] = type;
-        extensionsList[extensionId]['nameTranslationId'] = nameTranslationId;
-        extensionsList[extensionId]['icon'] = icon;
-        extensionsList[extensionId]['scriptName'] = scriptName;
-        extensionsList[extensionId]['translationsKeys'] = [...translationsKeys];
-        extensionsList[extensionId]['options'] = objectDeepClone(options);
-        if (typeof functionId === 'string') extensionsList[extensionId].functionId = functionId;
+        const extension = extensionsList[extensionId];
+        extension.isAvailable = true;
+        extension.type = type;
+        extension.nameTranslationId = nameTranslationId;
+        extension.icon = icon;
+        extension.scriptName = scriptName;
+        extension.translationsKeys = [...translationsKeys];
+        extension.options = objectDeepClone(options);
+        if (typeof extension.timeout !== 'number' && typeof extension.options?.timeout === 'number') {
+          extension.timeout = extension.options?.timeout;
+        }
+        if (typeof functionId === 'string') extension.functionId = functionId;
         extensionsSave();
-        log(`Extension "${extensionId}" is registered: ${jsonStringify(extensionsList[extensionId])}.`);
+        log(`Extension "${extensionId}" is registered: ${jsonStringify(extension)}.`);
       } else if (typeof extensionsList?.[extensionId] === 'object') {
         warns(
           `Extension "${extensionId}" is already registered with different type or script!` +
@@ -5189,30 +5297,47 @@ function extensionsMenuGenerateMain(user, menuItemToProcess) {
   let subMenuIndex = 0,
     subMenu = [];
   if (isCurrentAccessLevelFull) {
-    const optionValue = configOptions.getOptionValue(cfgExternalMenuTimeout),
-      timeoutOptionDetails = configOptions.getOptionDetails(cfgExternalMenuTimeout),
-      timeoutOptions = {
-        ...options,
-        dataType: dataTypeConfig,
-        item: cfgExternalMenuTimeout,
-        value: optionValue,
-        valueToDisplay: `${optionValue}`,
-        valueType: timeoutOptionDetails.type,
-        showValueInName: true,
-        valueOptions: {},
-      };
-    if (timeoutOptionDetails.hasOwnProperty('min')) timeoutOptions.valueOptions.min = timeoutOptionDetails.min;
-    if (timeoutOptionDetails.hasOwnProperty('max')) timeoutOptions.valueOptions.max = timeoutOptionDetails.max;
-    if (timeoutOptionDetails.hasOwnProperty('step')) timeoutOptions.valueOptions.step = timeoutOptionDetails.step;
-    if (timeoutOptionDetails.hasOwnProperty('unit')) timeoutOptions.valueOptions.unit = timeoutOptionDetails.unit;
+    const timeoutValue = configOptions.getOptionValue(cfgExtensionExecutionTimeout),
+      timeoutOptionDetails = configOptions.getOptionDetails(cfgExtensionExecutionTimeout),
+      refreshValue = configOptions.getOptionValue(cfgExtensionsRefreshInterval),
+      refreshOptionDetails = configOptions.getOptionDetails(cfgExtensionsRefreshInterval);
     subMenuIndex = subMenu.push(
       menuMenuItemGenerateEditItemBasedOnValueType(
         user,
         currentIndex,
         subMenuIndex,
-        translationsItemCoreGet(user, cfgExternalMenuTimeout),
-        'timeout',
-        timeoutOptions,
+        translationsItemCoreGet(user, cfgExtensionExecutionTimeout),
+        'config',
+        {
+          ...options,
+          dataType: dataTypeConfig,
+          item: cfgExtensionExecutionTimeout,
+          value: timeoutValue,
+          valueToDisplay: `${timeoutValue}`,
+          valueType: timeoutOptionDetails.type,
+          showValueInName: true,
+          valueOptions: {...timeoutOptionDetails.valueOptions},
+        },
+      ),
+    );
+    subMenuIndex = subMenu.push(
+      menuMenuItemGenerateEditTime(
+        user,
+        currentIndex,
+        subMenuIndex,
+        translationsItemCoreGet(user, cfgExtensionsRefreshInterval),
+        'config',
+        {
+          ...options,
+          dataType: dataTypeConfig,
+          item: cfgExtensionsRefreshInterval,
+          value: refreshValue,
+          showValueInName: true,
+          timeMode: refreshOptionDetails.mode,
+          timeTemplate: refreshOptionDetails.template,
+          valueToDisplay: `${refreshValue}`,
+          valueOptions: {...refreshOptionDetails.valueOptions},
+        },
       ),
     );
     subMenu.push({
@@ -5253,11 +5378,23 @@ function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
         submenu: extensionsMenuGenerateManageExtension,
       });
     });
+  subMenuIndex = subMenu.push({
+    index: `${currentIndex}.${subMenuIndex}`,
+    name: `${translationsItemMenuGet(user, 'Refresh')}`,
+    icon: iconItemRefresh,
+    command: cmdItemsProcess,
+    group: 'refresh',
+    options: {
+      ...options,
+      mode: 'refresh',
+    },
+    submenu: [],
+  });
   return subMenu;
 }
 
 /**
- * This function generates a submenu to manage the `translations` for the `extensions`.
+ * This function generates a submenu to manage the `extension` properties.
  * @param {object} user - The user object.
  * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
  * @returns {object[]}  Newly generated submenu.
@@ -5291,6 +5428,15 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
         },
       ),
     );
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: translationsItemCoreGet(user, cfgExtensionExecutionTimeout),
+      icon: iconItemEdit,
+      text: extensionsMenuItemDetailsExtension,
+      accessLevel: currentAccessLevel,
+      options: {...options},
+      submenu: extensionsMenuGenerateManageExtensionTimeout,
+    });
     subMenu.push({
       index: `${currentIndex}.${subMenuIndex}`,
       name: translationsItemMenuGet(user, 'translation'),
@@ -5303,6 +5449,45 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
   return subMenu;
 }
 
+/**
+ * This function generates a submenu to manage the `extension` timeout.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ * @returns {object[]}  Newly generated submenu.
+ */
+function extensionsMenuGenerateManageExtensionTimeout(user, menuItemToProcess) {
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    options = menuItemToProcess.options || {},
+    {extensionId} = options,
+    currentAccessLevel = menuItemToProcess.accessLevel,
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    extension = extensionsList[extensionId];
+  let subMenuIndex = 0,
+    subMenu = [];
+  if (isCurrentAccessLevelAllowModify) {
+    const timeoutValue = extension.timeout || configOptions.getOptionValue(cfgExtensionExecutionTimeout),
+      timeoutValueDetails = configOptions.getOptionDetails(cfgExtensionExecutionTimeout);
+    subMenuIndex = subMenu.push(
+      menuMenuItemGenerateEditItemBasedOnValueType(
+        user,
+        currentIndex,
+        subMenuIndex,
+        translationsItemCoreGet(user, cfgExtensionExecutionTimeout),
+        'edit',
+        {
+          ...options,
+          item: 'timeout',
+          value: timeoutValue,
+          valueType: 'number',
+          showValueInName: true,
+          valueOptions: {...timeoutValueDetails.timeoutValueDetails},
+        },
+      ),
+    );
+    subMenu.push(menuMenuItemGenerateResetItem(user, currentIndex, subMenuIndex, {...options, item: 'timeout'}));
+  }
+  return subMenu;
+}
 
 /**
  * This function generates a string containing formatted details/properties of current extension.
@@ -5316,61 +5501,52 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
     {extensionId} = options,
     extension = extensionsList[extensionId],
     extensionAttributesArray = [];
-    extensionAttributesArray.push(
-      {
-        label: `${translationsItemExtensionGet(user, extensionId, extensionId)}:`
-      },
-      {
-        label: ` ${translationsItemTextGet(user, 'isAvailable')}`,
-        value: extension.isAvailable === true ? iconItemExtension : iconItemDisabled,
-      },
-      {
-        label: ` ${translationsItemTextGet(user, 'script')}`,
-        value: extension.scriptName,
-      },
-      {
-        label: ` ${translationsItemTextGet(user, 'type')}`,
-        value: translationsItemTextGet(user, extension.type),
-      },
-    );
-    if (typeof extension.options === 'object') {
-      if (extension.type === extensionTypeAttributes) {
-        const attributes = extension.options.attributes;
-        extensionAttributesArray.push(
-          {
-            label: ` ${translationsItemTextGet(user, 'assignmentMode')}`,
-            value: translationsItemTextGet(user, extension.options.stateAssignment),
-          },
-        );
-        if (typeof  attributes === 'object' && Object.keys(attributes).length > 0) {
-          extensionAttributesArray.push(
-            {
-              label: ` ${translationsItemTextGet(user, 'attributes')}:`
-            },
-          );
-          Object.keys(attributes).forEach((attributeId) => {
-            extensionAttributesArray.push(
-              {
-                label: `  ${attributes[attributeId].icon}` +
-                  `${translationsItemExtensionGet(user, extensionId, attributeId)}:`,
-              },
-            );
-            ['asButton', 'asAttribute', 'asAttributeProperty'].forEach((attributeType) => {
-              const attributeTypeText = attributeType.slice(2);
-              extensionAttributesArray.push(
-                {
-                  label: `   ${translationsItemTextGet(user, attributeTypeText)}`,
-                  value: attributes[attributeId][attributeType] === true ? iconItemOn : ' ',
-                },
-              );
+  extensionAttributesArray.push(
+    {
+      label: `${translationsItemExtensionGet(user, extensionId, extensionId)}:`,
+    },
+    {
+      label: ` ${translationsItemTextGet(user, 'isAvailable')}`,
+      value: extension.isAvailable === true ? iconItemExtension : iconItemDisabled,
+    },
+    {
+      label: ` ${translationsItemTextGet(user, 'script')}`,
+      value: extension.scriptName,
+    },
+    {
+      label: ` ${translationsItemTextGet(user, 'type')}`,
+      value: translationsItemTextGet(user, extension.type),
+    },
+  );
+  if (typeof extension.options === 'object') {
+    if (extension.type === extensionTypeAttributes) {
+      const attributes = extension.options.attributes;
+      extensionAttributesArray.push({
+        label: ` ${translationsItemTextGet(user, 'assignmentMode')}`,
+        value: translationsItemTextGet(user, extension.options.stateAssignment),
+      });
+      if (typeof attributes === 'object' && Object.keys(attributes).length > 0) {
+        extensionAttributesArray.push({
+          label: ` ${translationsItemTextGet(user, 'attributes')}:`,
+        });
+        Object.keys(attributes).forEach((attributeId) => {
+          extensionAttributesArray.push({
+            label:
+              `  ${attributes[attributeId].icon}` + `${translationsItemExtensionGet(user, extensionId, attributeId)}:`,
+          });
+          ['asButton', 'asAttribute', 'asAttributeProperty'].forEach((attributeType) => {
+            const attributeTypeText = attributeType.slice(2);
+            extensionAttributesArray.push({
+              label: `   ${translationsItemTextGet(user, attributeTypeText)}`,
+              value: attributes[attributeId][attributeType] === true ? iconItemOn : ' ',
             });
           });
-        }
+        });
       }
     }
+  }
   return `${menuMenuItemDetailsPrintFixedLengthLines(user, extensionAttributesArray)}`;
 }
-
 
 const extensionsInitCommand = autoTelegramMenuExtensionsInitCommand
     ? `${autoTelegramMenuExtensionsInitCommand}`
@@ -15628,8 +15804,9 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
   switch (typeof subMenu) {
     case 'string': {
       const extensionMenuId = subMenu,
-        extensionId = menuItemToProcess.extensionId;
-      if (extensionsList?.[extensionId]?.isAvailable === true && extensionsList?.[extensionId]?.isEnabled === true) {
+        extensionId = menuItemToProcess.extensionId,
+        extension = extensionsList?.[extensionId] || {};
+      if (extension.isAvailable === true && extension.isEnabled === true) {
         const data = objectDeepClone(menuItemToProcess),
           externalValueId = data?.options?.valueOptions?.externalValueId || data.index;
         if (typeof externalValueId === 'string' && cachedValueExists(user, cachedInterimValue)) {
@@ -15648,7 +15825,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             data: data,
             translations: translationsGetForExtension(user, extensionId),
           },
-          {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
+          {timeout: extension.timeout || configOptions.getOptionValue(cfgExtensionExecutionTimeout)},
           (newMenuItem) => {
             if (newMenuItem?.error === undefined && typeof newMenuItem?.id === 'string' && newMenuItem?.id.length > 0) {
               menuItemToProcess = menuMenuReIndex(newMenuItem);
@@ -15657,7 +15834,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
                 menuCacheClearAt(user, menuItemToProcess.goTo.split('.'));
                 menuMenuDraw(user, menuItemToProcess.goTo.split('.'));
               } else {
-                if (extensionsList?.[extensionId]?.type === extensionTypeAttributes) {
+                if (extension.type === extensionTypeAttributes) {
                   if (
                     typeof menuItemToProcess?.options?.valueOptions?.externalValueId === 'string' &&
                     (menuItemToProcess?.options?.valueOptions?.externalValueId === menuItemToProcess?.index ||
@@ -15782,6 +15959,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             (attributeId) => externalAttributes?.[attributeId]?.value === undefined,
           ),
           extensionId = externalAttributeId !== undefined ? externalAttributes?.[externalAttributeId]?.extensionId : '',
+          extension = extensionsList?.[extensionId] || {},
           extensionMenuId = `${extensionId}#attributes`;
         Object.keys(externalAttributes)
           .filter((attributeId) => externalAttributes?.[attributeId]?.extensionId === extensionId)
@@ -15802,7 +15980,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             data: externalAttributes,
             translations: translationsGetForExtension(user, extensionId),
           },
-          {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
+          {timeout: extension?.timeout || configOptions.getOptionValue(cfgExtensionExecutionTimeout)},
           (result) => {
             if (result?.error === undefined) {
               if (typeof menuItemToProcess?.options !== 'object') menuItemToProcess.options = {};
@@ -15829,7 +16007,8 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           extensionId = Object.keys(externalAttributesProperties.extensions).find(
             (extensionId) =>
               typeof menuItemToProcess.options.externalAttributesProperties[extensionId]?.valueText !== 'object',
-          );
+          ),
+          extension = extensionsList?.[extensionId] || {};
         if (typeof extensionId === 'string') {
           messageTo(
             `${extensionId}#properties`,
@@ -15838,7 +16017,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
               data: externalAttributesProperties,
               translations: translationsGetForExtension(user, extensionId),
             },
-            {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
+            {timeout: extension?.timeout || configOptions.getOptionValue(cfgExtensionExecutionTimeout)},
             (result) => {
               if (result?.error === undefined) {
                 if (typeof menuItemToProcess?.options !== 'object') menuItemToProcess.options = {};
@@ -16985,31 +17164,33 @@ async function commandsUserInputProcess(user, userInputValue) {
               }
 
               case dataTypeConfig: {
-                if (commandOptions.item === cfgMenuLanguage) {
+                const configItem = commandOptions.item,
+                  configScope = commandOptions.scope;
+                if (configItem === cfgMenuLanguage) {
                   cachedValueSet(user, cachedConfigNewLanguageId, userInputToProcess);
                 } else {
-                  const configItem = configOptions.getOptionValue(
-                    commandOptions.item,
-                    commandOptions.scope === configOptionScopeGlobal ? null : user,
+                  const configValue = configOptions.getOptionValue(
+                    configItem,
+                    configScope === configOptionScopeGlobal ? null : user,
                   );
                   if (
-                    Array.isArray(configItem) &&
+                    Array.isArray(configValue) &&
                     // @ts-ignore
                     !isNaN(commandOptions.index)
                   ) {
                     const configItemIndex = Number(commandOptions.index);
                     let newValue;
                     newValue = userInputToProcess;
-                    if (configItemIndex < configItem.length) {
-                      if (commandOptions.item === cfgGraphsIntervals) {
-                        configItem[configItemIndex].name = newValue;
+                    if (configItemIndex < configValue.length) {
+                      if (configItem === cfgGraphsIntervals) {
+                        configValue[configItemIndex].name = newValue;
                       } else {
-                        configItem[configItemIndex] = newValue;
+                        configValue[configItemIndex] = newValue;
                       }
                     } else {
-                      if (commandOptions.item === cfgGraphsIntervals) {
-                        const currentMask = configOptions.getMask(commandOptions.item),
-                          configItemMask = configOptions.getMaskDescription(commandOptions.item),
+                      if (configItem === cfgGraphsIntervals) {
+                        const currentMask = configOptions.getMask(configItem),
+                          configItemMask = configOptions.getMaskDescription(configItem),
                           parsedValueArray = currentMask?.test(userInputToProcess)
                             ? RegExp(currentMask).exec(userInputToProcess)
                             : [],
@@ -17028,7 +17209,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                           user,
                           'for',
                           commandOptions.dataType,
-                        )} '${translationsItemCoreGet(user, commandOptions.item)}' (${translationsItemTextGet(
+                        )} '${translationsItemCoreGet(user, configItem)}' (${translationsItemTextGet(
                           user,
                           'CurrentValue',
                         )} = ${userInputToProcess})${
@@ -17036,19 +17217,15 @@ async function commandsUserInputProcess(user, userInputValue) {
                         }:`;
                       }
                       if (isDefined(newValue)) {
-                        configItem.push(newValue);
+                        configValue.push(newValue);
                         if (menuMessageObject.message) menuMessageObject.message = '';
                       }
                     }
-                    configOptions.setOptionValue(commandOptions.item, user, configItem);
+                    configOptions.setOptionValue(configItem, user, configValue);
                   } else {
-                    const parsedValue = configOptions.parseOptionValue(commandOptions.item, userInputToProcess);
+                    const parsedValue = configOptions.parseOptionValue(configItem, userInputToProcess);
                     if (!isDefined(parsedValue)) {
-                      const configItem = configOptions.getOptionValue(
-                          commandOptions.item,
-                          commandOptions.scope === configOptionScopeGlobal ? null : user,
-                        ),
-                        configItemMask = configOptions.getMaskDescription(commandOptions.item);
+                      const configItemMask = configOptions.getMaskDescription(configItem);
                       menuMessageObject.message = `${translationsItemTextGet(
                         user,
                         'WrongValue',
@@ -17056,18 +17233,26 @@ async function commandsUserInputProcess(user, userInputValue) {
                         user,
                         'for',
                         commandOptions.dataType,
-                      )} '${translationsItemCoreGet(user, commandOptions.item)}' (${translationsItemTextGet(
+                      )} '${translationsItemCoreGet(user, configItem)}' (${translationsItemTextGet(
                         user,
                         'CurrentValue',
-                      )} = ${configItem})${
+                      )} = ${userInputToProcess})${
                         configItemMask ? ` [${translationsItemTextGet(user, 'Mask')}: '${configItemMask}']` : ''
                       }:`;
                     } else {
                       configOptions.setOptionValue(
-                        commandOptions.item,
-                        commandOptions.scope === configOptionScopeGlobal ? null : user,
+                        configItem,
+                        configScope === configOptionScopeGlobal ? null : user,
                         parsedValue,
                       );
+                      if (configItem === cfgExtensionsRefreshInterval) {
+                        if (scheduleExtensionsRefresh !== undefined) {
+                          clearSchedule(scheduleExtensionsRefresh);
+                          scheduleExtensionsRefresh = schedule(`1 */${parsedValue} * * *`, () => {
+                            extensionsRefresh();
+                          });
+                        }
+                      }
                     }
                   }
                 }
@@ -17544,6 +17729,9 @@ async function commandsUserInputProcess(user, userInputValue) {
                       }
                     }
                     extensionsSave();
+                  } else if (item === 'timeout' && typeof userInputToProcess === 'number') {
+                    extension[item] = userInputToProcess;
+                    extensionsSave();
                   }
                 }
                 break;
@@ -17898,27 +18086,29 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            const configItem = configOptions.getOptionValue(
-                commandOptions.item,
-                commandOptions.scope === configOptionScopeGlobal ? null : user,
+            const configItem = commandOptions.item,
+              configScope = commandOptions.scope,
+              configValue = configOptions.getOptionValue(
+                configItem,
+                configScope === configOptionScopeGlobal ? null : user,
               ),
               configItemMask = configOptions.getMaskDescription(commandOptions.item);
             if (
-              Array.isArray(configItem) &&
+              Array.isArray(configValue) &&
               // @ts-ignore
               !isNaN(commandOptions.index)
             ) {
               const configItemIndex = Number(commandOptions.index);
-              if (configItemIndex < configItem.length) {
-                const itemByIndex = configItem[configItemIndex],
-                  itemId = commandOptions.item === cfgGraphsIntervals ? itemByIndex.id : configItemIndex,
-                  itemValue = commandOptions.item === cfgGraphsIntervals ? itemByIndex.name : itemByIndex;
+              if (configItemIndex < configValue.length) {
+                const itemByIndex = configValue[configItemIndex],
+                  itemId = configItem === cfgGraphsIntervals ? itemByIndex.id : configItemIndex,
+                  itemValue = configItem === cfgGraphsIntervals ? itemByIndex.name : itemByIndex;
                 menuMessageObject.message = `${translationsItemTextGet(
                   user,
                   'SetNewAttributeValue',
                 )} ${translationsItemTextGet(user, 'for', commandOptions.dataType)} '${translationsItemCoreGet(
                   user,
-                  commandOptions.item,
+                  configItem,
                 )}[${itemId}]' (${translationsItemTextGet(user, 'CurrentValue')} = ${itemValue}):`;
               } else {
                 menuMessageObject.message = `${translationsItemTextGet(
@@ -17926,12 +18116,12 @@ async function commandsUserInputProcess(user, userInputValue) {
                   'AddNewAttributeValue',
                 )} ${translationsItemTextGet(user, 'for', commandOptions.dataType)} '${translationsItemCoreGet(
                   user,
-                  commandOptions.item,
+                  configItem,
                 )}[]':`;
               }
             } else {
-              const itemText = translationsItemTextGet(user, commandOptions.item);
-              if (commandOptions.item === cfgMenuLanguage) {
+              const itemText = translationsItemTextGet(user, configItem);
+              if (configItem === cfgMenuLanguage) {
                 const newLanguageId = cachedValueGet(user, cachedConfigNewLanguageId),
                   actionText = newLanguageId ? 'FixNewAttributeValue' : 'SetNewAttributeValue',
                   languageIdPart = newLanguageId ? `(${newLanguageId})` : '';
@@ -17942,7 +18132,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                 )} ${translationsItemCoreGet(user, commandOptions.item)}'${languageIdPart}:`;
               } else {
                 const currentValueText = translationsItemTextGet(user, 'CurrentValue'),
-                  configItemText = `${currentValueText} = ${configItem}`,
+                  configItemText = `${currentValueText} = ${configValue}`,
                   configItemMaskText = configItemMask
                     ? ` [${translationsItemTextGet(user, 'Mask')}: '${configItemMask}']`
                     : '';
@@ -18033,6 +18223,8 @@ async function commandsUserInputProcess(user, userInputValue) {
       }
 
       case cmdExternalCommand: {
+        const extensionId = commandOptions.extensionId,
+          extension = extensionsList[extensionId] || {};
         logs(`otherCommands.external:\n- commandOptions = ${jsonStringify(commandOptions)}`, _l);
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
@@ -18042,10 +18234,10 @@ async function commandsUserInputProcess(user, userInputValue) {
               ` No response from external command ${commandOptions.command} for function ${commandOptions.function}` +
               ` with params ${jsonStringify(commandOptions)} in extension ${commandOptions.extensionId}!`,
           );
-        }, configOptions.getOptionValue(cfgExternalMenuTimeout) + 10);
+        }, configOptions.getOptionValue(cfgExtensionExecutionTimeout) + 10);
         logs(
           `External command ${commandOptions.command} for function ${commandOptions.function}, ` +
-            `with params ${jsonStringify(commandOptions)} in extension ${commandOptions.extensionId}.`,
+            `with params ${jsonStringify(commandOptions)} in extension ${extensionId}.`,
         );
         menuMenuDraw(user);
         messageTo(
@@ -18053,9 +18245,9 @@ async function commandsUserInputProcess(user, userInputValue) {
           {
             user,
             data: commandOptions,
-            translations: translationsGetForExtension(user, commandOptions.extensionId),
+            translations: translationsGetForExtension(user, extensionId),
           },
-          {timeout: configOptions.getOptionValue(cfgExternalMenuTimeout)},
+          {timeout: extension?.timeout || configOptions.getOptionValue(cfgExtensionExecutionTimeout)},
           (result) => stateOrCommandProcessed(user, result),
         );
         menuPositionCurrent = undefined;
@@ -18218,11 +18410,13 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            switch (commandOptions.item) {
+            const configItem = commandOptions.item,
+              configScope = commandOptions.scope;
+            switch (configItem) {
               case cfgMenuLanguage:
                 configOptions.setOptionValue(
-                  commandOptions.item,
-                  commandOptions.scope === configOptionScopeUser ? user : null,
+                  configItem,
+                  configScope === configOptionScopeUser ? user : null,
                   commandOptions.value,
                 );
                 menuPositionCurrent.splice(-1, 1);
@@ -18230,12 +18424,9 @@ async function commandsUserInputProcess(user, userInputValue) {
                 break;
               default:
                 configOptions.setOptionValue(
-                  commandOptions.item,
-                  commandOptions.scope === configOptionScopeUser ? user : null,
-                  !configOptions.getOptionValue(
-                    commandOptions.item,
-                    commandOptions.scope === configOptionScopeUser ? user : null,
-                  ),
+                  configItem,
+                  configScope === configOptionScopeUser ? user : null,
+                  !configOptions.getOptionValue(configItem, configScope === configOptionScopeUser ? user : null),
                 );
                 break;
             }
@@ -18955,9 +19146,11 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            switch (commandOptions.item) {
+            const configItem = commandOptions.item,
+              configScope = commandOptions.scope;
+            switch (configItem) {
               case cfgMenuLanguage: {
-                switch (commandOptions.scope) {
+                switch (configScope) {
                   case configOptionScopeGlobal:
                     if (translationsList.hasOwnProperty(commandOptions.value)) {
                       delete translationsList[commandOptions.value];
@@ -18971,15 +19164,15 @@ async function commandsUserInputProcess(user, userInputValue) {
 
               default: {
                 let configItemArray = configOptions.getOptionValue(
-                  commandOptions.item,
-                  commandOptions.scope === configOptionScopeGlobal ? null : user,
+                  configItem,
+                  configScope === configOptionScopeGlobal ? null : user,
                 );
                 if (configItemArray && Array.isArray(configItemArray)) {
                   if (configItemArray.length > Number(commandOptions.index)) {
                     configItemArray.splice(Number(commandOptions.index), 1);
                     configOptions.setOptionValue(
-                      commandOptions.item,
-                      commandOptions.scope === configOptionScopeGlobal ? null : user,
+                      configItem,
+                      configScope === configOptionScopeGlobal ? null : user,
                       configItemArray,
                     );
                     menuPositionCurrent.splice(-2, 2);
@@ -19354,9 +19547,11 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            switch (commandOptions.item) {
+            const configItem = commandOptions.item,
+              configScope = commandOptions.scope;
+            switch (configItem) {
               case cfgMenuLanguage:
-                if (commandOptions.scope === configOptionScopeGlobal) {
+                if (configScope === configOptionScopeGlobal) {
                   const newLanguageId = commandOptions.value;
                   if (!translationsList.hasOwnProperty(newLanguageId)) {
                     const menuPosition = menuPositionCurrent;
@@ -19609,6 +19804,14 @@ async function commandsUserInputProcess(user, userInputValue) {
             break;
           }
 
+          case dataTypeExtension: {
+            if (commandOptions.mode === 'refresh') {
+              menuPositionCurrent.pop();
+              extensionsRefresh();
+            }
+            break;
+          }
+
           default: {
             break;
           }
@@ -19716,6 +19919,21 @@ async function commandsUserInputProcess(user, userInputValue) {
             break;
           }
 
+          case dataTypeExtension: {
+            const extensionId = commandOptions.extensionId,
+              extension = extensionsList[extensionId],
+              item = commandOptions.item;
+            if (typeof extension?.timeout === 'number' && item === 'timeout') {
+              if (typeof extension.options?.timeout === 'number') {
+                extension.timeout = extension.options.timeout;
+              } else {
+                delete extension.timeout;
+              }
+              extensionsSave();
+            }
+            break;
+          }
+
           default: {
             break;
           }
@@ -19763,11 +19981,13 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeConfig: {
-            const currentOptionArray = configOptions.getOptionValue(
-              commandOptions.item,
-              commandOptions.scope === configOptionScopeGlobal ? null : user,
-            );
-            switch (commandOptions.item) {
+            const configItem = commandOptions.item,
+              configScope = commandOptions.scope,
+              currentOptionArray = configOptions.getOptionValue(
+                configItem,
+                configScope === configOptionScopeGlobal ? null : user,
+              );
+            switch (configItem) {
               case cfgGraphsIntervals: {
                 const currentIntervalIndex = Number(commandOptions.index),
                   currentInterval = currentOptionArray[currentIntervalIndex],
@@ -19776,8 +19996,8 @@ async function commandsUserInputProcess(user, userInputValue) {
                 currentOptionArray.splice(newPosition, 0, currentInterval);
                 menuPositionCurrent.splice(-1, 1, newPosition);
                 configOptions.setOptionValue(
-                  commandOptions.item,
-                  commandOptions.scope === configOptionScopeGlobal ? null : user,
+                  configItem,
+                  configScope === configOptionScopeGlobal ? null : user,
                   currentOptionArray,
                 );
                 break;
@@ -20502,7 +20722,7 @@ function telegramGetAdapterVersion() {
   const adapterObjectId = `${prefixSystemAdapters}.telegram`,
     adapterObject = getObject(adapterObjectId),
     adapterVersionString = adapterObject?.common?.version;
-    return adapterVersionConvertToNumber(adapterVersionString, 3);
+  return adapterVersionConvertToNumber(adapterVersionString, 3);
 }
 
 /**
@@ -20946,9 +21166,15 @@ async function autoTelegramMenuInstanceInit() {
   if (!configOptions.existsOptionState(cfgUpdateMessageTime)) {
     configOptions.functionScheduleMenuMessageRenew(configOptions.getOptionValue(cfgUpdateMessageTime));
   }
+  const extensionRefresh = configOptions.getOptionValue(cfgExtensionsRefreshInterval);
+  if (extensionRefresh > 0) {
+    scheduleExtensionsRefresh = schedule(`1 */${extensionRefresh} * * *`, () => {
+      extensionsRefresh();
+    });
+  }
   setTimeout(() => {
     menuMenuMessageRenew(menuRefreshTimeAllUsers, true, true);
-  }, configOptions.getOptionValue(cfgExternalMenuTimeout));
+  }, configOptions.getOptionValue(cfgExtensionExecutionTimeout) * 1.2);
 }
 
 autoTelegramMenuInstanceInit();
@@ -20977,8 +21203,10 @@ function adapterVersionConvertToNumber(versionString, versionParts) {
   if (typeof versionString === 'string' && versionString.length) {
     const adapterVersionArray = versionString.split('.');
     if (adapterVersionArray.length <= versionParts) {
-      version =
-        adapterVersionArray.reduce((acc, val, index) => acc + Number(val) * Math.pow(1000, versionParts - index), 0);
+      version = adapterVersionArray.reduce(
+        (acc, val, index) => acc + Number(val) * Math.pow(1000, versionParts - index),
+        0,
+      );
     }
   }
   return version;
