@@ -1,3 +1,16 @@
+/**
+ * Script Name: Auto Telegram Menu Main Script
+ * Version: 0.95
+ * Created Date: ????-??-??
+ * Last Updated: 2024-04-12
+ * Author: Peter Voronov
+ * Type: Auto Telegram Menu script.
+ * Extension type: main script
+ * Description: This script is used to generate Telegram menu to manage states of ioBroker,
+ *  i.e. devices under ioBroker control via related states.
+ *  More details on the github repository - https://github.com/PeterVoronov/ioBrokerTelegramMenuScript
+ **/
+
 //"use strict";
 
 /* global autoTelegramMenuTelegramAdapterInstanceId */
@@ -112,9 +125,11 @@ const cmdPrefix = 'cmd',
     baseFolder: `/`,
     scriptName: 'AutoTelegramMenuMainScript.js',
     localesFolder: `/locales`,
+    extensionsFolder: `/extensions`,
   },
   //*** Various prefixes for ioBroker states ***//
-  prefixPrimary = `0_userdata.0.telegram_automenu.${telegramInstance}`,
+  prefixATM = `0_userdata.${instance}.telegram_automenu`,
+  prefixPrimary = `${prefixATM}.${telegramInstance}`,
   prefixConfigStates = `${prefixPrimary}.config`,
   prefixTranslationStates = `${prefixPrimary}.translations`,
   prefixCacheStates = `${prefixPrimary}.cache`,
@@ -21230,15 +21245,15 @@ function isDefined(variable) {
  * @returns {Promise} The result of the request.
  **/
 function httpGetAsyncLocal(urlInput, options = {}) {
-  const urlParced = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
+  const urlParsed = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
   if (axios === undefined) {
-    return httpGetAsync(urlParced.href, options);
+    return httpGetAsync(urlParsed.href, options);
   } else {
     const get = axios.create({
-      baseURL: `${urlParced.protocol}//${urlParced.hostname}/`,
+      baseURL: `${urlParsed.protocol}//${urlParsed.hostname}/`,
       timeout: 10000,
     });
-    return get(urlParced.path, options);
+    return get(urlParsed.path, options);
   }
 }
 
