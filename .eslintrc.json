@@ -42,6 +42,7 @@
         "schedule":"readonly",
         "formatDate":"readonly",
         "httpGetAsync":"readonly",
+        "stopScript":"readonly",
         "log": "readonly"
     },
     "plugins": [
