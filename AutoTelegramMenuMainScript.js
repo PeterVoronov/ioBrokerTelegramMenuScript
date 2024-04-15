@@ -1,6 +1,6 @@
 /**
  * Script Name: Auto Telegram Menu Main Script
- * Version: 0.95
+ * Version: 0.9.5
  * Created Date: ????-??-??
  * Last Updated: 2024-04-12
  * Author: Peter Voronov
@@ -13,16 +13,9 @@
 
 //"use strict";
 
-/* global autoTelegramMenuTelegramAdapterInstanceId */
-/*************************************************/
-/* Primary and only one thing to configure     */
-/*************************************************/
-const telegramInstance = autoTelegramMenuTelegramAdapterInstanceId
-  ? `${autoTelegramMenuTelegramAdapterInstanceId}`
-  : '0'; // Primary and only one config parameter for the script
-/*************************************************/
-// All other constants and variables are only for internal use
+//*** Please do not change any constants at all, everything has to be configured via ATMInstaller script ***//
 
+//*** Modules ***//
 // @ts-ignore
 const nodeOS = require('node:os');
 // @ts-ignore
@@ -49,16 +42,10 @@ const emojiRegex = require('emoji-regex');
 // @ts-ignore
 const jsonStringifySafe = require('json-stringify-safe');
 
-/* global autoTelegramMenuExtensionsInitCommand, autoTelegramMenuExtensionsRegisterCommand */
-/* global autoTelegramMenuExtensionsGetCachedStateCommand, autoTelegramMenuExtensionsSetCachedStateCommand */
-/* global autoTelegramMenuExtensionsSendFile, autoTelegramMenuExtensionsSendImage */
-/* global autoTelegramMenuExtensionsSendAlertToTelegram */
-
+//*** logging enable ***//
 const _l = true;
 
-/**
- * Add to the function prototype the method toJSON, if it's not exists.
- **/
+//*** Add to the function prototype the method toJSON, if it's not exists. ***//
 // prettier-ignore
 // @ts-ignore
 if(!Object.hasOwn(Function.prototype, 'toJSON')) {
@@ -70,9 +57,7 @@ if(!Object.hasOwn(Function.prototype, 'toJSON')) {
   });
 }
 
-/**
- * Add to the RegExp prototype the method toJSON, if it's not exists.
- **/
+//*** Add to the RegExp prototype the method toJSON, if it's not exists. ***//
 // prettier-ignore
 // @ts-ignore
 if(!Object.hasOwn(RegExp.prototype, 'toJSON')) {
@@ -80,6 +65,36 @@ if(!Object.hasOwn(RegExp.prototype, 'toJSON')) {
     value: RegExp.prototype.toString,
   });
 }
+
+
+//*** Telegram adapter instance ***//
+let telegramInstance = 0,
+
+//*** Telegram Auto Menu script instance Id ***//
+instanceOfATM = '',
+
+//*** Commands to interact with an extensions ***//
+  extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
+  extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
+  extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
+  extensionsSetCachedStateCommand = 'autoTelegramMenuExtensionsSetCachedState',
+  extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
+  extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
+  extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
+
+//*** Location of source of the script ***//
+  scriptRepository = {
+    url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
+    branch: 'v0.9.5-dev',
+    baseFolder: `/`,
+    scriptName: 'AutoTelegramMenuMainScript.js',
+    localesFolder: `/locales`,
+    extensionsFolder: `/extensions`,
+  };
+const scriptGitHubAPISite = 'https://api.github.com/';
+
+//*** Loading of the defaults ***//
+const defaultsLoaded = autoTelegramMenuInstanceDefaultsLoad();
 
 //*** Commands - begin ***//
 const cmdPrefix = 'cmd',
@@ -117,16 +132,6 @@ const cmdPrefix = 'cmd',
   //*** Commands - end ***//
 
   telegramAdapter = `telegram.${telegramInstance}`,
-  //*** Location of source of the script ***//
-  scriptGitHubAPISite = 'https://api.github.com/',
-  scriptRepository = {
-    url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-    branch: 'v0.9.5-dev',
-    baseFolder: `/`,
-    scriptName: 'AutoTelegramMenuMainScript.js',
-    localesFolder: `/locales`,
-    extensionsFolder: `/extensions`,
-  },
   //*** Various prefixes for ioBroker states ***//
   prefixATM = `0_userdata.${instance}.telegram_automenu`,
   prefixPrimary = `${prefixATM}.${telegramInstance}`,
@@ -5563,28 +5568,6 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
   return `${menuMenuItemDetailsPrintFixedLengthLines(user, extensionAttributesArray)}`;
 }
 
-const extensionsInitCommand = autoTelegramMenuExtensionsInitCommand
-    ? `${autoTelegramMenuExtensionsInitCommand}`
-    : 'autoTelegramMenuExtensionsInit',
-  extensionsRegisterCommand = autoTelegramMenuExtensionsRegisterCommand
-    ? `${autoTelegramMenuExtensionsRegisterCommand}`
-    : 'autoTelegramMenuExtensionsRegister',
-  /** Make cached values manage be available for External Scripts */
-  extensionsGetCachedStateCommand = autoTelegramMenuExtensionsGetCachedStateCommand
-    ? `${autoTelegramMenuExtensionsGetCachedStateCommand}`
-    : 'autoTelegramMenuExtensionsGetCachedState',
-  extensionsSetCachedStateCommand = autoTelegramMenuExtensionsSetCachedStateCommand
-    ? `${autoTelegramMenuExtensionsSetCachedStateCommand}`
-    : 'autoTelegramMenuExtensionsSetCachedState',
-  extensionsSendFileCommand = autoTelegramMenuExtensionsSendFile
-    ? `${autoTelegramMenuExtensionsSendFile}`
-    : 'autoTelegramMenuExtensionsSendFile',
-  extensionsSendImageCommand = autoTelegramMenuExtensionsSendImage
-    ? `${autoTelegramMenuExtensionsSendImage}`
-    : 'autoTelegramMenuExtensionsSendImage',
-  extensionSendAlertToTelegramCommand = autoTelegramMenuExtensionsSendAlertToTelegram
-    ? `${autoTelegramMenuExtensionsSendAlertToTelegram}`
-    : 'autoTelegramMenuExtensionsSendAlertToTelegram';
 
 //*** Extensions - end ***//
 
@@ -8534,8 +8517,8 @@ function alertsInit(checkStates = false) {
       unsubscribe(stateId);
     }
   });
-  onMessageUnregister(extensionSendAlertToTelegramCommand);
-  onMessage(extensionSendAlertToTelegramCommand, alertsOnAlertToTelegram);
+  onMessageUnregister(extensionsSendAlertToTelegramCommand);
+  onMessage(extensionsSendAlertToTelegramCommand, alertsOnAlertToTelegram);
   if (checkStates && configOptions.getOptionValue(cfgCheckAlertStatesOnStartUp)) {
     statesToSubscribe.forEach((stateId) => {
       if (existsState(stateId)) {
@@ -15836,9 +15819,10 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           }
         }
         messageTo(
-          extensionMenuId,
+          `${instanceOfATM}_${extensionMenuId}`,
           {
             user,
+            id: extensionMenuId,
             data: data,
             translations: translationsGetForExtension(user, extensionId),
           },
@@ -15874,7 +15858,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
                 `Can't update subMenu from extensionMenuId ${extensionMenuId} on position ${menuItemToProcess.index}!` +
                   ` No result. Error is ${newMenuItem.error}`,
               );
-              menuMenuDraw(user, menuItemToProcess.index.split('.').slice(0, -1));
+              menuMenuDraw(user, menuItemToProcess);
             }
           },
         );
@@ -15991,9 +15975,10 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             }
           });
         messageTo(
-          extensionMenuId,
+          `${instanceOfATM}_${extensionMenuId}`,
           {
             user,
+            id: extensionMenuId,
             data: externalAttributes,
             translations: translationsGetForExtension(user, extensionId),
           },
@@ -16028,9 +16013,10 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           extension = extensionsList?.[extensionId] || {};
         if (typeof extensionId === 'string') {
           messageTo(
-            `${extensionId}#properties`,
+            `${instanceOfATM}_${extensionId}#properties`,
             {
               user,
+              id: `${extensionId}#properties`,
               data: externalAttributesProperties,
               translations: translationsGetForExtension(user, extensionId),
             },
@@ -18258,9 +18244,10 @@ async function commandsUserInputProcess(user, userInputValue) {
         );
         menuMenuDraw(user);
         messageTo(
-          commandOptions.command,
+          `${instanceOfATM}_${commandOptions.command}`,
           {
             user,
+            id: commandOptions.command,
             data: commandOptions,
             translations: translationsGetForExtension(user, extensionId),
           },
@@ -21098,100 +21085,149 @@ function telegramActionOnConnected(connected) {
 
 //*** Telegram iteraction - end ***//
 
+/** This function is used to load defaults for the Auto Telegram Menu script instance.
+ * @returns {boolean} The result of the loading.
+ **/
+function autoTelegramMenuInstanceDefaultsLoad() {
+  const prefixATM = `0_userdata.${instance}.telegram_automenu`,
+    targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
+    targetFolder = targetScriptPrefix.replace('script.js.', '');
+  instanceOfATM = targetFolder.replaceAll('.', '_');
+  const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`;
+  let result = false;
+  if (instanceOfATM.length > 0 && existsState(defaultsATMId)) {
+    const defaultsATMString = getState(defaultsATMId)?.val;
+    if (typeof defaultsATMString === 'string' && defaultsATMString.length) {
+      let defaultsATM;
+      try {
+        defaultsATM = jsonParse(defaultsATMString);
+      } catch (error) {
+        errs(`Can't parse defaultsATM from ${defaultsATMId}: ${jsonStringify(error)}`);
+      }
+      if (typeof defaultsATM === 'object' && typeof defaultsATM.telegramInstance === 'number') {
+        telegramInstance = defaultsATM.telegramInstance;
+        extensionsInitCommand = defaultsATM.extensionsInitCommand;
+        extensionsRegisterCommand = defaultsATM.extensionsRegisterCommand;
+        extensionsGetCachedStateCommand = defaultsATM.extensionsGetCachedStateCommand;
+        extensionsSetCachedStateCommand = defaultsATM.extensionsSetCachedStateCommand;
+        extensionsSendFileCommand = defaultsATM.extensionsSendFileCommand;
+        extensionsSendImageCommand = defaultsATM.extensionsSendImageCommand;
+        extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
+        scriptRepository = defaultsATM.repository;
+        result = true;
+      }
+    } else {
+      errs(`The defaultsATM from ${defaultsATMId} is empty!`);
+    }
+  } else if (instanceOfATM.length === 0) {
+    errs(`Script runs from the wrong location - root of scripts "store"!` +
+      `Please run the ATMInstaller script from the any folder!`);
+  } else {
+    errs(`The defaultsATMId ${defaultsATMId} not exists!`);
+  }
+  return result;
+}
+
 /**
  * This function is used to init and start an Auto Telegram Menu.
  */
 async function autoTelegramMenuInstanceInit() {
-  configOptions.loadOptionsValues(); // 1
-  configOptions.subscribeOnOptions();
+  if (defaultsLoaded) {
+    configOptions.loadOptionsValues();
+    configOptions.subscribeOnOptions();
 
-  /** extensions Init */
-  extensionsInit();
-  /** enumerationItems Init */
-  Object.keys(enumerationsList).forEach((itemType) => {
-    enumerationsLoad(itemType);
-    enumerationsInit(itemType, true);
-    enumerationsSave(itemType);
-  });
-  /** extensions Refresh */
-  extensionsRefresh();
+    /** extensions Init */
+    extensionsInit();
+    /** enumerationItems Init */
+    Object.keys(enumerationsList).forEach((itemType) => {
+      enumerationsLoad(itemType);
+      enumerationsInit(itemType, true);
+      enumerationsSave(itemType);
+    });
+    /** extensions Refresh */
+    extensionsRefresh();
 
-  rolesInMenu.refresh();
-  rolesInMenu.assignRelated((roleId) => usersInMenu.getUsers(roleId)); // 2
-  configOptions.subscribeOnOption(cfgMenuRoles, () => {
     rolesInMenu.refresh();
-  });
-  usersInMenu.assignRelated((roleId, compiled) => rolesInMenu.getRoles(roleId, compiled));
-  usersInMenu.refresh();
-  usersInMenu.getUsers().forEach((userId) => {
-    if (usersInMenu.validId(userId)) configOptions.loadOptionsValues(usersInMenu.getUser(userId));
-  }); // 3
-  configOptions.subscribeOnOption(cfgMenuUsers, () => {
+    rolesInMenu.assignRelated((roleId) => usersInMenu.getUsers(roleId)); // 2
+    configOptions.subscribeOnOption(cfgMenuRoles, () => {
+      rolesInMenu.refresh();
+    });
+    usersInMenu.assignRelated((roleId, compiled) => rolesInMenu.getRoles(roleId, compiled));
     usersInMenu.refresh();
-  });
-  /** Cached states */
-  onMessage(extensionsGetCachedStateCommand, cachedActionOnGetCachedState); // 4
-  onMessage(extensionsSetCachedStateCommand, cachedActionOnSetCachedState); // 5
-
-  /** send File or Image */
-  onMessage(extensionsSendFileCommand, telegramActionOnFileSendCommand);
-  onMessage(extensionsSendImageCommand, telegramActionOnImageSendCommand);
-
-  /** update translation */
-  translationsLoad();
-  if (Object.keys(translationsList).length === 0) {
-    await translationsInitialLoadLocalesFromRepository();
-  }
-
-  const telegramConnectedId = `${prefixSystemAdapters}.${telegramAdapter}.connected`;
-  /*** subscribe on Telegram ***/
-  telegramActionOnConnected({state: getState(telegramConnectedId)});
-  on({id: telegramConnectedId, change: 'ne'}, telegramActionOnConnected);
-  if (telegramResponseHasNoError) {
-    onLog('error', telegramActionOnLogError);
-  }
-
-  /** load and subcribe on alerts */
-  alertsInit(true);
-
-  if (configOptions.getOptionValue(cfgConfigBackupCopiesCount)) {
-    _backupScheduleReference = schedule({hour: 2, minute: 5}, () => {
-      backupCreate(backupModeAuto);
+    usersInMenu.getUsers().forEach((userId) => {
+      if (usersInMenu.validId(userId)) configOptions.loadOptionsValues(usersInMenu.getUser(userId));
+    }); // 3
+    configOptions.subscribeOnOption(cfgMenuUsers, () => {
+      usersInMenu.refresh();
     });
-  }
-  if (configOptions.getOptionValue(cfgUpdateMessagesOnStart)) {
-    const updateAt = new Date(Date.now() + configOptions.getOptionValue(cfgUpdateMessagesOnStart) * 60 * 1000);
-    schedule(
-      {
-        second: updateAt.getSeconds(),
-        hour: updateAt.getHours(),
-        minute: updateAt.getMinutes(),
-        date: updateAt.getDate(),
-        month: updateAt.getMonth(),
-        year: updateAt.getFullYear(),
-      },
-      () => {
-        logs(`Refresh after start is scheduled on ${updateAt.toString()} fo all users!`);
-        menuMenuMessageRenew(menuRefreshTimeAllUsers, true, false);
-      },
-    );
-  }
-  telegramActiveChatGroups = telegramGetGroupChats(true);
-  schedule({minute: 30}, () => {
+    /** Cached states */
+    onMessage(extensionsGetCachedStateCommand, cachedActionOnGetCachedState); // 4
+    onMessage(extensionsSetCachedStateCommand, cachedActionOnSetCachedState); // 5
+
+    /** send File or Image */
+    onMessage(extensionsSendFileCommand, telegramActionOnFileSendCommand);
+    onMessage(extensionsSendImageCommand, telegramActionOnImageSendCommand);
+
+    /** update translation */
+    translationsLoad();
+    if (Object.keys(translationsList).length === 0) {
+      await translationsInitialLoadLocalesFromRepository();
+    }
+
+    const telegramConnectedId = `${prefixSystemAdapters}.${telegramAdapter}.connected`;
+    /*** subscribe on Telegram ***/
+    telegramActionOnConnected({state: getState(telegramConnectedId)});
+    on({id: telegramConnectedId, change: 'ne'}, telegramActionOnConnected);
+    if (telegramResponseHasNoError) {
+      onLog('error', telegramActionOnLogError);
+    }
+
+    /** load and subcribe on alerts */
+    alertsInit(true);
+
+    if (configOptions.getOptionValue(cfgConfigBackupCopiesCount)) {
+      _backupScheduleReference = schedule({hour: 2, minute: 5}, () => {
+        backupCreate(backupModeAuto);
+      });
+    }
+    if (configOptions.getOptionValue(cfgUpdateMessagesOnStart)) {
+      const updateAt = new Date(Date.now() + configOptions.getOptionValue(cfgUpdateMessagesOnStart) * 60 * 1000);
+      schedule(
+        {
+          second: updateAt.getSeconds(),
+          hour: updateAt.getHours(),
+          minute: updateAt.getMinutes(),
+          date: updateAt.getDate(),
+          month: updateAt.getMonth(),
+          year: updateAt.getFullYear(),
+        },
+        () => {
+          logs(`Refresh after start is scheduled on ${updateAt.toString()} fo all users!`);
+          menuMenuMessageRenew(menuRefreshTimeAllUsers, true, false);
+        },
+      );
+    }
     telegramActiveChatGroups = telegramGetGroupChats(true);
-  });
-  if (!configOptions.existsOptionState(cfgUpdateMessageTime)) {
-    configOptions.functionScheduleMenuMessageRenew(configOptions.getOptionValue(cfgUpdateMessageTime));
-  }
-  const extensionRefresh = configOptions.getOptionValue(cfgExtensionsRefreshInterval);
-  if (extensionRefresh > 0) {
-    scheduleExtensionsRefresh = schedule(`1 */${extensionRefresh} * * *`, () => {
-      extensionsRefresh();
+    schedule({minute: 30}, () => {
+      telegramActiveChatGroups = telegramGetGroupChats(true);
     });
+    if (!configOptions.existsOptionState(cfgUpdateMessageTime)) {
+      configOptions.functionScheduleMenuMessageRenew(configOptions.getOptionValue(cfgUpdateMessageTime));
+    }
+    const extensionRefresh = configOptions.getOptionValue(cfgExtensionsRefreshInterval);
+    if (extensionRefresh > 0) {
+      scheduleExtensionsRefresh = schedule(`1 */${extensionRefresh} * * *`, () => {
+        extensionsRefresh();
+      });
+    }
+    setTimeout(() => {
+      menuMenuMessageRenew(menuRefreshTimeAllUsers, true, true);
+    }, configOptions.getOptionValue(cfgExtensionExecutionTimeout) * 1.2);
+  } else {
+    errs(`Can't load defaults for ATM instance! Script will be stopped!`);
+    // @ts-ignore
+    stopScript();
   }
-  setTimeout(() => {
-    menuMenuMessageRenew(menuRefreshTimeAllUsers, true, true);
-  }, configOptions.getOptionValue(cfgExtensionExecutionTimeout) * 1.2);
 }
 
 autoTelegramMenuInstanceInit();

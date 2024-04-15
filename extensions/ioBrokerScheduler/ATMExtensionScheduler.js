@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Extension Scheduler
- * Version: 1.0.2
+ * Version: 1.1.0
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-10
+ * Last Updated: 2024-04-15
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -22,11 +22,6 @@
  * And enable the one `buttons` and one `attributeProperty` in the menu to control the schedules.
  */
 
-/* global autoTelegramMenuExtensionsInitCommand, autoTelegramMenuExtensionsRegisterCommand */
-/* global autoTelegramMenuExtensionsGetCachedStateCommand, autoTelegramMenuExtensionsSetCachedStateCommand */
-/* global  autoTelegramMenuExtensionsSendFile, autoTelegramMenuExtensionsSendImage */
-/* global autoTelegramMenuExtensionsSendAlertToTelegram */
-
 // @ts-ignore
 const {v4: uuidv4} = require('uuid');
 
@@ -34,13 +29,15 @@ const {v4: uuidv4} = require('uuid');
  * This function is used to hide equal names of sub functions from other scripts.
  */
 function autoTelegramMenuExtensionScheduler() {
-  const extensionsInit = autoTelegramMenuExtensionsInitCommand
-      ? `${autoTelegramMenuExtensionsInitCommand}`
-      : 'autoTelegramMenuExtensionsInit',
-    extensionsRegister = autoTelegramMenuExtensionsRegisterCommand
-      ? `${autoTelegramMenuExtensionsRegisterCommand}`
-      : 'autoTelegramMenuExtensionsRegister',
-    extensionsTimeout = 500,
+  let extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
+    extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
+    _extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
+    _extensionsSetCachedStateCommand = 'autoTelegramMenuExtensionsSetCachedState',
+    _extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
+    _extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
+    _extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
+    instanceOfATM = '';
+  const extensionsTimeout = 500,
     extensionId = 'ioBrokerScheduler',
     extensionRepository = {
       url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
@@ -174,13 +171,6 @@ function autoTelegramMenuExtensionScheduler() {
 
   let adapterVersion = getAdapterVersion();
 
-  const _autoTelegramMenuExtensionsGetCachedState = autoTelegramMenuExtensionsGetCachedStateCommand
-      ? `${autoTelegramMenuExtensionsGetCachedStateCommand}`
-      : 'autoTelegramMenuExtensionsGetCachedState',
-    _autoTelegramMenuExtensionsSetCachedState = autoTelegramMenuExtensionsSetCachedStateCommand
-      ? `${autoTelegramMenuExtensionsSetCachedStateCommand}`
-      : 'autoTelegramMenuExtensionsSetCachedState';
-
   /**
    * This function is used to get version of the Scheduler adapter.
    * @param {string=} versionString - The version string.
@@ -223,14 +213,57 @@ function autoTelegramMenuExtensionScheduler() {
     }
   }
 
+  /** This function is used to load defaults for the Auto Telegram Menu script instance.
+   * @returns {boolean} The result of the loading.
+   **/
+  function extensionDefaultsLoad() {
+    const prefixATM = `0_userdata.${instance}.telegram_automenu`,
+      targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
+      targetFolder = targetScriptPrefix.replace('script.js.', '');
+    instanceOfATM = targetFolder.replaceAll('.', '_');
+    const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`;
+    let result = false;
+    if (instanceOfATM.length > 0 && existsState(defaultsATMId)) {
+      const defaultsATMString = getState(defaultsATMId)?.val;
+      if (typeof defaultsATMString === 'string' && defaultsATMString.length) {
+        let defaultsATM;
+        try {
+          defaultsATM = JSON.parse(defaultsATMString);
+        } catch (error) {
+          console.error(`Can't parse defaultsATM from ${defaultsATMId}: ${JSON.stringify(error)}`);
+        }
+        if (typeof defaultsATM === 'object' && typeof defaultsATM.telegramInstance === 'number') {
+          extensionsInitCommand = defaultsATM.extensionsInitCommand;
+          extensionsRegisterCommand = defaultsATM.extensionsRegisterCommand;
+          _extensionsGetCachedStateCommand = defaultsATM.extensionsGetCachedStateCommand;
+          _extensionsSetCachedStateCommand = defaultsATM.extensionsSetCachedStateCommand;
+          _extensionsSendFileCommand = defaultsATM.extensionsSendFileCommand;
+          _extensionsSendImageCommand = defaultsATM.extensionsSendImageCommand;
+          _extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
+          result = true;
+        }
+      } else {
+        console.error(`The defaultsATM from ${defaultsATMId} is empty!`);
+      }
+    } else if (instanceOfATM.length === 0) {
+      console.error(
+        `Script runs from the wrong location - root of scripts "store"!` +
+          `Please run the ATMInstaller script from the any folder!`,
+      );
+    } else {
+      console.error(`The defaultsATMId ${defaultsATMId} not exists!`);
+    }
+    return result;
+  }
+
   /**
    * This function is used to send to "main" Auto Telegram Menu script all information about the extension.
    * @param {string=} messageId - message id to which the result will be sent
    * @param {number=} timeout - timeout for the message.
    */
-  function extensionInit(messageId = extensionsRegister, timeout = extensionsTimeout) {
+  function extensionInit(messageId = extensionsRegisterCommand, timeout = extensionsTimeout) {
     adapterRefresh();
-    if (adapterVersion > 0 ) {
+    if (adapterVersion > 0) {
       messageTo(messageId, extensionInfo, {timeout: timeout}, (result) => {
         if (!result.success) {
           console.warn(`Error to register ${extensionId} - ${result.error}`);
@@ -377,16 +410,19 @@ function autoTelegramMenuExtensionScheduler() {
                     } else {
                       log(`Schedules written successfully: ${JSON.stringify(result)}`);
                     }
-                    const respondTimeout = setTimeout(() => {callback()}, adapterRestartInterval),
+                    const respondTimeout = setTimeout(() => {
+                        callback();
+                      }, adapterRestartInterval),
                       adapterConnected = on(
                         {id: `${systemPrefix}.${adapterPrefix}.${adapterId}${adapterSuffixConnected}`, change: 'ne'},
                         (obj) => {
-                      if (obj.state.val === true) {
-                        clearTimeout(respondTimeout);
-                        unsubscribe(adapterConnected);
-                        callback();
-                      }
-                    });
+                          if (obj.state.val === true) {
+                            clearTimeout(respondTimeout);
+                            unsubscribe(adapterConnected);
+                            callback();
+                          }
+                        },
+                      );
                   });
                 }
               });
@@ -896,8 +932,7 @@ function autoTelegramMenuExtensionScheduler() {
         (adapterVersion < adapterVersionSameValues ||
           (scheduleA.data?.ignoreSameValues === scheduleB.data?.ignoreSameValues &&
             scheduleA.data?.doNotWriteSameValue === scheduleB.data?.doNotWriteSameValue)) &&
-        (adapterVersion < adapterVersionHolidays ||
-          scheduleA.data?.holiday === scheduleB.data?.holiday) &&
+        (adapterVersion < adapterVersionHolidays || scheduleA.data?.holiday === scheduleB.data?.holiday) &&
         scheduleA.data?.dow.every((day1, dayIndex) => day1 === scheduleB.data?.dow[dayIndex]) &&
         scheduleA.data?.intervalDuration === scheduleB.data?.intervalDuration &&
         scheduleA.data?.intervals.length === scheduleB.data?.intervals.length &&
@@ -956,744 +991,227 @@ function autoTelegramMenuExtensionScheduler() {
     return timeToMinutes(time1) - timeToMinutes(time2);
   }
 
-  /**
-   * Register the reaction on the extension init message from "main" script.
+  /** This function is used to process the request message from "main" script.
+   * @param {object} parameters - The parameters object.
+   * @param {function} callback - The callback function.
+   * @returns {void} The result of the processing.
    **/
-  onMessage(extensionsInit, ({messageId, timeout}, callback) => {
-    extensionInit(messageId, timeout);
-    callback({success: true});
-  });
-
-  /**
-   * Register the reaction on the request to process the "schedule" `button` item/sub-items from the "main" script.
-   **/
-  onMessage(`${extensionId}#${idSchedules}`, ({data, translations}, callback) => {
-    let options = data.options || {},
-      {device, states, parentStateId, parent, item, subItem, index, subIndex, mode, valueOptions, icons} = options,
-      parentStateType = options.parentStateType || '',
-      saveSchedule;
-    const valueInterim = valueOptions?.externalValueInterim,
-      schedules = new Schedules(),
-      iconOn = icons?.[0] || '✅',
-      iconOff = icons?.[1] || '🚫',
-      messageToId = `${extensionId}#${idSchedules}`,
-      menuItem = {...data},
-      modeBrowse = typeof mode !== 'string' || mode === 'browse';
-    menuItem.submenu = new Array();
-    if (
-      mode === 'save' &&
-      Schedules.isScheduleFilledFully(valueInterim) &&
-      typeof valueInterim.adapterId === 'number'
-    ) {
-      schedules.scheduleAdd(valueInterim);
-      saveSchedule = {...valueInterim};
-      menuItem.goTo = menuItem.index.split('.').slice(0, -2).join('.');
-      log(`goto = ${menuItem.goTo}`);
-      menuItem.submenu = messageToId;
-    }
-    if (typeof device === 'string' && typeof states === 'object' && !Array.isArray(states)) {
-      menuItem.id = idSchedules;
-      menuItem.textValues = [];
-      Object.keys(states).forEach((stateId) => {
-        if (existsObject(stateId) === true) {
-          const stateInfo = getObject(stateId),
-            stateInfoCommon = stateInfo?.common || {},
-            stateRole = stateInfoCommon?.role || '',
-            stateScheduleType = stateSchedulesFromRoles[stateRole] || '',
-            parentStateParams = {};
-          if (typeof stateInfoCommon?.step === 'number') {
-            parentStateParams.step = stateInfoCommon.step;
-          }
-          if (typeof stateInfoCommon?.min === 'number') {
-            parentStateParams.min = stateInfoCommon.min;
-          }
-          if (typeof stateInfoCommon?.max === 'number') {
-            parentStateParams.max = stateInfoCommon.max;
-          }
-          if (stateScheduleType !== '') {
-            const schedulesAssigned = schedules.schedulesGetByStateId(stateId, stateScheduleType),
-              stateText = {
-                label: getTranslation(translations, 'attribute'),
-                value: states[stateId] || '',
-              };
+  function processRequest(parameters, callback) {
+    const {id, data, translations} = parameters;
+    switch (id) {
+      case `${extensionId}#${idSchedules}`: {
+        let options = data.options || {},
+          {device, states, parentStateId, parent, item, subItem, index, subIndex, mode, valueOptions, icons} = options,
+          parentStateType = options.parentStateType || '',
+          saveSchedule;
+        const valueInterim = valueOptions?.externalValueInterim,
+          schedules = new Schedules(),
+          iconOn = icons?.[0] || '✅',
+          iconOff = icons?.[1] || '🚫',
+          messageToId = `${extensionId}#${idSchedules}`,
+          menuItem = {...data},
+          modeBrowse = typeof mode !== 'string' || mode === 'browse';
+        menuItem.submenu = new Array();
+        if (
+          mode === 'save' &&
+          Schedules.isScheduleFilledFully(valueInterim) &&
+          typeof valueInterim.adapterId === 'number'
+        ) {
+          schedules.scheduleAdd(valueInterim);
+          saveSchedule = {...valueInterim};
+          menuItem.goTo = menuItem.index.split('.').slice(0, -2).join('.');
+          log(`goto = ${menuItem.goTo}`);
+          menuItem.submenu = messageToId;
+        }
+        if (typeof device === 'string' && typeof states === 'object' && !Array.isArray(states)) {
+          menuItem.id = idSchedules;
+          menuItem.textValues = [];
+          Object.keys(states).forEach((stateId) => {
+            if (existsObject(stateId) === true) {
+              const stateInfo = getObject(stateId),
+                stateInfoCommon = stateInfo?.common || {},
+                stateRole = stateInfoCommon?.role || '',
+                stateScheduleType = stateSchedulesFromRoles[stateRole] || '',
+                parentStateParams = {};
+              if (typeof stateInfoCommon?.step === 'number') {
+                parentStateParams.step = stateInfoCommon.step;
+              }
+              if (typeof stateInfoCommon?.min === 'number') {
+                parentStateParams.min = stateInfoCommon.min;
+              }
+              if (typeof stateInfoCommon?.max === 'number') {
+                parentStateParams.max = stateInfoCommon.max;
+              }
+              if (stateScheduleType !== '') {
+                const schedulesAssigned = schedules.schedulesGetByStateId(stateId, stateScheduleType),
+                  stateText = {
+                    label: getTranslation(translations, 'attribute'),
+                    value: states[stateId] || '',
+                  };
+                menuItem.submenu.push({
+                  name: `${states[stateId]} [${schedules.getByDeviceId(stateId).length}]`,
+                  id: stateId.split('.').pop(),
+                  extensionId: extensionId,
+                  icon: extensionInfo.icon,
+                  textValues: schedules.schedulesToTextValues(schedulesAssigned, translations, '  ', [stateText]),
+                  group: 'state',
+                  options: {
+                    parentStateId: stateId,
+                    parentStateName: states[stateId],
+                    parentStateType: stateScheduleType,
+                    parentStateParams: parentStateParams,
+                    icons: icons,
+                  },
+                  submenu: messageToId,
+                });
+              }
+            }
+          });
+        } else if (typeof parentStateId === 'string' && typeof index !== 'number' && modeBrowse) {
+          const scheduleForText = [
+            {
+              label: getTranslation(translations, 'attribute'),
+              value: options.parentStateName || '',
+            },
+          ];
+          if (typeof mode !== 'string') {
+            const schedulesToShow = schedules.schedulesGetByStateId(parentStateId, parentStateType);
+            if (schedulesToShow.length > 0) {
+              let adapterId = -1;
+              schedulesToShow.forEach((schedule) => {
+                if (adapterId !== schedule.adapterId) {
+                  adapterId = schedule.adapterId;
+                  menuItem.submenu.push({
+                    name:
+                      `${getTranslation(translations, 'associated')}: ` +
+                      `${getTranslation(translations, extensionId)}.${adapterId}` +
+                      ` [${schedules.getByAdapterAndDeviceId(adapterId, parentStateId).length}]`,
+                    id: `${adapterPrefix}${adapterId}`,
+                    extensionId: extensionId,
+                    icon: extensionInfo.icon,
+                    textValues: schedules.schedulesToTextValues(
+                      schedulesToShow.filter((schedule) => schedule.adapterId === adapterId),
+                      translations,
+                      '  ',
+                      scheduleForText,
+                    ),
+                    group: 'adapter',
+                    options: {
+                      ...options,
+                      index: adapterId,
+                    },
+                    submenu: messageToId,
+                  });
+                }
+              });
+            }
             menuItem.submenu.push({
-              name: `${states[stateId]} [${schedules.getByDeviceId(stateId).length}]`,
-              id: stateId.split('.').pop(),
+              name: getTranslation(translations, 'browse'),
+              id: 'browse',
               extensionId: extensionId,
-              icon: extensionInfo.icon,
-              textValues: schedules.schedulesToTextValues(schedulesAssigned, translations, '  ', [stateText]),
-              group: 'state',
+              icon: icons?.add || '',
+              textValues: scheduleForText,
+              group: 'browse',
               options: {
-                parentStateId: stateId,
-                parentStateName: states[stateId],
-                parentStateType: stateScheduleType,
-                parentStateParams: parentStateParams,
-                icons: icons,
+                ...options,
+                mode: 'browse',
               },
               submenu: messageToId,
             });
-          }
-        }
-      });
-    } else if (typeof parentStateId === 'string' && typeof index !== 'number' && modeBrowse) {
-      const scheduleForText = [
-        {
-          label: getTranslation(translations, 'attribute'),
-          value: options.parentStateName || '',
-        },
-      ];
-      if (typeof mode !== 'string') {
-        const schedulesToShow = schedules.schedulesGetByStateId(parentStateId, parentStateType);
-        if (schedulesToShow.length > 0) {
-          let adapterId = -1;
-          schedulesToShow.forEach((schedule) => {
-            if (adapterId !== schedule.adapterId) {
-              adapterId = schedule.adapterId;
+          } else if (mode === 'browse') {
+            schedules.getAdapters().forEach((adapterId) => {
               menuItem.submenu.push({
-                name:
-                  `${getTranslation(translations, 'associated')}: ` +
-                  `${getTranslation(translations, extensionId)}.${adapterId}` +
-                  ` [${schedules.getByAdapterAndDeviceId(adapterId, parentStateId).length}]`,
+                name: `${getTranslation(translations, extensionId)}.${adapterId}`,
                 id: `${adapterPrefix}${adapterId}`,
                 extensionId: extensionId,
                 icon: extensionInfo.icon,
-                textValues: schedules.schedulesToTextValues(
-                  schedulesToShow.filter((schedule) => schedule.adapterId === adapterId),
-                  translations,
-                  '  ',
-                  scheduleForText,
-                ),
                 group: 'adapter',
+                textValues: [scheduleForText],
                 options: {
                   ...options,
                   index: adapterId,
                 },
                 submenu: messageToId,
               });
-            }
-          });
-        }
-        menuItem.submenu.push({
-          name: getTranslation(translations, 'browse'),
-          id: 'browse',
-          extensionId: extensionId,
-          icon: icons?.add || '',
-          textValues: scheduleForText,
-          group: 'browse',
-          options: {
-            ...options,
-            mode: 'browse',
-          },
-          submenu: messageToId,
-        });
-      } else if (mode === 'browse') {
-        schedules.getAdapters().forEach((adapterId) => {
-          menuItem.submenu.push({
-            name: `${getTranslation(translations, extensionId)}.${adapterId}`,
-            id: `${adapterPrefix}${adapterId}`,
-            extensionId: extensionId,
-            icon: extensionInfo.icon,
-            group: 'adapter',
-            textValues: [scheduleForText],
-            options: {
-              ...options,
-              index: adapterId,
-            },
-            submenu: messageToId,
-          });
-        });
-      }
-    } else if (typeof parentStateId === 'string' && typeof index === 'number' && (modeBrowse || mode === 'create')) {
-      const scheduleForText = [
-        {
-          label: getTranslation(translations, 'attribute'),
-          value: options.parentStateName || '',
-        },
-      ];
-      let scheduleCurrent = schedules.scheduleGetById(item) || {};
-      if (typeof subItem !== 'string' && typeof item !== 'string' && mode !== 'create') {
-        let schedulesToShow = schedules.getByAdapterAndParent(index, parent);
-        if (mode === 'browse') {
-          scheduleForText.push({
-            label: `${getTranslation(translations, 'associatedWith')}:`,
-            value: '',
-          });
-          schedulesToShow = schedulesToShow.filter(
-            (schedule) => schedule.type === 'folder' || schedule.data?.type === parentStateType,
-          );
-        } else {
-          schedulesToShow = schedules
-            .schedulesGetByStateId(parentStateId, parentStateType)
-            .filter((schedule) => schedule.adapterId === index);
-        }
-        if (mode === 'browse' && typeof valueInterim === 'object' && !valueInterim.hasOwnProperty('id')) {
-          schedulesToShow.forEach((schedule, scheduleIndex) => {
-            if (valueInterim?.[schedule?.id] === false) {
-              schedulesToShow.splice(scheduleIndex, 1);
-              saveSchedule = {...schedule};
-              schedules.scheduleDelete(schedule.id);
-            }
-          });
-        }
-        schedulesToShow.forEach((schedule, scheduleIndex) => {
-          const subMenuItem = {
-            name: mode === 'browse' ? schedule.title : schedules.scheduleMakePath(schedule, false, '/'),
-            id: `${scheduleIndex}`,
-            extensionId: extensionId,
-            textValues: schedules.schedulesToTextValues([schedule], translations, '  ', scheduleForText),
-            group: 'schedules',
-            options: {
-              ...options,
-              valueOptions: {
-                ...options?.valueOptions,
-                externalValueId: `${menuItem.index}.${scheduleIndex}`,
-              },
-            },
-            submenu: messageToId,
-          };
-          if (schedule.type === 'profile') {
-            subMenuItem.icon = schedules.scheduleIsEnabled(schedule) === true ? iconOn : iconOff;
-            subMenuItem.options.item = schedule.id;
-            if (typeof subMenuItem.options.valueOptions !== 'object') {
-              subMenuItem.options.valueOptions = {};
-            }
-            delete subMenuItem.options.parent;
-          } else {
-            subMenuItem.icon = iconFolder;
-            subMenuItem.options.parent = schedule.id;
-          }
-          menuItem.submenu.push(subMenuItem);
-        });
-        if (mode === 'browse') {
-          menuItem.options = {
-            ...menuItem.options,
-            valueOptions: {
-              ...menuItem.options.valueOptions,
-              externalValueId: menuItem.index,
-              externalValueType: 'object',
-              externalValue: {},
-            },
-          };
-          if (typeof parent === 'string' && parent.length > 0) {
-            if (schedules.scheduleIsCanBeDeleted(parent)) {
-              menuItem.submenu.push({
-                name: getTranslation(translations, 'delete'),
-                id: 'delete',
-                extensionId: extensionId,
-                icon: icons.delete || '',
-                group: 'delete',
-                type: 'internalMenuItem',
-                command: 'deleteItem',
-                options: {
-                  ...options,
-                  item: parent,
-                  mode: 'delete',
-                  subMode: 'boolean',
-                  valueOptions: {
-                    ...options.valueOptions,
-                    externalValueId: menuItem.index.split('.').slice(0, -1).join('.'),
-                  },
-                },
-                submenu: [],
-              });
-            }
-          }
-          menuItem.submenu.push({
-            name: getTranslation(translations, 'create'),
-            id: 'create',
-            extensionId: extensionId,
-            icon: icons?.create || '',
-            group: 'create',
-            options: {
-              ...options,
-              mode: 'create',
-              valueOptions: {
-                ...options.valueOptions,
-                externalValueId: `${menuItem.index}.create`,
-              },
-            },
-            submenu: messageToId,
-          });
-        }
-      } else if (
-        (typeof item === 'string' || mode === 'create') &&
-        (typeof mode !== 'string' || (mode === 'browse' && scheduleCurrent.type === 'profile') || mode === 'create')
-      ) {
-        const scheduleOriginal = schedules.scheduleGetById(item);
-        let schedule = scheduleOriginal;
-        if (
-          menuItem.index.startsWith(options.valueOptions?.externalValueId) &&
-          typeof valueInterim === 'object' &&
-          ((typeof item === 'string' && valueInterim.id === item) || typeof valueInterim.id === 'string')
-        ) {
-          schedule = valueInterim;
-        }
-        if (mode === 'create') {
-          if (typeof schedule !== 'object') {
-            schedule = {
-              ...scheduleTemplate,
-              id: schedules.generateId(),
-              parent: options.parent || '',
-              adapterId: index,
-            };
-            schedule.type = '';
-            item = schedule.id;
-            options.item = item;
-          } else {
-            item = schedule.id;
-          }
-        }
-        if (typeof schedule === 'object' && typeof item === 'string' && schedule.id === item) {
-          let priorityStates = [];
-          priorityTextValues.forEach((value, key) => {
-            priorityStates.push([key, getTranslation(translations, value)]);
-          });
-          options = {
-            ...options,
-            valueOptions: {
-              ...options?.valueOptions,
-              externalValueType: 'object',
-              externalValueParamsLevel: 'sub',
-            },
-          };
-          if (typeof schedule.edit === 'object') {
-            const scheduleEdit = schedule.edit;
-            options.valueOptions.externalValueSet = true;
-            Object.keys(scheduleEdit).forEach((key) => {
-              switch (key) {
-                case 'enabled': {
-                  if (typeof scheduleEdit?.enabled === 'boolean') {
-                    schedule.enabled = scheduleEdit.enabled;
-                  }
-                  break;
-                }
-                case 'title': {
-                  if (typeof scheduleEdit?.title === 'string' && scheduleEdit.title.length > 0) {
-                    schedule.title = scheduleEdit.title;
-                  }
-                  break;
-                }
-                case 'type': {
-                  if (typeof scheduleEdit?.type === 'string' && scheduleEdit.type.length > 0) {
-                    schedule.type = scheduleEdit.type;
-                    if (schedule.type === 'profile') {
-                      schedule.data.type = options.parentStateType || 'temperature';
-                      if (schedule.data.type === 'onoff') {
-                        schedule.data.intervals.forEach((interval) => {
-                          interval.value = interval.value === 1;
-                        });
-                      }
-                    }
-                  }
-                  break;
-                }
-                case 'prio': {
-                  if (typeof scheduleEdit?.prio === 'number') {
-                    schedule.data.prio = scheduleEdit.prio;
-                  }
-                  break;
-                }
-                case 'ignoreSameValues': {
-                  if (typeof scheduleEdit?.ignoreSameValues === 'boolean') {
-                    schedule.data.ignoreSameValues = scheduleEdit.ignoreSameValues;
-                  }
-                  break;
-                }
-                case 'doNotWriteSameValue': {
-                  if (typeof scheduleEdit?.doNotWriteSameValue === 'boolean') {
-                    schedule.data.doNotWriteSameValue = scheduleEdit.doNotWriteSameValue;
-                  }
-                  break;
-                }
-                case 'weekdays': {
-                  if (Array.isArray(scheduleEdit[key])) {
-                    schedule.data.dow = Schedules.scheduleWeekdaysEncode(scheduleEdit.weekdays);
-                  }
-                  break;
-                }
-                case 'holidays': {
-                  if (typeof scheduleEdit?.holidays === 'boolean') {
-                    schedule.data.holidays = scheduleEdit.holidays;
-                  }
-                  break;
-                }
-                case 'intervalDuration': {
-                  if (typeof scheduleEdit?.intervalDuration === 'number') {
-                    const intervals = Schedules.scheduleIntervalsDecode(schedule);
-                    schedule.data.intervalDuration = scheduleEdit.intervalDuration;
-                    schedule.data.intervals = Schedules.scheduleIntervalEncode(
-                      intervals,
-                      schedule.data.intervalDuration,
-                    );
-                  }
-                  break;
-                }
-                case 'intervals': {
-                  if (typeof scheduleEdit?.intervals === 'object') {
-                    const intervals = Schedules.scheduleIntervalsDecode(schedule),
-                      intervalsEdit = scheduleEdit.intervals;
-                    Object.keys(intervalsEdit).forEach((intervalIndex) => {
-                      const index = parseInt(intervalIndex, 10),
-                        interval = intervals[index],
-                        intervalEdit = intervalsEdit[intervalIndex];
-                      Object.keys(intervalEdit).forEach((key) => {
-                        switch (key) {
-                          case 'start': {
-                            const startInMinutes = timeToMinutes(intervalEdit[key]);
-                            if (startInMinutes >= Schedules.timeMaximalInMinutes) {
-                              intervals.splice(index, 1);
-                            } else {
-                              interval.start = intervalEdit[key];
-                              if (startInMinutes === Schedules.timeMinimalInMinutes) {
-                                if (index > 0) {
-                                  intervals.splice(0, index);
-                                }
-                              } else {
-                                if (index > 0) {
-                                  let itemsToDelete = 0,
-                                    indexToEdit;
-                                  for (indexToEdit = index - 1; indexToEdit >= 0; indexToEdit--) {
-                                    if (timeCompare(interval.start, intervals[indexToEdit].start) <= 0) {
-                                      itemsToDelete++;
-                                    } else {
-                                      break;
-                                    }
-                                  }
-                                  if (itemsToDelete > 0) {
-                                    intervals.splice(indexToEdit + 1, itemsToDelete);
-                                  }
-                                }
-                                if (index === 0 || timeCompare(interval.start, intervals[index - 1].end) > 0) {
-                                  intervals.splice(index, 0, {
-                                    start: index === 0 ? Schedules.timeMinimal : intervals[index - 1].end,
-                                    end: interval.start,
-                                  });
-                                } else {
-                                  intervals[index - 1].end = interval.start;
-                                }
-                              }
-                            }
-                            break;
-                          }
-                          case 'end': {
-                            const endInMinutes = timeToMinutes(intervalEdit[key]);
-                            if (endInMinutes <= Schedules.timeMinimalInMinutes) {
-                              intervals.splice(index, 1);
-                            } else {
-                              interval.end = intervalEdit[key];
-                              if (endInMinutes === Schedules.timeMaximalInMinutes) {
-                                if (index < intervals.length - 1) {
-                                  intervals.splice(index + 1, intervals.length - index - 1);
-                                }
-                              } else {
-                                if (index < intervals.length - 1) {
-                                  let itemsToDelete = 0,
-                                    indexToEdit;
-                                  for (indexToEdit = index + 1; indexToEdit < intervals.length; indexToEdit++) {
-                                    if (timeCompare(interval.end, intervals[indexToEdit].end) >= 0) {
-                                      itemsToDelete++;
-                                    } else {
-                                      break;
-                                    }
-                                  }
-                                  if (itemsToDelete > 0) {
-                                    intervals.splice(index + 1, itemsToDelete);
-                                  }
-                                }
-                                if (
-                                  index === intervals.length - 1 ||
-                                  timeCompare(interval.end, intervals[index + 1].start) < 0
-                                ) {
-                                  intervals.splice(index + 1, 0, {
-                                    start: interval.end,
-                                    end:
-                                      index === intervals.length - 1
-                                        ? Schedules.timeMaximal
-                                        : intervals[index + 1].start,
-                                  });
-                                } else {
-                                  intervals[index + 1].start = interval.end;
-                                }
-                              }
-                            }
-                            break;
-                          }
-                          case 'value': {
-                            if (stateTypeFromScheduleType[schedule.data?.type] === 'boolean') {
-                              interval.value = intervalEdit[key] ? 1 : 0;
-                            } else {
-                              interval.value = intervalEdit[key];
-                            }
-                            break;
-                          }
-                          default: {
-                            break;
-                          }
-                        }
-                      });
-                      schedule.data.intervals = Schedules.scheduleIntervalEncode(
-                        intervals,
-                        schedule.data.intervalDuration,
-                      );
-                    });
-                  }
-                  break;
-                }
-                case 'associate': {
-                  if (typeof scheduleEdit?.associate === 'string' && scheduleEdit.associate.length > 0) {
-                    const memberToAdd = scheduleEdit.associate;
-                    if (schedule.data.members.includes(memberToAdd) === false) {
-                      schedule.data.members.push(memberToAdd);
-                    }
-                  }
-                  break;
-                }
-                case 'dissociate': {
-                  if (typeof scheduleEdit?.dissociate === 'string' && scheduleEdit.dissociate.length > 0) {
-                    const memberToRemove = scheduleEdit.dissociate;
-                    if (schedule.data.members.includes(memberToRemove) === true) {
-                      schedule.data.members.splice(schedule.data.members.indexOf(memberToRemove), 1);
-                    }
-                  }
-                  break;
-                }
-              }
             });
-            delete schedule.edit;
           }
-          const enabled = schedules.scheduleIsEnabled(schedule) === true;
-          options.valueOptions.externalValue = {...schedule, enabled: enabled};
-          menuItem.textValues = schedules.schedulesToTextValues([schedule], translations, '  ', scheduleForText);
-          menuItem.options = options;
-          if (typeof subItem !== 'string') {
-            menuItem.options.valueOptions.externalValueId = menuItem.index;
-            if (typeof schedule.type !== 'string' || schedule.type.length === 0) {
-              menuItem.submenu.push({
-                name: getTranslation(translations, 'type'),
-                id: 'type',
-                extensionId: extensionId,
-                icon: extensionInfo.icon,
-                group: 'intervals',
-                type: 'internalMenuItem',
-                command: 'editValue',
-                options: {
-                  ...options,
-                  subItem: 'edit.type',
-                  mode: 'edit',
-                  valueOptions: {
-                    ...options.valueOptions,
-                    type: 'string',
-                    states: [
-                      ['profile', `${iconProfile}${getTranslation(translations, 'profile')}`],
-                      ['folder', `${iconFolder}${getTranslation(translations, 'folder')}`],
-                    ],
-                  },
-                },
-                submenu: [],
+        } else if (
+          typeof parentStateId === 'string' &&
+          typeof index === 'number' &&
+          (modeBrowse || mode === 'create')
+        ) {
+          const scheduleForText = [
+            {
+              label: getTranslation(translations, 'attribute'),
+              value: options.parentStateName || '',
+            },
+          ];
+          let scheduleCurrent = schedules.scheduleGetById(item) || {};
+          if (typeof subItem !== 'string' && typeof item !== 'string' && mode !== 'create') {
+            let schedulesToShow = schedules.getByAdapterAndParent(index, parent);
+            if (mode === 'browse') {
+              scheduleForText.push({
+                label: `${getTranslation(translations, 'associatedWith')}:`,
+                value: '',
               });
-            } else if (
-              typeof schedule.title !== 'string' ||
-              schedule.title.length === 0 ||
-              schedule.type === 'folder'
-            ) {
-              menuItem.submenu.push({
-                name: getTranslation(translations, 'title'),
-                id: 'title',
-                extensionId: extensionId,
-                icon: extensionInfo.icon,
-                group: 'title',
-                type: 'internalMenuItem',
-                command: 'editValue',
-                options: {
-                  ...options,
-                  subItem: 'edit.title',
-                  mode: 'edit',
-                  value: schedule.title,
-                  showValueInName: true,
-                  valueOptions: {
-                    ...options.valueOptions,
-                    type: 'string',
-                  },
-                },
-                submenu: [],
-              });
-            } else {
-              const iconsDefault = Object.values(defaultOnOff);
-              menuItem.submenu.push(
-                {
-                  name: getTranslation(translations, 'enabled'),
-                  id: 'enabled',
-                  extensionId: extensionId,
-                  group: 'enabled',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    subItem: 'edit.enabled',
-                    value: enabled,
-                    mode: 'edit',
-                    valueOptions: {
-                      ...options.valueOptions,
-                      type: 'boolean',
-                    },
-                  },
-                  submenu: [],
-                },
-                {
-                  name: getTranslation(translations, 'priority'),
-                  id: 'priority',
-                  extensionId: extensionId,
-                  icon: extensionInfo.icon,
-                  group: 'priority',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    subItem: 'edit.prio',
-                    value: schedule.data?.prio,
-                    mode: 'edit',
-                    showValueInName: true,
-                    valueOptions: {
-                      ...options.valueOptions,
-                      type: 'number',
-                      states: priorityStates,
-                    },
-                  },
-                  submenu: [],
-                },
-                {
-                  name: getTranslation(translations, 'weekdays'),
-                  id: 'weekdays',
-                  extensionId: extensionId,
-                  icon: extensionInfo.icon,
-                  group: 'days',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    subItem: 'edit.weekdays',
-                    value: Schedules.scheduleWeekdaysDecode(schedule),
-                    mode: 'edit',
-                    showValueInName: true,
-                    valueOptions: {
-                      ...options.valueOptions,
-                      type: 'array',
-                      subType: 'weekdays',
-                    },
-                  },
-                },
-                {
-                  name: getTranslation(translations, 'interval'),
-                  id: 'interval',
-                  extensionId: extensionId,
-                  icon: extensionInfo.icon,
-                  group: 'intervals',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    subItem: 'edit.intervalDuration',
-                    value: schedule.data?.intervalDuration,
-                    mode: 'edit',
-                    showValueInName: true,
-                    valueOptions: {
-                      ...options.valueOptions,
-                      type: 'number',
-                      states: [...intervalDurations],
-                      valueToDisplay: intervalDurations.has(schedule.data?.intervalDuration)
-                        ? intervalDurations.get(schedule.data?.intervalDuration)
-                        : schedule.data?.intervalDuration,
-                    },
-                  },
-                  submenu: [],
-                },
-                {
-                  name: getTranslation(translations, 'intervals'),
-                  id: 'intervals',
-                  extensionId: extensionId,
-                  icon: iconInterval,
-                  group: 'intervals',
-                  options: {
-                    ...options,
-                    subItem: 'intervals',
-                  },
-                  submenu: messageToId,
-                },
+              schedulesToShow = schedulesToShow.filter(
+                (schedule) => schedule.type === 'folder' || schedule.data?.type === parentStateType,
               );
-              if (adapterVersion >= adapterVersionSameValues) {
-                menuItem.submenu.splice(
-                  menuItem.submenu.findIndex((item) => item.id === 'priority') + 1,
-                  0,
-                  {
-                    name: getTranslation(translations, 'ignoreSameValues'),
-                    id: 'ignoreSameValues',
-                    extensionId: extensionId,
-                    group: 'ignore',
-                    type: 'internalMenuItem',
-                    command: 'editValue',
-                    options: {
-                      ...options,
-                      subItem: 'edit.ignoreSameValues',
-                      value: schedule.data?.ignoreSameValues,
-                      mode: 'edit',
-                      icons: iconsDefault,
-                      valueOptions: {
-                        ...options.valueOptions,
-                        type: 'boolean',
-                      },
-                    },
-                    submenu: [],
+            } else {
+              schedulesToShow = schedules
+                .schedulesGetByStateId(parentStateId, parentStateType)
+                .filter((schedule) => schedule.adapterId === index);
+            }
+            if (mode === 'browse' && typeof valueInterim === 'object' && !valueInterim.hasOwnProperty('id')) {
+              schedulesToShow.forEach((schedule, scheduleIndex) => {
+                if (valueInterim?.[schedule?.id] === false) {
+                  schedulesToShow.splice(scheduleIndex, 1);
+                  saveSchedule = {...schedule};
+                  schedules.scheduleDelete(schedule.id);
+                }
+              });
+            }
+            schedulesToShow.forEach((schedule, scheduleIndex) => {
+              const subMenuItem = {
+                name: mode === 'browse' ? schedule.title : schedules.scheduleMakePath(schedule, false, '/'),
+                id: `${scheduleIndex}`,
+                extensionId: extensionId,
+                textValues: schedules.schedulesToTextValues([schedule], translations, '  ', scheduleForText),
+                group: 'schedules',
+                options: {
+                  ...options,
+                  valueOptions: {
+                    ...options?.valueOptions,
+                    externalValueId: `${menuItem.index}.${scheduleIndex}`,
                   },
-                  {
-                    name: getTranslation(translations, 'doNotWriteSameValue'),
-                    id: 'doNotWriteSameValue',
-                    extensionId: extensionId,
-                    group: 'ignore',
-                    type: 'internalMenuItem',
-                    command: 'editValue',
-                    options: {
-                      ...options,
-                      subItem: 'edit.doNotWriteSameValue',
-                      value: schedule.data?.doNotWriteSameValue,
-                      mode: 'edit',
-                      icons: iconsDefault,
-                      valueOptions: {
-                        ...options.valueOptions,
-                        type: 'boolean',
-                      },
-                    },
-                    submenu: [],
-                  },
-                );
+                },
+                submenu: messageToId,
+              };
+              if (schedule.type === 'profile') {
+                subMenuItem.icon = schedules.scheduleIsEnabled(schedule) === true ? iconOn : iconOff;
+                subMenuItem.options.item = schedule.id;
+                if (typeof subMenuItem.options.valueOptions !== 'object') {
+                  subMenuItem.options.valueOptions = {};
+                }
+                delete subMenuItem.options.parent;
+              } else {
+                subMenuItem.icon = iconFolder;
+                subMenuItem.options.parent = schedule.id;
               }
-              if (adapterVersion >= adapterVersionHolidays) {
-                menuItem.submenu.splice(
-                  menuItem.submenu.findIndex((item) => item.id === 'weekdays') + 1,
-                  0,
-                  {
-                    name: getTranslation(translations, 'holidays'),
-                    id: 'holidays',
-                    extensionId: extensionId,
-                    group: 'days',
-                    type: 'internalMenuItem',
-                    command: 'editValue',
-                    options: {
-                      ...options,
-                      subItem: 'edit.holidays',
-                      value: schedule.data?.holidays,
-                      mode: 'edit',
-                      icons: iconsDefault,
-                      valueOptions: {
-                        ...options.valueOptions,
-                        type: 'boolean',
-                      },
-                    },
-                    submenu: [],
-                  },
-                );
-              }
-              if (mode === 'browse') {
-                if (schedules.scheduleIsCanBeDeleted(item)) {
+              menuItem.submenu.push(subMenuItem);
+            });
+            if (mode === 'browse') {
+              menuItem.options = {
+                ...menuItem.options,
+                valueOptions: {
+                  ...menuItem.options.valueOptions,
+                  externalValueId: menuItem.index,
+                  externalValueType: 'object',
+                  externalValue: {},
+                },
+              };
+              if (typeof parent === 'string' && parent.length > 0) {
+                if (schedules.scheduleIsCanBeDeleted(parent)) {
                   menuItem.submenu.push({
                     name: getTranslation(translations, 'delete'),
                     id: 'delete',
@@ -1704,6 +1222,7 @@ function autoTelegramMenuExtensionScheduler() {
                     command: 'deleteItem',
                     options: {
                       ...options,
+                      item: parent,
                       mode: 'delete',
                       subMode: 'boolean',
                       valueOptions: {
@@ -1715,264 +1234,806 @@ function autoTelegramMenuExtensionScheduler() {
                   });
                 }
               }
-              if (
-                Array.isArray(schedule.data?.members) === false ||
-                schedule.data.members.includes(parentStateId) === false
-              ) {
-                menuItem.submenu.push({
-                  name: `${getTranslation(translations, 'associate')} [${options.parentStateName}]`,
-                  id: 'associate',
-                  extensionId: extensionId,
-                  icon: icons?.associate || '',
-                  group: 'associate',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    mode: 'edit',
-                    subItem: 'edit.associate',
-                    valueOptions: {
-                      ...options.valueOptions,
-                      type: 'string',
-                      states: [
-                        [parentStateId, getTranslation(translations, 'associate')],
-                        ['', getTranslation(translations, 'cancel')],
-                      ],
-                    },
-                  },
-                  submenu: messageToId,
-                });
-              } else if (
-                Array.isArray(schedule.data?.members) === true &&
-                schedule.data.members.includes(parentStateId) === true
-              ) {
-                menuItem.submenu.push({
-                  name: `${getTranslation(translations, 'dissociate')} [${options.parentStateName}]`,
-                  id: 'dissociate',
-                  extensionId: extensionId,
-                  icon: icons?.dissociate || '',
-                  group: 'dissociate',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    mode: 'edit',
-                    subItem: 'edit.dissociate',
-                    valueOptions: {
-                      ...options.valueOptions,
-                      type: 'string',
-                      states: [
-                        [parentStateId, getTranslation(translations, 'dissociate')],
-                        ['', getTranslation(translations, 'cancel')],
-                      ],
-                    },
-                  },
-                  submenu: messageToId,
-                });
-              }
-            }
-            if (
-              Schedules.isScheduleFilledFully(schedule) &&
-              Schedules.isSchedulesAreEqual(schedule, scheduleOriginal, schedules) !== true
-            ) {
               menuItem.submenu.push({
-                name: getTranslation(translations, 'save'),
-                id: 'save',
+                name: getTranslation(translations, 'create'),
+                id: 'create',
                 extensionId: extensionId,
-                icon: icons?.save || '',
-                group: 'save',
+                icon: icons?.create || '',
+                group: 'create',
                 options: {
                   ...options,
-                  mode: 'save',
+                  mode: 'create',
+                  valueOptions: {
+                    ...options.valueOptions,
+                    externalValueId: `${menuItem.index}.create`,
+                  },
                 },
                 submenu: messageToId,
               });
             }
-          } else if (subItem === 'intervals') {
-            const intervals = Schedules.scheduleIntervalsDecode(schedule);
-            if (typeof subIndex !== 'number') {
-              intervals.forEach((interval, intervalIndex) => {
-                const valueText = schedules.scheduleValueToText(schedule, interval.value);
-                menuItem.submenu.push({
-                  name: `${interval.start}-${interval.end}: ${valueText}`,
-                  id: `${intervalIndex}`,
-                  extensionId: extensionId,
-                  icon: iconInterval,
-                  textValues: [
-                    {
-                      label: getTranslation(translations, 'value'),
-                      value: interval.value,
-                    },
-                  ],
-                  group: 'interval',
-                  options: {
-                    ...options,
-                    showValueInName: true,
-                    subIndex: intervalIndex,
-                  },
-                  submenu: messageToId,
-                });
+          } else if (
+            (typeof item === 'string' || mode === 'create') &&
+            (typeof mode !== 'string' || (mode === 'browse' && scheduleCurrent.type === 'profile') || mode === 'create')
+          ) {
+            const scheduleOriginal = schedules.scheduleGetById(item);
+            let schedule = scheduleOriginal;
+            if (
+              menuItem.index.startsWith(options.valueOptions?.externalValueId) &&
+              typeof valueInterim === 'object' &&
+              ((typeof item === 'string' && valueInterim.id === item) || typeof valueInterim.id === 'string')
+            ) {
+              schedule = valueInterim;
+            }
+            if (mode === 'create') {
+              if (typeof schedule !== 'object') {
+                schedule = {
+                  ...scheduleTemplate,
+                  id: schedules.generateId(),
+                  parent: options.parent || '',
+                  adapterId: index,
+                };
+                schedule.type = '';
+                item = schedule.id;
+                options.item = item;
+              } else {
+                item = schedule.id;
+              }
+            }
+            if (typeof schedule === 'object' && typeof item === 'string' && schedule.id === item) {
+              let priorityStates = [];
+              priorityTextValues.forEach((value, key) => {
+                priorityStates.push([key, getTranslation(translations, value)]);
               });
-            } else {
-              const interval = intervals[subIndex],
-                intervalsPrefix = `edit.intervals.${subIndex}`,
-                valueType = stateTypeFromScheduleType[schedule.data?.type] || 'number',
-                valueCurrent = valueType === 'boolean' ? interval.value === 1 : interval.value,
-                timeStep = intervalDurations.get(schedule.data?.intervalDuration || 1);
-              menuItem.submenu.push(
-                {
-                  name: getTranslation(translations, 'intervalStart'),
-                  id: 'intervalStart',
-                  extensionId: extensionId,
-                  icon: iconInterval,
-                  textValues: [
-                    {
-                      label: getTranslation(translations, 'value'),
-                      value: interval.value,
-                    },
-                  ],
-                  group: 'intervalTime',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    mode: 'edit',
-                    subSubItem: `${intervalsPrefix}.start`,
-                    value: interval.start === undefined ? '00:00' : interval.start,
-                    showValueInName: true,
-                    timeTemplate: 'hm',
-                    timeStep: timeStep,
-                    valueOptions: {
-                      ...options.valueOptions,
-                      externalValueParamsLevel: 'subSub',
-                      externalStepBack: 1,
-                      type: 'string',
-                      subType: 'time',
-                    },
-                  },
+              options = {
+                ...options,
+                valueOptions: {
+                  ...options?.valueOptions,
+                  externalValueType: 'object',
+                  externalValueParamsLevel: 'sub',
                 },
-                {
-                  name: getTranslation(translations, 'intervalEnd'),
-                  id: 'intervalEnd',
-                  extensionId: extensionId,
-                  icon: iconInterval,
-                  textValues: [
+              };
+              if (typeof schedule.edit === 'object') {
+                const scheduleEdit = schedule.edit;
+                options.valueOptions.externalValueSet = true;
+                Object.keys(scheduleEdit).forEach((key) => {
+                  switch (key) {
+                    case 'enabled': {
+                      if (typeof scheduleEdit?.enabled === 'boolean') {
+                        schedule.enabled = scheduleEdit.enabled;
+                      }
+                      break;
+                    }
+                    case 'title': {
+                      if (typeof scheduleEdit?.title === 'string' && scheduleEdit.title.length > 0) {
+                        schedule.title = scheduleEdit.title;
+                      }
+                      break;
+                    }
+                    case 'type': {
+                      if (typeof scheduleEdit?.type === 'string' && scheduleEdit.type.length > 0) {
+                        schedule.type = scheduleEdit.type;
+                        if (schedule.type === 'profile') {
+                          schedule.data.type = options.parentStateType || 'temperature';
+                          if (schedule.data.type === 'onoff') {
+                            schedule.data.intervals.forEach((interval) => {
+                              interval.value = interval.value === 1;
+                            });
+                          }
+                        }
+                      }
+                      break;
+                    }
+                    case 'prio': {
+                      if (typeof scheduleEdit?.prio === 'number') {
+                        schedule.data.prio = scheduleEdit.prio;
+                      }
+                      break;
+                    }
+                    case 'ignoreSameValues': {
+                      if (typeof scheduleEdit?.ignoreSameValues === 'boolean') {
+                        schedule.data.ignoreSameValues = scheduleEdit.ignoreSameValues;
+                      }
+                      break;
+                    }
+                    case 'doNotWriteSameValue': {
+                      if (typeof scheduleEdit?.doNotWriteSameValue === 'boolean') {
+                        schedule.data.doNotWriteSameValue = scheduleEdit.doNotWriteSameValue;
+                      }
+                      break;
+                    }
+                    case 'weekdays': {
+                      if (Array.isArray(scheduleEdit[key])) {
+                        schedule.data.dow = Schedules.scheduleWeekdaysEncode(scheduleEdit.weekdays);
+                      }
+                      break;
+                    }
+                    case 'holidays': {
+                      if (typeof scheduleEdit?.holidays === 'boolean') {
+                        schedule.data.holidays = scheduleEdit.holidays;
+                      }
+                      break;
+                    }
+                    case 'intervalDuration': {
+                      if (typeof scheduleEdit?.intervalDuration === 'number') {
+                        const intervals = Schedules.scheduleIntervalsDecode(schedule);
+                        schedule.data.intervalDuration = scheduleEdit.intervalDuration;
+                        schedule.data.intervals = Schedules.scheduleIntervalEncode(
+                          intervals,
+                          schedule.data.intervalDuration,
+                        );
+                      }
+                      break;
+                    }
+                    case 'intervals': {
+                      if (typeof scheduleEdit?.intervals === 'object') {
+                        const intervals = Schedules.scheduleIntervalsDecode(schedule),
+                          intervalsEdit = scheduleEdit.intervals;
+                        Object.keys(intervalsEdit).forEach((intervalIndex) => {
+                          const index = parseInt(intervalIndex, 10),
+                            interval = intervals[index],
+                            intervalEdit = intervalsEdit[intervalIndex];
+                          Object.keys(intervalEdit).forEach((key) => {
+                            switch (key) {
+                              case 'start': {
+                                const startInMinutes = timeToMinutes(intervalEdit[key]);
+                                if (startInMinutes >= Schedules.timeMaximalInMinutes) {
+                                  intervals.splice(index, 1);
+                                } else {
+                                  interval.start = intervalEdit[key];
+                                  if (startInMinutes === Schedules.timeMinimalInMinutes) {
+                                    if (index > 0) {
+                                      intervals.splice(0, index);
+                                    }
+                                  } else {
+                                    if (index > 0) {
+                                      let itemsToDelete = 0,
+                                        indexToEdit;
+                                      for (indexToEdit = index - 1; indexToEdit >= 0; indexToEdit--) {
+                                        if (timeCompare(interval.start, intervals[indexToEdit].start) <= 0) {
+                                          itemsToDelete++;
+                                        } else {
+                                          break;
+                                        }
+                                      }
+                                      if (itemsToDelete > 0) {
+                                        intervals.splice(indexToEdit + 1, itemsToDelete);
+                                      }
+                                    }
+                                    if (index === 0 || timeCompare(interval.start, intervals[index - 1].end) > 0) {
+                                      intervals.splice(index, 0, {
+                                        start: index === 0 ? Schedules.timeMinimal : intervals[index - 1].end,
+                                        end: interval.start,
+                                      });
+                                    } else {
+                                      intervals[index - 1].end = interval.start;
+                                    }
+                                  }
+                                }
+                                break;
+                              }
+                              case 'end': {
+                                const endInMinutes = timeToMinutes(intervalEdit[key]);
+                                if (endInMinutes <= Schedules.timeMinimalInMinutes) {
+                                  intervals.splice(index, 1);
+                                } else {
+                                  interval.end = intervalEdit[key];
+                                  if (endInMinutes === Schedules.timeMaximalInMinutes) {
+                                    if (index < intervals.length - 1) {
+                                      intervals.splice(index + 1, intervals.length - index - 1);
+                                    }
+                                  } else {
+                                    if (index < intervals.length - 1) {
+                                      let itemsToDelete = 0,
+                                        indexToEdit;
+                                      for (indexToEdit = index + 1; indexToEdit < intervals.length; indexToEdit++) {
+                                        if (timeCompare(interval.end, intervals[indexToEdit].end) >= 0) {
+                                          itemsToDelete++;
+                                        } else {
+                                          break;
+                                        }
+                                      }
+                                      if (itemsToDelete > 0) {
+                                        intervals.splice(index + 1, itemsToDelete);
+                                      }
+                                    }
+                                    if (
+                                      index === intervals.length - 1 ||
+                                      timeCompare(interval.end, intervals[index + 1].start) < 0
+                                    ) {
+                                      intervals.splice(index + 1, 0, {
+                                        start: interval.end,
+                                        end:
+                                          index === intervals.length - 1
+                                            ? Schedules.timeMaximal
+                                            : intervals[index + 1].start,
+                                      });
+                                    } else {
+                                      intervals[index + 1].start = interval.end;
+                                    }
+                                  }
+                                }
+                                break;
+                              }
+                              case 'value': {
+                                if (stateTypeFromScheduleType[schedule.data?.type] === 'boolean') {
+                                  interval.value = intervalEdit[key] ? 1 : 0;
+                                } else {
+                                  interval.value = intervalEdit[key];
+                                }
+                                break;
+                              }
+                              default: {
+                                break;
+                              }
+                            }
+                          });
+                          schedule.data.intervals = Schedules.scheduleIntervalEncode(
+                            intervals,
+                            schedule.data.intervalDuration,
+                          );
+                        });
+                      }
+                      break;
+                    }
+                    case 'associate': {
+                      if (typeof scheduleEdit?.associate === 'string' && scheduleEdit.associate.length > 0) {
+                        const memberToAdd = scheduleEdit.associate;
+                        if (schedule.data.members.includes(memberToAdd) === false) {
+                          schedule.data.members.push(memberToAdd);
+                        }
+                      }
+                      break;
+                    }
+                    case 'dissociate': {
+                      if (typeof scheduleEdit?.dissociate === 'string' && scheduleEdit.dissociate.length > 0) {
+                        const memberToRemove = scheduleEdit.dissociate;
+                        if (schedule.data.members.includes(memberToRemove) === true) {
+                          schedule.data.members.splice(schedule.data.members.indexOf(memberToRemove), 1);
+                        }
+                      }
+                      break;
+                    }
+                  }
+                });
+                delete schedule.edit;
+              }
+              const enabled = schedules.scheduleIsEnabled(schedule) === true;
+              options.valueOptions.externalValue = {...schedule, enabled: enabled};
+              menuItem.textValues = schedules.schedulesToTextValues([schedule], translations, '  ', scheduleForText);
+              menuItem.options = options;
+              if (typeof subItem !== 'string') {
+                menuItem.options.valueOptions.externalValueId = menuItem.index;
+                if (typeof schedule.type !== 'string' || schedule.type.length === 0) {
+                  menuItem.submenu.push({
+                    name: getTranslation(translations, 'type'),
+                    id: 'type',
+                    extensionId: extensionId,
+                    icon: extensionInfo.icon,
+                    group: 'intervals',
+                    type: 'internalMenuItem',
+                    command: 'editValue',
+                    options: {
+                      ...options,
+                      subItem: 'edit.type',
+                      mode: 'edit',
+                      valueOptions: {
+                        ...options.valueOptions,
+                        type: 'string',
+                        states: [
+                          ['profile', `${iconProfile}${getTranslation(translations, 'profile')}`],
+                          ['folder', `${iconFolder}${getTranslation(translations, 'folder')}`],
+                        ],
+                      },
+                    },
+                    submenu: [],
+                  });
+                } else if (
+                  typeof schedule.title !== 'string' ||
+                  schedule.title.length === 0 ||
+                  schedule.type === 'folder'
+                ) {
+                  menuItem.submenu.push({
+                    name: getTranslation(translations, 'title'),
+                    id: 'title',
+                    extensionId: extensionId,
+                    icon: extensionInfo.icon,
+                    group: 'title',
+                    type: 'internalMenuItem',
+                    command: 'editValue',
+                    options: {
+                      ...options,
+                      subItem: 'edit.title',
+                      mode: 'edit',
+                      value: schedule.title,
+                      showValueInName: true,
+                      valueOptions: {
+                        ...options.valueOptions,
+                        type: 'string',
+                      },
+                    },
+                    submenu: [],
+                  });
+                } else {
+                  const iconsDefault = Object.values(defaultOnOff);
+                  menuItem.submenu.push(
                     {
-                      label: getTranslation(translations, 'value'),
-                      value: interval.value,
+                      name: getTranslation(translations, 'enabled'),
+                      id: 'enabled',
+                      extensionId: extensionId,
+                      group: 'enabled',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        subItem: 'edit.enabled',
+                        value: enabled,
+                        mode: 'edit',
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'boolean',
+                        },
+                      },
+                      submenu: [],
                     },
-                  ],
-                  group: 'intervalTime',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    mode: 'edit',
-                    subSubItem: `${intervalsPrefix}.end`,
-                    value: interval.end === undefined ? '24:00' : interval.end,
-                    showValueInName: true,
-                    timeTemplate: 'hm',
-                    timeStep: timeStep,
-                    timeMax: '24:00',
-                    valueOptions: {
-                      ...options.valueOptions,
-                      externalValueParamsLevel: 'subSub',
-                      externalStepBack: 1,
-                      type: 'string',
-                      subType: 'time',
-                    },
-                  },
-                },
-                {
-                  name: getTranslation(translations, 'intervalSetTo'),
-                  id: 'intervalSetTo',
-                  extensionId: extensionId,
-                  icon: iconInterval,
-                  textValues: [
                     {
-                      label: getTranslation(translations, 'value'),
-                      value: interval.value,
+                      name: getTranslation(translations, 'priority'),
+                      id: 'priority',
+                      extensionId: extensionId,
+                      icon: extensionInfo.icon,
+                      group: 'priority',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        subItem: 'edit.prio',
+                        value: schedule.data?.prio,
+                        mode: 'edit',
+                        showValueInName: true,
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'number',
+                          states: priorityStates,
+                        },
+                      },
+                      submenu: [],
                     },
-                  ],
-                  group: 'intervalValue',
-                  type: 'internalMenuItem',
-                  command: 'editValue',
-                  options: {
-                    ...options,
-                    mode: 'edit',
-                    showValueInName: true,
-                    icons: typeof valueCurrent === 'boolean' ? [intervalOn, intervalOff] : undefined,
-                    value: ['boolean', 'number'].includes(typeof valueCurrent) ? valueCurrent : undefined,
-                    subSubItem: `${intervalsPrefix}.value`,
-                    valueOptions: {
-                      ...options.valueOptions,
-                      externalValueParamsLevel: 'subSub',
-                      externalStepBack: 1,
-                      type: valueType,
-                      ...(options.parentStateParams || {}),
+                    {
+                      name: getTranslation(translations, 'weekdays'),
+                      id: 'weekdays',
+                      extensionId: extensionId,
+                      icon: extensionInfo.icon,
+                      group: 'days',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        subItem: 'edit.weekdays',
+                        value: Schedules.scheduleWeekdaysDecode(schedule),
+                        mode: 'edit',
+                        showValueInName: true,
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'array',
+                          subType: 'weekdays',
+                        },
+                      },
                     },
-                  },
-                },
-              );
+                    {
+                      name: getTranslation(translations, 'interval'),
+                      id: 'interval',
+                      extensionId: extensionId,
+                      icon: extensionInfo.icon,
+                      group: 'intervals',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        subItem: 'edit.intervalDuration',
+                        value: schedule.data?.intervalDuration,
+                        mode: 'edit',
+                        showValueInName: true,
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'number',
+                          states: [...intervalDurations],
+                          valueToDisplay: intervalDurations.has(schedule.data?.intervalDuration)
+                            ? intervalDurations.get(schedule.data?.intervalDuration)
+                            : schedule.data?.intervalDuration,
+                        },
+                      },
+                      submenu: [],
+                    },
+                    {
+                      name: getTranslation(translations, 'intervals'),
+                      id: 'intervals',
+                      extensionId: extensionId,
+                      icon: iconInterval,
+                      group: 'intervals',
+                      options: {
+                        ...options,
+                        subItem: 'intervals',
+                      },
+                      submenu: messageToId,
+                    },
+                  );
+                  if (adapterVersion >= adapterVersionSameValues) {
+                    menuItem.submenu.splice(
+                      menuItem.submenu.findIndex((item) => item.id === 'priority') + 1,
+                      0,
+                      {
+                        name: getTranslation(translations, 'ignoreSameValues'),
+                        id: 'ignoreSameValues',
+                        extensionId: extensionId,
+                        group: 'ignore',
+                        type: 'internalMenuItem',
+                        command: 'editValue',
+                        options: {
+                          ...options,
+                          subItem: 'edit.ignoreSameValues',
+                          value: schedule.data?.ignoreSameValues,
+                          mode: 'edit',
+                          icons: iconsDefault,
+                          valueOptions: {
+                            ...options.valueOptions,
+                            type: 'boolean',
+                          },
+                        },
+                        submenu: [],
+                      },
+                      {
+                        name: getTranslation(translations, 'doNotWriteSameValue'),
+                        id: 'doNotWriteSameValue',
+                        extensionId: extensionId,
+                        group: 'ignore',
+                        type: 'internalMenuItem',
+                        command: 'editValue',
+                        options: {
+                          ...options,
+                          subItem: 'edit.doNotWriteSameValue',
+                          value: schedule.data?.doNotWriteSameValue,
+                          mode: 'edit',
+                          icons: iconsDefault,
+                          valueOptions: {
+                            ...options.valueOptions,
+                            type: 'boolean',
+                          },
+                        },
+                        submenu: [],
+                      },
+                    );
+                  }
+                  if (adapterVersion >= adapterVersionHolidays) {
+                    menuItem.submenu.splice(menuItem.submenu.findIndex((item) => item.id === 'weekdays') + 1, 0, {
+                      name: getTranslation(translations, 'holidays'),
+                      id: 'holidays',
+                      extensionId: extensionId,
+                      group: 'days',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        subItem: 'edit.holidays',
+                        value: schedule.data?.holidays,
+                        mode: 'edit',
+                        icons: iconsDefault,
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'boolean',
+                        },
+                      },
+                      submenu: [],
+                    });
+                  }
+                  if (mode === 'browse') {
+                    if (schedules.scheduleIsCanBeDeleted(item)) {
+                      menuItem.submenu.push({
+                        name: getTranslation(translations, 'delete'),
+                        id: 'delete',
+                        extensionId: extensionId,
+                        icon: icons.delete || '',
+                        group: 'delete',
+                        type: 'internalMenuItem',
+                        command: 'deleteItem',
+                        options: {
+                          ...options,
+                          mode: 'delete',
+                          subMode: 'boolean',
+                          valueOptions: {
+                            ...options.valueOptions,
+                            externalValueId: menuItem.index.split('.').slice(0, -1).join('.'),
+                          },
+                        },
+                        submenu: [],
+                      });
+                    }
+                  }
+                  if (
+                    Array.isArray(schedule.data?.members) === false ||
+                    schedule.data.members.includes(parentStateId) === false
+                  ) {
+                    menuItem.submenu.push({
+                      name: `${getTranslation(translations, 'associate')} [${options.parentStateName}]`,
+                      id: 'associate',
+                      extensionId: extensionId,
+                      icon: icons?.associate || '',
+                      group: 'associate',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        mode: 'edit',
+                        subItem: 'edit.associate',
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'string',
+                          states: [
+                            [parentStateId, getTranslation(translations, 'associate')],
+                            ['', getTranslation(translations, 'cancel')],
+                          ],
+                        },
+                      },
+                      submenu: messageToId,
+                    });
+                  } else if (
+                    Array.isArray(schedule.data?.members) === true &&
+                    schedule.data.members.includes(parentStateId) === true
+                  ) {
+                    menuItem.submenu.push({
+                      name: `${getTranslation(translations, 'dissociate')} [${options.parentStateName}]`,
+                      id: 'dissociate',
+                      extensionId: extensionId,
+                      icon: icons?.dissociate || '',
+                      group: 'dissociate',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        mode: 'edit',
+                        subItem: 'edit.dissociate',
+                        valueOptions: {
+                          ...options.valueOptions,
+                          type: 'string',
+                          states: [
+                            [parentStateId, getTranslation(translations, 'dissociate')],
+                            ['', getTranslation(translations, 'cancel')],
+                          ],
+                        },
+                      },
+                      submenu: messageToId,
+                    });
+                  }
+                }
+                if (
+                  Schedules.isScheduleFilledFully(schedule) &&
+                  Schedules.isSchedulesAreEqual(schedule, scheduleOriginal, schedules) !== true
+                ) {
+                  menuItem.submenu.push({
+                    name: getTranslation(translations, 'save'),
+                    id: 'save',
+                    extensionId: extensionId,
+                    icon: icons?.save || '',
+                    group: 'save',
+                    options: {
+                      ...options,
+                      mode: 'save',
+                    },
+                    submenu: messageToId,
+                  });
+                }
+              } else if (subItem === 'intervals') {
+                const intervals = Schedules.scheduleIntervalsDecode(schedule);
+                if (typeof subIndex !== 'number') {
+                  intervals.forEach((interval, intervalIndex) => {
+                    const valueText = schedules.scheduleValueToText(schedule, interval.value);
+                    menuItem.submenu.push({
+                      name: `${interval.start}-${interval.end}: ${valueText}`,
+                      id: `${intervalIndex}`,
+                      extensionId: extensionId,
+                      icon: iconInterval,
+                      textValues: [
+                        {
+                          label: getTranslation(translations, 'value'),
+                          value: interval.value,
+                        },
+                      ],
+                      group: 'interval',
+                      options: {
+                        ...options,
+                        showValueInName: true,
+                        subIndex: intervalIndex,
+                      },
+                      submenu: messageToId,
+                    });
+                  });
+                } else {
+                  const interval = intervals[subIndex],
+                    intervalsPrefix = `edit.intervals.${subIndex}`,
+                    valueType = stateTypeFromScheduleType[schedule.data?.type] || 'number',
+                    valueCurrent = valueType === 'boolean' ? interval.value === 1 : interval.value,
+                    timeStep = intervalDurations.get(schedule.data?.intervalDuration || 1);
+                  menuItem.submenu.push(
+                    {
+                      name: getTranslation(translations, 'intervalStart'),
+                      id: 'intervalStart',
+                      extensionId: extensionId,
+                      icon: iconInterval,
+                      textValues: [
+                        {
+                          label: getTranslation(translations, 'value'),
+                          value: interval.value,
+                        },
+                      ],
+                      group: 'intervalTime',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        mode: 'edit',
+                        subSubItem: `${intervalsPrefix}.start`,
+                        value: interval.start === undefined ? '00:00' : interval.start,
+                        showValueInName: true,
+                        timeTemplate: 'hm',
+                        timeStep: timeStep,
+                        valueOptions: {
+                          ...options.valueOptions,
+                          externalValueParamsLevel: 'subSub',
+                          externalStepBack: 1,
+                          type: 'string',
+                          subType: 'time',
+                        },
+                      },
+                    },
+                    {
+                      name: getTranslation(translations, 'intervalEnd'),
+                      id: 'intervalEnd',
+                      extensionId: extensionId,
+                      icon: iconInterval,
+                      textValues: [
+                        {
+                          label: getTranslation(translations, 'value'),
+                          value: interval.value,
+                        },
+                      ],
+                      group: 'intervalTime',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        mode: 'edit',
+                        subSubItem: `${intervalsPrefix}.end`,
+                        value: interval.end === undefined ? '24:00' : interval.end,
+                        showValueInName: true,
+                        timeTemplate: 'hm',
+                        timeStep: timeStep,
+                        timeMax: '24:00',
+                        valueOptions: {
+                          ...options.valueOptions,
+                          externalValueParamsLevel: 'subSub',
+                          externalStepBack: 1,
+                          type: 'string',
+                          subType: 'time',
+                        },
+                      },
+                    },
+                    {
+                      name: getTranslation(translations, 'intervalSetTo'),
+                      id: 'intervalSetTo',
+                      extensionId: extensionId,
+                      icon: iconInterval,
+                      textValues: [
+                        {
+                          label: getTranslation(translations, 'value'),
+                          value: interval.value,
+                        },
+                      ],
+                      group: 'intervalValue',
+                      type: 'internalMenuItem',
+                      command: 'editValue',
+                      options: {
+                        ...options,
+                        mode: 'edit',
+                        showValueInName: true,
+                        icons: typeof valueCurrent === 'boolean' ? [intervalOn, intervalOff] : undefined,
+                        value: ['boolean', 'number'].includes(typeof valueCurrent) ? valueCurrent : undefined,
+                        subSubItem: `${intervalsPrefix}.value`,
+                        valueOptions: {
+                          ...options.valueOptions,
+                          externalValueParamsLevel: 'subSub',
+                          externalStepBack: 1,
+                          type: valueType,
+                          ...(options.parentStateParams || {}),
+                        },
+                      },
+                    },
+                  );
+                }
+              }
             }
           }
         }
+        if (typeof saveSchedule === 'object' && typeof saveSchedule.id === 'string' && saveSchedule.id.length > 0) {
+          schedules.save(saveSchedule, () => callback({...menuItem}));
+        } else {
+          callback({...menuItem});
+        }
+        break;
       }
-    }
-    if (typeof saveSchedule === 'object' && typeof saveSchedule.id === 'string' && saveSchedule.id.length > 0) {
-      schedules.save(saveSchedule, () => callback({...menuItem}));
-    } else {
-      callback({...menuItem});
-    }
-  });
 
-  /**
-   * Register the reaction to the request to process all related `properties` for `attributes` from the "main" script.
-   **/
-  onMessage(`${extensionId}#${idProperties}`, ({data, translations}, callback) => {
-    if (typeof data === 'object') {
-      const deviceId = data.deviceId,
-        extensions = data.extensions;
-      if (typeof deviceId === 'string' && deviceId.length > 0 && typeof extensions === 'object') {
-        Object.keys(extensions).forEach((extensionItemId) => {
-          const extensionData = extensions[extensionItemId];
-          if (extensionItemId === extensionId && typeof extensionData.valueText !== 'object') {
-            const textValuesPrefix = [
-              {
-                label: getTranslation(translations, `${idSchedules}`) + ':',
-              },
-            ];
-            extensionData.valueText = {};
-            if (Array.isArray(extensionData.attributes) && extensionData.attributes.length > 0) {
-              extensionData.attributes.forEach((attributeId) => {
-                if (attributeId === idSchedules) {
-                  const schedules = new Schedules(),
-                    schedulesAssociated = schedules.getByDeviceId(deviceId) || [];
-                  schedulesAssociated.forEach((schedule) => {
-                    if (schedules.scheduleIsEnabled(schedule) === true) {
-                      schedule.data?.[`members`].forEach((member) => {
-                        if (member.startsWith(deviceId)) {
-                          if (Array.isArray(extensionData.valueText[member]) !== true) {
-                            extensionData.valueText[member] = textValuesPrefix;
-                          }
-                          extensionData.valueText[member].push(
-                            ...schedules.schedulesToTextValues([schedule], translations, '  '),
-                          );
+      case `${extensionId}#${idProperties}`: {
+        if (typeof data === 'object') {
+          const deviceId = data.deviceId,
+            extensions = data.extensions;
+          if (typeof deviceId === 'string' && deviceId.length > 0 && typeof extensions === 'object') {
+            Object.keys(extensions).forEach((extensionItemId) => {
+              const extensionData = extensions[extensionItemId];
+              if (extensionItemId === extensionId && typeof extensionData.valueText !== 'object') {
+                const textValuesPrefix = [
+                  {
+                    label: getTranslation(translations, `${idSchedules}`) + ':',
+                  },
+                ];
+                extensionData.valueText = {};
+                if (Array.isArray(extensionData.attributes) && extensionData.attributes.length > 0) {
+                  extensionData.attributes.forEach((attributeId) => {
+                    if (attributeId === idSchedules) {
+                      const schedules = new Schedules(),
+                        schedulesAssociated = schedules.getByDeviceId(deviceId) || [];
+                      schedulesAssociated.forEach((schedule) => {
+                        if (schedules.scheduleIsEnabled(schedule) === true) {
+                          schedule.data?.[`members`].forEach((member) => {
+                            if (member.startsWith(deviceId)) {
+                              if (Array.isArray(extensionData.valueText[member]) !== true) {
+                                extensionData.valueText[member] = textValuesPrefix;
+                              }
+                              extensionData.valueText[member].push(
+                                ...schedules.schedulesToTextValues([schedule], translations, '  '),
+                              );
+                            }
+                          });
                         }
                       });
                     }
                   });
                 }
-              });
-            }
+              }
+            });
           }
-        });
+        }
+        if (typeof callback === 'function') callback(data);
+        break;
+      }
+
+      default: {
+        break;
       }
     }
-    if (typeof callback === 'function') callback(data);
-  });
+  }
 
-  extensionInit();
+  if (extensionDefaultsLoad()) {
+    /**
+     * Register the reaction on the extension init message from "main" script.
+     **/
+    onMessage(extensionsInitCommand, ({messageId, timeout}, callback) => {
+      extensionInit(messageId, timeout);
+      callback({success: true});
+    });
+
+    /**
+     * Register the reaction on the request to process the "schedule" `button` item/sub-items from the "main" script.
+     **/
+    onMessage(`${instanceOfATM}_${extensionId}#${idSchedules}`, processRequest);
+
+    /**
+     * Register the reaction to the request to process all related `properties` for `attributes` from the "main" script.
+     **/
+    onMessage(`${instanceOfATM}_${extensionId}#${idProperties}`, processRequest);
+
+    extensionInit();
+  } else {
+    console.error(`Can't load defaults for the Auto Telegram Menu script instance! Extension will be stopped!`);
+    // @ts-ignore
+    stopScript();
+  }
 }
 
 log(`Script is ${scriptName} on instance ${instance}`);

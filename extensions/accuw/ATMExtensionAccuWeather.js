@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Extension AccuWeather
- * Version: 1.0
+ * Version: 1.1.0
  * Created Date: 2022-12-15
- * Last Updated: 2024-03-28
+ * Last Updated: 2024-04-15
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: function
@@ -15,21 +15,19 @@
  * use this extension to get weather forecast from AccuWeather.
  **/
 
-/* global autoTelegramMenuExtensionsInitCommand, autoTelegramMenuExtensionsRegisterCommand */
-/* global autoTelegramMenuExtensionsGetCachedStateCommand, autoTelegramMenuExtensionsSetCachedStateCommand */
-/* global  autoTelegramMenuExtensionsSendFile, autoTelegramMenuExtensionsSendImage */
-/* global autoTelegramMenuExtensionsSendAlertToTelegram */
-
 /**
  * This function is used to hide equal names of sub functions from other scripts.
  */
 function autoTelegramMenuExtensionAccuWeather() {
-  const extensionsInit = autoTelegramMenuExtensionsInitCommand
-      ? `${autoTelegramMenuExtensionsInitCommand}`
-      : 'autoTelegramMenuExtensionsInit',
-    extensionsRegister = autoTelegramMenuExtensionsRegisterCommand
-      ? `${autoTelegramMenuExtensionsRegisterCommand}`
-      : 'autoTelegramMenuExtensionsRegister',
+  let extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
+    extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
+    _extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
+    _extensionsSetCachedStateCommand = 'autoTelegramMenuExtensionsSetCachedState',
+    _extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
+    _extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
+    _extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
+    instanceOfATM = '';
+  const
     extensionsTimeout = 500,
     extensionId = 'accuw',
     extensionType = 'function',
@@ -94,12 +92,46 @@ function autoTelegramMenuExtensionAccuWeather() {
       ],
     };
 
-  const _autoTelegramMenuExtensionsGetCachedState = autoTelegramMenuExtensionsGetCachedStateCommand
-      ? `${autoTelegramMenuExtensionsGetCachedStateCommand}`
-      : 'autoTelegramMenuExtensionsGetCachedState',
-    _autoTelegramMenuExtensionsSetCachedState = autoTelegramMenuExtensionsSetCachedStateCommand
-      ? `${autoTelegramMenuExtensionsSetCachedStateCommand}`
-      : 'autoTelegramMenuExtensionsSetCachedState';
+  /** This function is used to load defaults for the Auto Telegram Menu script instance.
+   * @returns {boolean} The result of the loading.
+   **/
+  function extensionDefaultsLoad() {
+    const prefixATM = `0_userdata.${instance}.telegram_automenu`,
+      targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
+      targetFolder = targetScriptPrefix.replace('script.js.', '');
+    instanceOfATM = targetFolder.replaceAll('.', '_');
+    const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`;
+    let result = false;
+    if (instanceOfATM.length > 0 && existsState(defaultsATMId)) {
+      const defaultsATMString = getState(defaultsATMId)?.val;
+      if (typeof defaultsATMString === 'string' && defaultsATMString.length) {
+        let defaultsATM;
+        try {
+          defaultsATM = JSON.parse(defaultsATMString);
+        } catch (error) {
+          console.error(`Can't parse defaultsATM from ${defaultsATMId}: ${JSON.stringify(error)}`);
+        }
+        if (typeof defaultsATM === 'object' && typeof defaultsATM.telegramInstance === 'number') {
+          extensionsInitCommand = defaultsATM.extensionsInitCommand;
+          extensionsRegisterCommand = defaultsATM.extensionsRegisterCommand;
+          _extensionsGetCachedStateCommand = defaultsATM.extensionsGetCachedStateCommand;
+          _extensionsSetCachedStateCommand = defaultsATM.extensionsSetCachedStateCommand;
+          _extensionsSendFileCommand = defaultsATM.extensionsSendFileCommand;
+          _extensionsSendImageCommand = defaultsATM.extensionsSendImageCommand;
+          _extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
+          result = true;
+        }
+      } else {
+        console.error(`The defaultsATM from ${defaultsATMId} is empty!`);
+      }
+    } else if (instanceOfATM.length === 0) {
+      console.error(`Script runs from the wrong location - root of scripts "store"!` +
+        `Please run the ATMInstaller script from the any folder!`);
+    } else {
+      console.error(`The defaultsATMId ${defaultsATMId} not exists!`);
+    }
+    return result;
+  }
 
   /**
    * This function is used to send to "main" Auto Telegram Menu script all information about the extension.
@@ -108,7 +140,7 @@ function autoTelegramMenuExtensionAccuWeather() {
    **/
   function extensionInit(messageId, timeout) {
     messageTo(
-      messageId === undefined ? extensionsRegister : messageId,
+      messageId === undefined ? extensionsRegisterCommand : messageId,
       extensionInfo,
       {timeout: timeout === undefined ? extensionsTimeout : timeout},
       (result) => {
@@ -119,13 +151,7 @@ function autoTelegramMenuExtensionAccuWeather() {
     );
   }
 
-  /**
-   * Register the reaction on the extension init message from "main" script.
-   **/
-  onMessage(extensionsInit, ({messageId, timeout}, callback) => {
-    extensionInit(messageId, timeout);
-    callback({success: true});
-  });
+
 
   /**
    * @const accuWeatherIcons - AccuWeather icons.
@@ -535,11 +561,14 @@ function autoTelegramMenuExtensionAccuWeather() {
     return text;
   }
 
-  /**
-   * Register the reaction on the menu draw request message from "main" script.
+  /** This function is used to process the menu draw request message from "main" script.
+   * @param {object} parameters - The parameters object.
+   * @param {function} callback - The callback function.
+   * @returns {void} The result of the processing.
    **/
-  onMessage(extensionMenuId, ({user: _user, data, translations}, callback) => {
-    if (typeof data === 'object' && data.hasOwnProperty('submenu')) {
+  function processMenuItem(parameters, callback) {
+    const {id, data, translations} = parameters;
+    if (id === extensionMenuId && typeof data === 'object' && data.hasOwnProperty('submenu')) {
       switch (data.id) {
         case 'ForecastDetailed': {
           data.text = getDetailedForecast(1, translations);
@@ -596,21 +625,21 @@ function autoTelegramMenuExtensionAccuWeather() {
           data.text = getTodaysForecast(translations);
           data.submenu = [
             {
-              id: 'ForecastDetailed',
+              id: `ForecastDetailed`,
               name: translations.ForecastDetailed,
               extensionId: extensionId,
               icon: data.icon,
               submenu: extensionMenuId,
             },
             {
-              id: 'ForecastHourly',
+              id: `ForecastHourly`,
               name: translations.ForecastHourly,
               extensionId: extensionId,
               icon: accuWeatherIcons[getState(`accuweather.0.Hourly.h${currentHour}.WeatherIcon`).val].icon,
               submenu: extensionMenuId,
             },
             {
-              id: 'ForecastTomorrow',
+              id: `ForecastTomorrow`,
               name: `${getState('accuweather.0.Daily.Day2.RealFeelTemperature.Minimum').val} ${degrees} .. ${
                 getState('accuweather.0.Daily.Day2.RealFeelTemperature.Maximum').val
               } ${degrees} - ${translations.ForecastTomorrow}`,
@@ -619,7 +648,7 @@ function autoTelegramMenuExtensionAccuWeather() {
               submenu: extensionMenuId,
             },
             {
-              id: 'ForecastLong',
+              id: `ForecastLong`,
               name: `- ${translations.ForecastLong}`,
               extensionId: extensionId,
               icon:
@@ -636,9 +665,28 @@ function autoTelegramMenuExtensionAccuWeather() {
       }
       callback(data);
     }
-  });
+  }
 
-  extensionInit();
+  if (extensionDefaultsLoad()) {
+    /**
+     * Register the reaction on the extension init message from "main" script.
+     **/
+    onMessage(extensionsInitCommand, ({messageId, timeout}, callback) => {
+      extensionInit(messageId, timeout);
+      callback({success: true});
+    });
+    /**
+     * Register the reaction on the menu draw request message from "main" script.
+     **/
+    onMessage(`${instanceOfATM}_${extensionMenuId}`, processMenuItem);
+
+    extensionInit();
+
+  } else {
+    console.error(`Can't load defaults for the Auto Telegram Menu script instance! Extension will be stopped!`);
+    // @ts-ignore
+    stopScript();
+  }
 }
 
 console.log(`Script is ${scriptName} on instance ${instance}`);

@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Extension Pet Feeder Tuya
- * Version: 1.0
+ * Version: 1.1.0
  * Created Date: 2024-02-19
- * Last Updated: 2024-03-28
+ * Last Updated: 2024-04-15
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -27,22 +27,19 @@
  * And enable the two `buttons` and one `attribute` in the menu to control the Pet Feeder schedule and manual feeding.
  */
 
-/* global autoTelegramMenuExtensionsInitCommand, autoTelegramMenuExtensionsRegisterCommand */
-/* global autoTelegramMenuExtensionsGetCachedStateCommand, autoTelegramMenuExtensionsSetCachedStateCommand */
-/* global  autoTelegramMenuExtensionsSendFile, autoTelegramMenuExtensionsSendImage */
-/* global autoTelegramMenuExtensionsSendAlertToTelegram */
-
 /**
  * This function is used to hide equal names of sub functions from other scripts.
  */
 function autoTelegramMenuExtensionPetFeeder() {
-  const extensionsInit = autoTelegramMenuExtensionsInitCommand
-      ? `${autoTelegramMenuExtensionsInitCommand}`
-      : 'autoTelegramMenuExtensionsInit',
-    extensionsRegister = autoTelegramMenuExtensionsRegisterCommand
-      ? `${autoTelegramMenuExtensionsRegisterCommand}`
-      : 'autoTelegramMenuExtensionsRegister',
-    extensionsTimeout = 500,
+  let extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
+    extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
+    _extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
+    _extensionsSetCachedStateCommand = 'autoTelegramMenuExtensionsSetCachedState',
+    _extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
+    _extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
+    _extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
+    instanceOfATM = '';
+  const extensionsTimeout = 500,
     extensionId = 'petFeederTuya',
     extensionRepository = {
       url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
@@ -98,19 +95,53 @@ function autoTelegramMenuExtensionPetFeeder() {
       portion: 1,
     };
 
-  const _autoTelegramMenuExtensionsGetCachedState = autoTelegramMenuExtensionsGetCachedStateCommand
-      ? `${autoTelegramMenuExtensionsGetCachedStateCommand}`
-      : 'autoTelegramMenuExtensionsGetCachedState',
-    _autoTelegramMenuExtensionsSetCachedState = autoTelegramMenuExtensionsSetCachedStateCommand
-      ? `${autoTelegramMenuExtensionsSetCachedStateCommand}`
-      : 'autoTelegramMenuExtensionsSetCachedState';
+  /** This function is used to load defaults for the Auto Telegram Menu script instance.
+   * @returns {boolean} The result of the loading.
+   **/
+  function extensionDefaultsLoad() {
+    const prefixATM = `0_userdata.${instance}.telegram_automenu`,
+      targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
+      targetFolder = targetScriptPrefix.replace('script.js.', '');
+    instanceOfATM = targetFolder.replaceAll('.', '_');
+    const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`;
+    let result = false;
+    if (instanceOfATM.length > 0 && existsState(defaultsATMId)) {
+      const defaultsATMString = getState(defaultsATMId)?.val;
+      if (typeof defaultsATMString === 'string' && defaultsATMString.length) {
+        let defaultsATM;
+        try {
+          defaultsATM = JSON.parse(defaultsATMString);
+        } catch (error) {
+          console.error(`Can't parse defaultsATM from ${defaultsATMId}: ${JSON.stringify(error)}`);
+        }
+        if (typeof defaultsATM === 'object' && typeof defaultsATM.telegramInstance === 'number') {
+          extensionsInitCommand = defaultsATM.extensionsInitCommand;
+          extensionsRegisterCommand = defaultsATM.extensionsRegisterCommand;
+          _extensionsGetCachedStateCommand = defaultsATM.extensionsGetCachedStateCommand;
+          _extensionsSetCachedStateCommand = defaultsATM.extensionsSetCachedStateCommand;
+          _extensionsSendFileCommand = defaultsATM.extensionsSendFileCommand;
+          _extensionsSendImageCommand = defaultsATM.extensionsSendImageCommand;
+          _extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
+          result = true;
+        }
+      } else {
+        console.error(`The defaultsATM from ${defaultsATMId} is empty!`);
+      }
+    } else if (instanceOfATM.length === 0) {
+      console.error(`Script runs from the wrong location - root of scripts "store"!` +
+        `Please run the ATMInstaller script from the any folder!`);
+    } else {
+      console.error(`The defaultsATMId ${defaultsATMId} not exists!`);
+    }
+    return result;
+  }
 
   /**
    * This function is used to send to "main" Auto Telegram Menu script all information about the extension.
    * @param {string=} messageId - message id to which the result will be sent
    * @param {number=} timeout - timeout for the message.
    */
-  function extensionInit(messageId = extensionsRegister, timeout = extensionsTimeout) {
+  function extensionInit(messageId = extensionsRegisterCommand, timeout = extensionsTimeout) {
     messageTo(messageId, extensionInfo, {timeout: timeout}, (result) => {
       if (!result.success) {
         console.warn(`Error to register ${extensionId} - ${result.error}`);
@@ -248,312 +279,347 @@ function autoTelegramMenuExtensionPetFeeder() {
     });
   }
 
-  /**
-   * Register the reaction on the extension init message from "main" script.
-   **/
-  onMessage(extensionsInit, ({messageId, timeout}, callback) => {
-    extensionInit(messageId, timeout);
-    callback({success: true});
-  });
 
-  /**
-   * Register the reaction on the request to process the "schedule" `button` item/sub-items from the "main" script.
+  /** This function is used to process the request message from "main" script.
+   * @param {object} parameters - The parameters object.
+   * @param {function} callback - The callback function.
+   * @returns {void} The result of the processing.
    **/
-  onMessage(`${extensionId}#${idSchedule}`, ({data, translations}, callback) => {
-    const options = data.options || {},
+  function processRequest(parameters, callback) {
+    const {id, data, translations} = parameters,
+      options = data.options || {},
       {device, state, stateValue, index, valueOptions, icons} = options;
-    if (typeof device === 'string' && typeof state === 'string' && typeof stateValue === 'string') {
-      const valueInterim = valueOptions?.externalValueInterim,
-        scheduleOriginal = scheduleDecode(stateValue),
-        schedule = valueInterim !== undefined ? valueInterim : scheduleOriginal,
-        iconOn = icons?.[0] || '✅',
-        iconOff = icons?.[1] || '❌',
-        messageToId = `${extensionId}#schedule`;
-      const isChanged = valueInterim !== undefined && !isSchedulesAreEqual(scheduleOriginal, schedule),
-        menuItem = {...data};
-      menuItem.options = options;
-      menuItem.submenu = new Array();
-      if (typeof index !== 'number') {
-        const itemOptions = {
-          ...options,
-          valueOptions: {
-            ...options.valueOptions,
-            externalValueType: 'array#object',
-            externalValueId: menuItem.index,
-            externalObjectTemplate: scheduleTemplate,
-          },
-        };
-        menuItem.options = {
-          ...options,
-          valueOptions: {
-            ...options.valueOptions,
-            externalValue: schedule,
-            externalValueType: 'array#object',
-            externalValueId: menuItem.index,
-          },
-        };
-        menuItem.id = idSchedule;
-        menuItem.textValues = [];
-        schedule.forEach((item, index) => {
-          item.enabled = item.enabled && isItemCanBeEnabled(item);
-          const textValues = scheduleToTextValues([item], translations);
-          menuItem.textValues.push(...textValues);
-          menuItem.submenu.push({
-            name: `${item.time}`,
-            id: `${index}`,
-            extensionId: extensionId,
-            group: idSchedule,
-            icon: item.enabled ? iconOn : iconOff,
-            textValues: textValues,
-            options: {
-              ...itemOptions,
-              index: index,
-            },
-            submenu: messageToId,
-          });
-        });
-        menuItem.submenu.push({
-          name: translations.add,
-          id: 'add',
-          extensionId: extensionId,
-          icon: icons.add,
-          group: 'add',
-          type: 'internalMenuItem',
-          command: 'editValue',
-          timeTemplate: 'hm',
-          options: {
-            ...itemOptions,
-            mode: 'add',
-            index: schedule.length,
-            item: 'time',
-            value: undefined,
-            valueOptions: {
-              ...itemOptions.valueOptions,
-              type: 'string',
-              subType: 'time',
-            },
-          },
-          submenu: [],
-        });
-        if (isChanged) {
-          menuItem.submenu.push({
-            name: translations.save,
-            id: `schedule#save`,
-            extensionId: extensionId,
-            icon: icons.save,
-            group: 'save',
-            type: 'internalMenuItem',
-            command: 'setStateValue',
-            options: {
+    switch (id) {
+      case `${extensionId}#${idSchedule}`: {
+        if (typeof device === 'string' && typeof state === 'string' && typeof stateValue === 'string') {
+          const valueInterim = valueOptions?.externalValueInterim,
+            scheduleOriginal = scheduleDecode(stateValue),
+            schedule = valueInterim !== undefined ? valueInterim : scheduleOriginal,
+            iconOn = icons?.[0] || '✅',
+            iconOff = icons?.[1] || '❌',
+            messageToId = `${extensionId}#schedule`;
+          const isChanged = valueInterim !== undefined && !isSchedulesAreEqual(scheduleOriginal, schedule),
+            menuItem = {...data};
+          menuItem.options = options;
+          menuItem.submenu = new Array();
+          if (typeof index !== 'number') {
+            const itemOptions = {
               ...options,
-              mode: 'save',
-              value: scheduleEncode([...valueInterim].sort((a, b) => a.time.localeCompare(b.time))),
-              valueText: [...valueInterim]
-                .sort((a, b) => a.time.localeCompare(b.time))
-                .map((item) => `${item.time}(${item.portion})${item.enabled ? iconOn : iconOff}`)
-                .join(','),
-            },
-            submenu: [],
-          });
-        }
-      } else if (index < schedule.length) {
-        const item = schedule[index],
-          itemOptions = {
-            ...options,
-            index: index,
-          };
-        item.enabled = item.enabled && isItemCanBeEnabled(item);
-        menuItem.submenu = [
-          {
-            name: translations.enabled,
-            icon: item.enabled ? iconOn : iconOff,
-            id: 'enabled',
-            extensionId: extensionId,
-            type: 'internalMenuItem',
-            command: 'editValue',
-            group: 'enabled',
-            options: {
-              ...itemOptions,
-              item: 'enabled',
-              value: item.enabled === undefined ? false : item.enabled,
               valueOptions: {
-                ...itemOptions.valueOptions,
-                type: 'boolean',
+                ...options.valueOptions,
+                externalValueType: 'array#object',
+                externalValueId: menuItem.index,
+                externalObjectTemplate: scheduleTemplate,
               },
-            },
-            submenu: [],
-          },
-          {
-            name: translations.time,
-            id: 'time',
-            extensionId: extensionId,
-            icon: '',
-            type: 'internalMenuItem',
-            command: 'editValue',
-            group: 'timeAndWeekdays',
-            options: {
-              ...itemOptions,
-              item: 'time',
-              value: item.time === undefined ? '00:00' : item.time,
+            };
+            menuItem.options = {
+              ...options,
+              valueOptions: {
+                ...options.valueOptions,
+                externalValue: schedule,
+                externalValueType: 'array#object',
+                externalValueId: menuItem.index,
+              },
+            };
+            menuItem.id = idSchedule;
+            menuItem.textValues = [];
+            schedule.forEach((item, index) => {
+              item.enabled = item.enabled && isItemCanBeEnabled(item);
+              const textValues = scheduleToTextValues([item], translations);
+              menuItem.textValues.push(...textValues);
+              menuItem.submenu.push({
+                name: `${item.time}`,
+                id: `${index}`,
+                extensionId: extensionId,
+                group: idSchedule,
+                icon: item.enabled ? iconOn : iconOff,
+                textValues: textValues,
+                options: {
+                  ...itemOptions,
+                  index: index,
+                },
+                submenu: messageToId,
+              });
+            });
+            menuItem.submenu.push({
+              name: translations.add,
+              id: 'add',
+              extensionId: extensionId,
+              icon: icons.add,
+              group: 'add',
+              type: 'internalMenuItem',
+              command: 'editValue',
               timeTemplate: 'hm',
-              valueOptions: {
-                ...itemOptions.valueOptions,
-                showValue: true,
-                type: 'string',
-                subType: 'time',
+              options: {
+                ...itemOptions,
+                mode: 'add',
+                index: schedule.length,
+                item: 'time',
+                value: undefined,
+                valueOptions: {
+                  ...itemOptions.valueOptions,
+                  type: 'string',
+                  subType: 'time',
+                },
               },
-            },
-            submenu: [],
-          },
-          {
-            name: translations.weekdays,
-            id: 'weekdays',
-            extensionId: extensionId,
-            icon: '',
-            type: 'internalMenuItem',
-            command: 'editValue',
-            group: 'timeAndWeekdays',
-            options: {
-              ...itemOptions,
-              item: 'weekdays',
-              value: item.weekdays === undefined ? [] : item.weekdays,
-              valueOptions: {
-                ...itemOptions.valueOptions,
-                showValue: true,
-                type: 'array',
-                subType: 'weekdays',
+              submenu: [],
+            });
+            if (isChanged) {
+              menuItem.submenu.push({
+                name: translations.save,
+                id: `schedule#save`,
+                extensionId: extensionId,
+                icon: icons.save,
+                group: 'save',
+                type: 'internalMenuItem',
+                command: 'setStateValue',
+                options: {
+                  ...options,
+                  mode: 'save',
+                  value: scheduleEncode([...valueInterim].sort((a, b) => a.time.localeCompare(b.time))),
+                  valueText: [...valueInterim]
+                    .sort((a, b) => a.time.localeCompare(b.time))
+                    .map((item) => `${item.time}(${item.portion})${item.enabled ? iconOn : iconOff}`)
+                    .join(','),
+                },
+                submenu: [],
+              });
+            }
+          } else if (index < schedule.length) {
+            const item = schedule[index],
+              itemOptions = {
+                ...options,
+                index: index,
+              };
+            item.enabled = item.enabled && isItemCanBeEnabled(item);
+            menuItem.submenu = [
+              {
+                name: translations.enabled,
+                icon: item.enabled ? iconOn : iconOff,
+                id: 'enabled',
+                extensionId: extensionId,
+                type: 'internalMenuItem',
+                command: 'editValue',
+                group: 'enabled',
+                options: {
+                  ...itemOptions,
+                  item: 'enabled',
+                  value: item.enabled === undefined ? false : item.enabled,
+                  valueOptions: {
+                    ...itemOptions.valueOptions,
+                    type: 'boolean',
+                  },
+                },
+                submenu: [],
               },
-            },
-            submenu: [],
-          },
-          {
-            name: translations.portion,
-            id: 'portion',
-            extensionId: extensionId,
-            icon: '',
-            type: 'internalMenuItem',
-            command: 'editValue',
-            group: 'portion',
-            options: {
-              ...itemOptions,
-              item: 'portion',
-              value: item.portion === undefined ? 1 : item.portion,
-              valueOptions: {
-                ...itemOptions.valueOptions,
-                type: 'number',
-                min: 1,
-                max: 40,
-                step: 1,
-                showValue: true,
+              {
+                name: translations.time,
+                id: 'time',
+                extensionId: extensionId,
+                icon: '',
+                type: 'internalMenuItem',
+                command: 'editValue',
+                group: 'timeAndWeekdays',
+                options: {
+                  ...itemOptions,
+                  item: 'time',
+                  value: item.time === undefined ? '00:00' : item.time,
+                  timeTemplate: 'hm',
+                  valueOptions: {
+                    ...itemOptions.valueOptions,
+                    showValue: true,
+                    type: 'string',
+                    subType: 'time',
+                  },
+                },
+                submenu: [],
               },
-            },
-            submenu: [],
-          },
-          {
-            name: translations.delete,
-            id: 'delete',
-            extensionId: extensionId,
-            icon: icons.delete,
-            group: 'delete',
-            type: 'internalMenuItem',
-            command: 'deleteItem',
-            options: {
-              ...itemOptions,
-              mode: 'delete',
-            },
-            submenu: [],
-          },
-        ];
+              {
+                name: translations.weekdays,
+                id: 'weekdays',
+                extensionId: extensionId,
+                icon: '',
+                type: 'internalMenuItem',
+                command: 'editValue',
+                group: 'timeAndWeekdays',
+                options: {
+                  ...itemOptions,
+                  item: 'weekdays',
+                  value: item.weekdays === undefined ? [] : item.weekdays,
+                  valueOptions: {
+                    ...itemOptions.valueOptions,
+                    showValue: true,
+                    type: 'array',
+                    subType: 'weekdays',
+                  },
+                },
+                submenu: [],
+              },
+              {
+                name: translations.portion,
+                id: 'portion',
+                extensionId: extensionId,
+                icon: '',
+                type: 'internalMenuItem',
+                command: 'editValue',
+                group: 'portion',
+                options: {
+                  ...itemOptions,
+                  item: 'portion',
+                  value: item.portion === undefined ? 1 : item.portion,
+                  valueOptions: {
+                    ...itemOptions.valueOptions,
+                    type: 'number',
+                    min: 1,
+                    max: 40,
+                    step: 1,
+                    showValue: true,
+                  },
+                },
+                submenu: [],
+              },
+              {
+                name: translations.delete,
+                id: 'delete',
+                extensionId: extensionId,
+                icon: icons.delete,
+                group: 'delete',
+                type: 'internalMenuItem',
+                command: 'deleteItem',
+                options: {
+                  ...itemOptions,
+                  mode: 'delete',
+                },
+                submenu: [],
+              },
+            ];
+          }
+          callback({...menuItem});
+        }
+        break;
       }
-      callback({...menuItem});
-    }
-  });
 
-  /**
-   * Register the reaction on the request to process the "manualFeed" `button` item/sub-items from "main" script.
-   **/
-  onMessage(`${extensionId}#${idManualFeed}`, ({user: _user, data, translations}, callback) => {
-    const options = data.options || {},
-      {device, state, stateValue, valueOptions} = options;
-    if (typeof device === 'string' && typeof state === 'string' && typeof stateValue === 'number') {
-      const menuItem = {...data};
-      menuItem.id = idManualFeed;
-      menuItem.submenu = [
-        {
-          name: translations.manualFeedCurrent,
-          type: 'internalMenuItem',
-          command: 'setStateValue',
-          extensionId: extensionId,
-          id: 'current',
-          options: {
-            ...options,
-            valueOptions: {
-              ...valueOptions,
-              showValue: true,
+      case `${extensionId}#${idManualFeed}`: {
+        if (typeof device === 'string' && typeof state === 'string' && typeof stateValue === 'number') {
+          const menuItem = {...data};
+          menuItem.id = idManualFeed;
+          menuItem.submenu = [
+            {
+              name: translations.manualFeedCurrent,
+              type: 'internalMenuItem',
+              command: 'setStateValue',
+              extensionId: extensionId,
+              id: 'current',
+              options: {
+                ...options,
+                valueOptions: {
+                  ...valueOptions,
+                  showValue: true,
+                },
+              },
+              submenu: [],
             },
-          },
-          submenu: [],
-        },
-        {
-          name: translations.manualFeedCustom,
-          type: 'internalMenuItem',
-          command: 'editStateValue',
-          extensionId: extensionId,
-          id: 'custom',
-          options: {
-            ...options,
-            valueOptions: {
-              ...valueOptions,
-              type: 'number',
-              min: 1,
-              max: 40,
-              step: 1,
-              showValue: true,
+            {
+              name: translations.manualFeedCustom,
+              type: 'internalMenuItem',
+              command: 'editStateValue',
+              extensionId: extensionId,
+              id: 'custom',
+              options: {
+                ...options,
+                valueOptions: {
+                  ...valueOptions,
+                  type: 'number',
+                  min: 1,
+                  max: 40,
+                  step: 1,
+                  showValue: true,
+                },
+              },
+              submenu: [],
             },
-          },
-          submenu: [],
-        },
-      ];
-      callback({...menuItem});
-    }
-  });
+          ];
+          callback({...menuItem});
+        }
+        break;
+      }
 
-  /**
-   * Register the reaction to the request to process all related `attributes` from the "main" script.
-   **/
-  onMessage(`${extensionId}#${idAttributes}`, ({data, translations}, callback) => {
-    if (typeof data === 'object') {
-      Object.keys(data).forEach((itemId) => {
-        const attribute = data[itemId],
-          itemExtensionId = attribute.extensionId,
-          attributeId = attribute.extensionAttributeId;
-        if (itemExtensionId === extensionId) {
-          attribute.valueText = [];
-          if (extensionAttributes?.[attributeId]?.asAttribute === true) {
-            switch (attributeId) {
-              case idSchedule: {
-                if (typeof attribute?.value === 'string' && attribute?.value !== 'undefined') {
-                  const schedule = scheduleDecode(attribute?.value);
-                  attribute.valueText.push({
-                    label: translations[idSchedule] + ':',
-                    value: '',
-                  });
-                  attribute.valueText.push(...scheduleToTextValues(schedule, translations, '  '));
+      case `${extensionId}#${idAttributes}`: {
+        if (typeof data === 'object') {
+          Object.keys(data).forEach((itemId) => {
+            const attribute = data[itemId],
+              itemExtensionId = attribute.extensionId,
+              attributeId = attribute.extensionAttributeId;
+            if (itemExtensionId === extensionId) {
+              attribute.valueText = [];
+              if (extensionAttributes?.[attributeId]?.asAttribute === true) {
+                switch (attributeId) {
+                  case idSchedule: {
+                    if (typeof attribute?.value === 'string' && attribute?.value !== 'undefined') {
+                      const schedule = scheduleDecode(attribute?.value);
+                      attribute.valueText.push({
+                        label: translations[idSchedule] + ':',
+                        value: '',
+                      });
+                      attribute.valueText.push(...scheduleToTextValues(schedule, translations, '  '));
+                    }
+                    break;
+                  }
+                  default: {
+                    break;
+                  }
                 }
-                break;
-              }
-              default: {
-                break;
               }
             }
-          }
+          });
         }
-      });
-    }
-    callback(data);
-  });
+        callback(data);
+        break;
+      }
 
-  extensionInit();
+      default: {
+        break;
+      }
+    }
+
+  }
+
+
+
+
+  if (extensionDefaultsLoad()) {
+
+    /**
+     * Register the reaction on the extension init message from "main" script.
+     **/
+    onMessage(extensionsInitCommand, ({messageId, timeout}, callback) => {
+      extensionInit(messageId, timeout);
+      callback({success: true});
+    });
+
+    /**
+     * Register the reaction on the request to process the "schedule" `button` item/sub-items from the "main" script.
+     **/
+    onMessage(`${instanceOfATM}_${extensionId}#${idSchedule}`, processRequest);
+
+    /**
+     * Register the reaction on the request to process the "manualFeed" `button` item/sub-items from "main" script.
+     **/
+    onMessage(`${instanceOfATM}_${extensionId}#${idManualFeed}`, processRequest);
+
+    /**
+     * Register the reaction to the request to process all related `attributes` from the "main" script.
+     **/
+    onMessage(`${instanceOfATM}_${extensionId}#${idAttributes}`, processRequest);
+
+
+    extensionInit();
+  } else {
+    console.error(`Can't load defaults for the Auto Telegram Menu script instance! Extension will be stopped!`);
+    // @ts-ignore
+    stopScript();
+  }
+
 }
 
 console.log(`Script is ${scriptName} on instance ${instance}`);

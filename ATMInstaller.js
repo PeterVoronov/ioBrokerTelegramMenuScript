@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0
+ * Version: 1.0.1
  * Created Date: 2024-04-12
- * Last Updated: 2024-04-12
+ * Last Updated: 2024-04-15
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Extension type: function
@@ -99,9 +99,9 @@ function installATMScript() {
       extensionsRegisterCommand: `ATM_${instanceOfATM}_ExtensionsRegister`,
       extensionsGetCachedStateCommand: `ATM_${instanceOfATM}_ExtensionsGetCachedState`,
       extensionsSetCachedStateCommand: `ATM_${instanceOfATM}_ExtensionsSetCachedState`,
-      extensionsSendFile: `ATM_${instanceOfATM}_ExtensionsSendFile`,
-      extensionsSendImage: `ATM_${instanceOfATM}_ExtensionsSendImage`,
-      extensionsSendAlertToTelegram: `ATM_${instanceOfATM}_ExtensionsSendAlertToTelegram`,
+      extensionsSendFileCommand: `ATM_${instanceOfATM}_ExtensionsSendFile`,
+      extensionsSendImageCommand: `ATM_${instanceOfATM}_ExtensionsSendImage`,
+      extensionsSendAlertToTelegramCommand: `ATM_${instanceOfATM}_ExtensionsSendAlertToTelegram`,
     },
     repoURL = urlNode.parse(scriptRepository.url);
   if (targetFolder !== '') {
