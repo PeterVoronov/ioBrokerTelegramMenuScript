@@ -11783,25 +11783,27 @@ function triggersTimeRangeStartTimeScheduled(startTime) {
     const schedule = triggersTimeRangeStartTimes.get(startTime),
       thresholds = schedule.thresholds;
     thresholds.forEach((threshold) => {
-      const {stateId, value, onAbove, onBelow} = threshold,
-        triggerState = getState(stateId);
-      if (isDefined(triggerState?.val)) {
-        const currentValue = triggerState.val,
-          isBooleanOrList = !(typeof onAbove === 'boolean' || typeof onBelow === 'boolean');
-        if (isBooleanOrList || (onAbove && currentValue >= value) || (onBelow && currentValue < value)) {
-          let oldValue = currentValue;
-          if (onAbove) {
-            oldValue = value * 0.99;
-          } else if (onBelow) {
-            oldValue = value * 1.01;
+      const {stateId, value, onAbove, onBelow, conditions} = threshold;
+      if (triggersCheckConditions(conditions)) {
+        const triggerState = getState(stateId);
+        if (isDefined(triggerState?.val)) {
+          const currentValue = triggerState.val,
+            isBooleanOrList = !(typeof onAbove === 'boolean' || typeof onBelow === 'boolean');
+          if (isBooleanOrList || (onAbove && currentValue >= value) || (onBelow && currentValue < value)) {
+            let oldValue = currentValue;
+            if (onAbove) {
+              oldValue = value * 0.99;
+            } else if (onBelow) {
+              oldValue = value * 1.01;
+            }
+            const thresholdObject = {
+              id: stateId,
+              state: {val: currentValue},
+              oldState: {val: oldValue},
+              isEmulatedForTriggers: true,
+            };
+            alertsActionOnSubscribedState(thresholdObject);
           }
-          const thresholdObject = {
-            id: stateId,
-            state: {val: currentValue},
-            oldState: {val: oldValue},
-            isEmulatedForTriggers: true,
-          };
-          alertsActionOnSubscribedState(thresholdObject);
         }
       }
     });
