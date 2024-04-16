@@ -2,7 +2,7 @@
  * Script Name: Auto Telegram Menu Main Script
  * Version: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-04-12
+ * Last Updated: 2024-04-16
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Extension type: main script
@@ -85,7 +85,7 @@ instanceOfATM = '',
 //*** Location of source of the script ***//
   scriptRepository = {
     url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-    branch: 'v0.9.5-dev',
+    tag: 'v0.9.5-dev',
     baseFolder: `/`,
     scriptName: 'AutoTelegramMenuMainScript.js',
     localesFolder: `/locales`,
@@ -3282,7 +3282,7 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
     translationsTopItems.includes(translationPartId)
       ? scriptRepository
       : extensionsList[translationPartId]?.options?.repository;
-  if (repository?.url && repository?.branch && repository?.localesFolder) {
+  if (repository?.url && repository?.tag && repository?.localesFolder) {
     const repoURL = urlNode.parse(repository.url);
     if (repoURL?.hostname === 'github.com') {
       if (languageId && languageId !== doAll) {
@@ -3299,7 +3299,7 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
             .split('/')
             .filter((item) => item.length > 0)
             .join('/'),
-          remoteFolder = `repos/${repoPath}/contents/${localesPath}?ref=${repository.branch}`;
+          remoteFolder = `repos/${repoPath}/contents/${localesPath}?ref=${repository.tag}`;
         httpGetAsyncLocal(`${scriptGitHubAPISite}${remoteFolder}`, {
           headers: {
             Accept: 'application/vnd.github+json',

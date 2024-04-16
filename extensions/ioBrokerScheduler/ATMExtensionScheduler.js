@@ -2,7 +2,7 @@
  * Script Name: ATM Extension Scheduler
  * Version: 1.1.0
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-15
+ * Last Updated: 2024-04-16
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -41,7 +41,7 @@ function autoTelegramMenuExtensionScheduler() {
     extensionId = 'ioBrokerScheduler',
     extensionRepository = {
       url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-      branch: 'v0.9.5-dev',
+      tag: 'v0.9.5-dev',
       baseFolder: `/extensions/${extensionId}`,
       scriptName: 'ATMExtensionScheduler.js',
       localesFolder: `/extensions/${extensionId}/locales`,

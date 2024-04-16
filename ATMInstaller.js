@@ -2,7 +2,7 @@
  * Script Name: ATM Installer
  * Version: 1.0.1
  * Created Date: 2024-04-12
- * Last Updated: 2024-04-15
+ * Last Updated: 2024-04-16
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Extension type: function
@@ -24,7 +24,7 @@ const telegramInstance = 0;
 const scriptGitHubAPISite = 'https://api.github.com/';
 let scriptRepository = {
   url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-  branch: 'v0.9.5-dev',
+  tag: 'v0.9.5-dev',
   baseFolder: `/`,
   scriptName: 'AutoTelegramMenuMainScript.js',
   localesFolder: `/locales`,
@@ -133,7 +133,7 @@ function installATMScript() {
           .filter((item) => item.length > 0)
           .join('/'),
         scriptRemotePath =
-          `repos/${repoPath}/contents/${scriptRepository.scriptName}` + `?ref=${scriptRepository.branch}`;
+          `repos/${repoPath}/contents/${scriptRepository.scriptName}` + `?ref=${scriptRepository.tag}`;
       log(`Getting script from repo: ${scriptRemotePath}`);
       httpGetAsyncLocal(`${scriptGitHubAPISite}${scriptRemotePath}`, {
         headers: {
