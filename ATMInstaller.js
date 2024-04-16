@@ -1,6 +1,6 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0.1
+ * Version: 1.0.2
  * Created Date: 2024-04-12
  * Last Updated: 2024-04-16
  * Author: Peter Voronov
@@ -21,15 +21,8 @@ const telegramInstance = 0;
 //*** Telegram adapter instance ***//
 
 //*** Location of source of the script ***//
-const scriptGitHubAPISite = 'https://api.github.com/';
-let scriptRepository = {
-  url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-  tag: 'v0.9.5-dev',
-  baseFolder: `/`,
-  scriptName: 'AutoTelegramMenuMainScript.js',
-  localesFolder: `/locales`,
-  extensionsFolder: `/extensions`,
-};
+const repository = 'PeterVoronov/ioBrokerTelegramMenuScript',
+  githubAPI = 'https://api.github.com/';
 //*** Location of source of the script ***//
 
 //*** Primary Function ***//
@@ -66,13 +59,12 @@ function installATMScript() {
   const prefixATM = `0_userdata.${instance}.telegram_automenu`,
     targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
     targetFolder = targetScriptPrefix.replace('script.js.', ''),
-    targetScriptName = scriptRepository.scriptName.replace('.js', ''),
     targetJavaScriptAdapterInstance = `system.adapter.javascript.${instance}`,
     targetScriptObject = {
-      _id: `${targetScriptPrefix}.${targetScriptName}`,
+      _id: ``,
       type: 'script',
       common: {
-        name: targetScriptName,
+        name: '',
         engine: targetJavaScriptAdapterInstance,
         engineType: 'Javascript/js',
         enabled: false,
@@ -93,7 +85,8 @@ function installATMScript() {
     instanceOfATM = targetFolder.replaceAll('.', '_'),
     defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`,
     defaultsATMData = {
-      repository: scriptRepository,
+      repository: repository,
+      tag: '',
       telegramInstance: telegramInstance,
       extensionsInitCommand: `ATM_${instanceOfATM}_ExtensionsInit`,
       extensionsRegisterCommand: `ATM_${instanceOfATM}_ExtensionsRegister`,
@@ -103,100 +96,209 @@ function installATMScript() {
       extensionsSendImageCommand: `ATM_${instanceOfATM}_ExtensionsSendImage`,
       extensionsSendAlertToTelegramCommand: `ATM_${instanceOfATM}_ExtensionsSendAlertToTelegram`,
     },
-    repoURL = urlNode.parse(scriptRepository.url);
+    repositoryAPIRoot = `${githubAPI}repos/${repository}`;
   if (targetFolder !== '') {
-    let alreadyConfigured = false;
-    if (existsState(defaultsATMId)) {
+    let tagString = '';
+    const defaultsATMStateExists = existsState(defaultsATMId);
+    if (defaultsATMStateExists) {
       log(`State ${defaultsATMId} already exists!`);
-      const defaultsATMData = getState(defaultsATMId)?.val;
+      const defaultsATMDataValue = getState(defaultsATMId)?.val;
       let defaultsATMDataParsed;
-      if (typeof defaultsATMData === 'string') {
+      if (typeof defaultsATMDataValue === 'string') {
         try {
-          defaultsATMDataParsed = JSON.parse(defaultsATMData);
+          defaultsATMDataParsed = JSON.parse(defaultsATMDataValue);
         } catch (error) {
           console.error(`Can't parse the defaults for the Auto Telegram Menu script instance! Error is '${error}'.`);
         }
         if (
           typeof defaultsATMDataParsed === 'object' &&
-          typeof defaultsATMDataParsed?.repository === 'object'
+          typeof defaultsATMDataParsed?.tag === 'string' &&
+          defaultsATMDataParsed?.tag.length > 0 &&
+          typeof defaultsATMDataParsed?.telegramInstance === 'number' &&
+          defaultsATMDataParsed?.telegramInstance >= 0
         ) {
-          scriptRepository = defaultsATMDataParsed.repository;
-          alreadyConfigured = true;
+          Object.keys(defaultsATMData).forEach((key) => {
+            if (defaultsATMDataParsed[key] !== undefined) {
+              defaultsATMData[key] = defaultsATMDataParsed[key];
+            }
+          });
+          tagString = defaultsATMData.tag;
           log(`Defaults for the Auto Telegram Menu script instance are already configured!`);
         }
       }
     }
-    log(`Repository hostname: ${repoURL.hostname}`);
-    if (repoURL?.hostname === 'github.com') {
-      const repoPath = repoURL.path
-          .split('/')
-          .filter((item) => item.length > 0)
-          .join('/'),
-        scriptRemotePath =
-          `repos/${repoPath}/contents/${scriptRepository.scriptName}` + `?ref=${scriptRepository.tag}`;
-      log(`Getting script from repo: ${scriptRemotePath}`);
-      httpGetAsyncLocal(`${scriptGitHubAPISite}${scriptRemotePath}`, {
-        headers: {
-          Accept: 'application/vnd.github+json',
-        },
-      })
-        .then((response) => {
-          if (response?.data) {
-            let remoteScriptInfo;
-            if (typeof response.data === 'string') {
-              try {
-                remoteScriptInfo = JSON.parse(response.data);
-              } catch (error) {
-                console.error(`Can't parse the locales list from repo! Error is '${error}'.`);
-              }
-            } else {
-              remoteScriptInfo = response.data;
+    const repositoryTagsURL = `${repositoryAPIRoot}/tags`;
+    log(`Getting tags from repo: ${repositoryTagsURL}`);
+    httpGetAsyncLocal(repositoryTagsURL)
+      .then((response) => {
+        if (response?.data) {
+          let tagsList;
+          if (typeof response.data === 'string') {
+            try {
+              tagsList = JSON.parse(response.data);
+            } catch (error) {
+              console.error(`Can't parse the tags list from repo! Error is '${error}'.`);
             }
-            if (typeof remoteScriptInfo === 'object' && remoteScriptInfo?.name === scriptRepository.scriptName) {
-              if (typeof remoteScriptInfo?.content === 'string') {
-                // @ts-ignore
-                const scriptContent = Buffer.from(remoteScriptInfo.content, 'base64').toString('utf8');
-                targetScriptObject.common.source = scriptContent;
-                if (alreadyConfigured) {
-                  log(
-                    `Instance ${instanceOfATM} of the Auto Telegram Menu script is already configured!` +
-                      ' Will do only the script update!',
-                  );
-                  createScriptObject();
-                } else {
-                  createState(
-                    defaultsATMId,
-                    JSON.stringify(defaultsATMData),
-                    {
-                      name: `Defaults for the  Auto Telegram Menu script instance (${instanceOfATM})`,
-                      // @ts-ignore
-                      type: 'json',
-                      read: true,
-                      write: true,
-                      role: 'object',
-                    },
-                    (error) => {
-                      if (error) {
-                        console.error(`Error creating state ${defaultsATMId}: ${error}`);
-                      } else {
-                        log(`State ${defaultsATMId} with defaults for the instance ${instanceOfATM} is created!`);
-                        createScriptObject();
-                      }
-                    },
-                  );
-                }
-              } else {
-                console.error(`Can't get the script content from repo!`);
-              }
-            } else {
-              console.error(`Can't get the script info from repo!`);
-            }
+          } else {
+            tagsList = response.data;
           }
-        })
-        .catch((error) => {
-          console.error(`Error getting script info from repo: ${error}`);
-        });
-    }
+          if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
+            let tagTarget = tagString !== '' ? tagsList.find((tag) => tag.name === tagString) : undefined;
+            if (tagString === '') {
+              const tagLatest = tagsList.find((tag) => tag.name === 'latest');
+              if (typeof tagLatest === 'object' && tagLatest?.commit?.sha) {
+                tagTarget = tagsList.find((tag) => tag.commit?.sha === tagLatest.commit.sha);
+                if (typeof tagTarget === 'object' && tagTarget?.name) {
+                  defaultsATMData.tag = tagTarget.name;
+                  tagString = tagTarget.name;
+                }
+              }
+            }
+            if (typeof tagTarget === 'object' && tagTarget?.name) {
+              const distributiveInfoURL = `${repositoryAPIRoot}/contents/distributive.json` + `?ref=${tagString}`;
+              log(`Getting distributive.json from repo: ${distributiveInfoURL}`);
+              httpGetAsyncLocal(distributiveInfoURL, {
+                headers: {
+                  Accept: 'application/vnd.github+json',
+                },
+              })
+                .then((response) => {
+                  if (response?.data) {
+                    let distributiveInfo;
+                    if (typeof response.data === 'string') {
+                      try {
+                        distributiveInfo = JSON.parse(response.data);
+                      } catch (error) {
+                        console.error(`Can't parse the locales list from repo! Error is '${error}'.`);
+                      }
+                    } else {
+                      distributiveInfo = response.data;
+                    }
+                    if (typeof distributiveInfo === 'object' && distributiveInfo?.name === 'distributive.json') {
+                      if (typeof distributiveInfo?.content === 'string') {
+                        // @ts-ignore
+                        const distributiveContent = Buffer.from(distributiveInfo.content, 'base64').toString('utf8');
+                        let distributive;
+                        try {
+                          distributive = JSON.parse(distributiveContent);
+                        } catch (error) {
+                          console.error(`Can't parse the distributive.json from repo! Error is '${error}'.`);
+                        }
+                        if (
+                          typeof distributive === 'object' &&
+                          distributive?.core?.path === '' &&
+                          Array.isArray(distributive?.core?.list) === true
+                        ) {
+                          const mainScriptInfo = distributive.core.list.find((item) => item.type === 'main');
+                          if (typeof mainScriptInfo === 'object' && mainScriptInfo.id === 'autoTelegramMenu') {
+                            const targetScriptName = mainScriptInfo.script.replace('.js', ''),
+                              version = mainScriptInfo.version,
+                              scriptInfoURL =
+                                `${repositoryAPIRoot}/contents/${mainScriptInfo.script}` + `?ref=${tagString}`;
+                            defaultsATMData['version'] = version;
+                            log(`Getting ${mainScriptInfo.script} from repo: ${scriptInfoURL}`);
+                            httpGetAsyncLocal(scriptInfoURL, {
+                              headers: {
+                                Accept: 'application/vnd.github+json',
+                              },
+                            })
+                              .then((response) => {
+                                if (response?.data) {
+                                  let scriptInfo;
+                                  if (typeof response.data === 'string') {
+                                    try {
+                                      scriptInfo = JSON.parse(response.data);
+                                    } catch (error) {
+                                      console.error(`Can't parse the script info from repo! Error is '${error}'.`);
+                                    }
+                                  } else {
+                                    scriptInfo = response.data;
+                                  }
+                                  if (
+                                    typeof scriptInfo === 'object' &&
+                                    scriptInfo?.name === mainScriptInfo.script
+                                  ) {
+                                    if (typeof scriptInfo?.content === 'string') {
+                                      // @ts-ignore
+                                      const scriptContent = Buffer.from(scriptInfo.content, 'base64').toString(
+                                        'utf8',
+                                      );
+                                      targetScriptObject.common.source = scriptContent;
+                                      targetScriptObject.common.name = targetScriptName;
+                                      targetScriptObject._id = `${targetScriptPrefix}.${targetScriptName}`;
+                                      if (defaultsATMStateExists) {
+                                        setState(defaultsATMId, JSON.stringify(defaultsATMData), true, (error) => {
+                                          if (error) {
+                                            console.error(`Error updating state ${defaultsATMId}: ${error}`);
+                                          } else {
+                                            log(
+                                              `Defaults for the Auto Telegram Menu script instance ${instanceOfATM} `+
+                                              `are updated!`,
+                                            );
+                                            createScriptObject();
+                                          }
+                                        });
+                                      } else {
+                                        createState(
+                                          defaultsATMId,
+                                          JSON.stringify(defaultsATMData),
+                                          {
+                                            name: `Defaults for the  Auto Telegram Menu script instance ` +
+                                              `(${instanceOfATM})`,
+                                            // @ts-ignore
+                                            type: 'json',
+                                            read: true,
+                                            write: true,
+                                            role: 'object',
+                                          },
+                                          (error) => {
+                                            if (error) {
+                                              console.error(`Error creating state ${defaultsATMId}: ${error}`);
+                                            } else {
+                                              log(
+                                                `State ${defaultsATMId} with defaults for the instance ` +
+                                                `${instanceOfATM} is created!`,
+                                              );
+                                              createScriptObject();
+                                            }
+                                          },
+                                        );
+                                      }
+                                    } else {
+                                      console.error(`Can't get the script content from repo!`);
+                                    }
+                                  } else {
+                                    console.error(`Can't get the script info from repo!`);
+                                  }
+                                }
+                              })
+                              .catch((error) => {
+                                console.error(`Error getting script info from repo: ${error}`);
+                              });
+                          }
+                        }
+                      } else {
+                        console.error(`Can't get the distributive.json content from repo!`);
+                      }
+                    } else {
+                      console.error(`Can't get the distributive.json info from repo!`);
+                    }
+                  }
+                })
+                .catch((error) => {
+                  console.error(`Error getting distributive.json info from repo: ${error}`);
+                });
+            } else {
+              console.error(`Can't get the tag "${tagString || 'latest'}" from repo!`);
+            }
+          } else {
+            console.error(`Can't get the tags list from repo!`);
+          }
+        }
+      })
+      .catch((error) => {
+        console.error(`Error getting tags lists from repo: ${error}`);
+      });
   } else {
     console.error(
       `The target folder is a root folder. Will not install the Auto Telegram Menu script in a root folder!`,

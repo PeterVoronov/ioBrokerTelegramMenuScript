@@ -18,7 +18,7 @@
                 "local": true,
                 "script": "ATMInstaller.js",
                 "name": "Auto Telegram Menu Installer",
-                "version": "1.0.1",
+                "version": "1.0.2",
                 "author": "Peter Voronov",
                 "description": "This script is used to install the Auto Telegram Menu script"
             }
