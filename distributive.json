@@ -9,6 +9,7 @@
                 "script": "AutoTelegramMenuMainScript.js",
                 "name": "Auto Telegram Menu",
                 "version": "0.9.5",
+                "downgradableTo": "0.9.5",
                 "author": "Peter Voronov",
                 "description": "This script allows to create a menu in the Telegram messenger to control the ioBroker devices."
             },
@@ -19,6 +20,7 @@
                 "script": "ATMInstaller.js",
                 "name": "Auto Telegram Menu Installer",
                 "version": "1.0.2",
+                "downgradableTo": "1.0.2",
                 "author": "Peter Voronov",
                 "description": "This script is used to install the Auto Telegram Menu script"
             }
@@ -37,6 +39,7 @@
                 "script": "ATMExtensionAccuWeather.js",
                 "name": "ATM Extension AccuWeather",
                 "version": "1.1.0",
+                "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension for Auto Telegram Menu script allows to get weather forecast from the AccuWeather as appropriate submenu using ioBroker.accuweather adapter"
             },
@@ -47,6 +50,7 @@
                 "script": "ATMExtensionScheduler.js",
                 "name": "ATM Extension Scheduler",
                 "version": "1.1.0",
+                "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension is used to control the schedules assigned by ioBroker.scheduler adapter to the device states."
             },
@@ -57,6 +61,7 @@
                 "script": "ATMExtensionPetFeederTuya.js",
                 "name": "ATM Extension Pet Feeder Tuya",
                 "version": "1.1.0",
+                "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension is used to control the pet feeder device based on the Tuya adapter."
             },
@@ -67,6 +72,7 @@
                 "script": "ATMExtensionZigBee.js",
                 "name": "ATM Extension ZigBee",
                 "version": "1.1.0",
+                "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension is used to manage the ioBroker.zigbee adapter."
             }

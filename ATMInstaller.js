@@ -1,8 +1,9 @@
 /**
  * Script Name: ATM Installer
  * Version: 1.0.2
- * Created Date: 2024-04-12
- * Last Updated: 2024-04-16
+ * Downgradable to: 1.0.2
+ * Created: 2024-04-12
+ * Updated: 2024-04-17
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Extension type: function
@@ -56,6 +57,36 @@ function installATMScript() {
     }
   }
 
+  /**
+   * This function is used to parse the response to the object.
+   * @param {string|object} response - The response to parse.
+   * @returns {object} The parsed response.
+   **/
+  function responseToObject(response) {
+    let result;
+    if (typeof response === 'string') {
+      try {
+        result = JSON.parse(response);
+      } catch (error) {
+        console.error(`Can't parse the response! Error is '${error}'.`);
+      }
+    } else {
+      result = response;
+    }
+    return result;
+  }
+
+  function createScriptObject(object, instanceId) {
+    // @ts-ignore
+    setObject(object._id, object, (err) => {
+      if (err) {
+        log(`Error creating script ${object._id}: ${err}`);
+      } else {
+        log(`Instance ${instanceId} of the Auto Telegram Menu script('${object._id}') is created!`);
+      }
+    });
+  };
+
   const prefixATM = `0_userdata.${instance}.telegram_automenu`,
     targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
     targetFolder = targetScriptPrefix.replace('script.js.', ''),
@@ -71,16 +102,6 @@ function installATMScript() {
         source: `// This is a main script for Auto Telegram Menu\n` + `// It is used to start the Auto Telegram Menu\n`,
       },
       native: {},
-    },
-    createScriptObject = () => {
-      // @ts-ignore
-      setObject(targetScriptObject._id, targetScriptObject, (err) => {
-        if (err) {
-          log(`Error creating script ${targetScriptObject._id}: ${err}`);
-        } else {
-          log(`Instance ${instanceOfATM} of the Auto Telegram Menu script('${targetScriptObject._id}') is created!`);
-        }
-      });
     },
     instanceOfATM = targetFolder.replaceAll('.', '_'),
     defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`,
@@ -123,7 +144,6 @@ function installATMScript() {
             }
           });
           tagString = defaultsATMData.tag;
-          log(`Defaults for the Auto Telegram Menu script instance are already configured!`);
         }
       }
     }
@@ -132,16 +152,7 @@ function installATMScript() {
     httpGetAsyncLocal(repositoryTagsURL)
       .then((response) => {
         if (response?.data) {
-          let tagsList;
-          if (typeof response.data === 'string') {
-            try {
-              tagsList = JSON.parse(response.data);
-            } catch (error) {
-              console.error(`Can't parse the tags list from repo! Error is '${error}'.`);
-            }
-          } else {
-            tagsList = response.data;
-          }
+          const tagsList = responseToObject(response.data);
           if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
             let tagTarget = tagString !== '' ? tagsList.find((tag) => tag.name === tagString) : undefined;
             if (tagString === '') {
@@ -151,9 +162,12 @@ function installATMScript() {
                 if (typeof tagTarget === 'object' && tagTarget?.name) {
                   defaultsATMData.tag = tagTarget.name;
                   tagString = tagTarget.name;
+                  log(`The latest tag is '${tagString}'.`);
                 }
               }
-            }
+            } else if (typeof tagTarget === 'object' && tagTarget?.name) {
+                log(`The predefined tag '${tagString}' is found.`);
+              }
             if (typeof tagTarget === 'object' && tagTarget?.name) {
               const distributiveInfoURL = `${repositoryAPIRoot}/contents/distributive.json` + `?ref=${tagString}`;
               log(`Getting distributive.json from repo: ${distributiveInfoURL}`);
@@ -164,16 +178,7 @@ function installATMScript() {
               })
                 .then((response) => {
                   if (response?.data) {
-                    let distributiveInfo;
-                    if (typeof response.data === 'string') {
-                      try {
-                        distributiveInfo = JSON.parse(response.data);
-                      } catch (error) {
-                        console.error(`Can't parse the locales list from repo! Error is '${error}'.`);
-                      }
-                    } else {
-                      distributiveInfo = response.data;
-                    }
+                    const distributiveInfo = responseToObject(response.data);
                     if (typeof distributiveInfo === 'object' && distributiveInfo?.name === 'distributive.json') {
                       if (typeof distributiveInfo?.content === 'string') {
                         // @ts-ignore
@@ -204,16 +209,7 @@ function installATMScript() {
                             })
                               .then((response) => {
                                 if (response?.data) {
-                                  let scriptInfo;
-                                  if (typeof response.data === 'string') {
-                                    try {
-                                      scriptInfo = JSON.parse(response.data);
-                                    } catch (error) {
-                                      console.error(`Can't parse the script info from repo! Error is '${error}'.`);
-                                    }
-                                  } else {
-                                    scriptInfo = response.data;
-                                  }
+                                  const scriptInfo = responseToObject(response.data);
                                   if (
                                     typeof scriptInfo === 'object' &&
                                     scriptInfo?.name === mainScriptInfo.script
@@ -235,7 +231,7 @@ function installATMScript() {
                                               `Defaults for the Auto Telegram Menu script instance ${instanceOfATM} `+
                                               `are updated!`,
                                             );
-                                            createScriptObject();
+                                            createScriptObject(targetScriptObject, instanceOfATM);
                                           }
                                         });
                                       } else {
@@ -259,7 +255,7 @@ function installATMScript() {
                                                 `State ${defaultsATMId} with defaults for the instance ` +
                                                 `${instanceOfATM} is created!`,
                                               );
-                                              createScriptObject();
+                                              createScriptObject(targetScriptObject, instanceOfATM);
                                             }
                                           },
                                         );
