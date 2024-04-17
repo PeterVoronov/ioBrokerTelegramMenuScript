@@ -149,6 +149,7 @@
       "menuTriggers": "Управление триггерами",
       "menuTriggersConfigured": "Настроенные триггеры",
       "menuTriggersLogs": "Журнал триггеров",
+      "menuUpdate": "core.menuUpdate",
       "menuUserLevelOptions": "Пользовательские настройки",
       "menuUsersList": "Пользователи",
       "textAccessLevelForbidden": "Запрещен",

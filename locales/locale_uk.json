@@ -149,6 +149,7 @@
       "menuTriggers": "Керування тригерами",
       "menuTriggersConfigured": "Налаштовані тригери",
       "menuTriggersLogs": "Журнал тригерів",
+      "menuUpdate": "core.menuUpdate",
       "menuUserLevelOptions": "Користувацькі налаштування",
       "menuUsersList": "Користувачі",
       "textAccessLevelForbidden": "Заборонено",

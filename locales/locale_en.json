@@ -149,6 +149,7 @@
       "menuTriggers": "Manage Triggers",
       "menuTriggersConfigured": "Configured triggers",
       "menuTriggersLogs": "Triggers logs",
+      "menuUpdate": "core.menuUpdate",
       "menuUserLevelOptions": "User level options",
       "menuUsersList": "Users",
       "textAccessLevelForbidden": "Forbidden",
