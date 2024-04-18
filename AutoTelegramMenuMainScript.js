@@ -21310,7 +21310,7 @@ function autoTelegramMenuUpdateConfirmMenuGenerate(user, menuItemToProcess) {
         currentIndex,
         0,
         upgradeType === 'refresh'
-          ? translationsItemMenuGet(upgradeType)
+          ? translationsItemMenuGet(user, upgradeType)
           : `${translationsItemTextGet(user, upgradeType)} ${translationsItemTextGet(user, 'to')} ${tag}(${version})`,
         'update',
         {
