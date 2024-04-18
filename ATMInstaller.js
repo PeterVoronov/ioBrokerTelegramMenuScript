@@ -1,9 +1,9 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0.3
+ * Version: 1.0.4
  * Downgradable to: 1.0.2
  * Created: 2024-04-12
- * Updated: 2024-04-17
+ * Updated: 2024-04-18
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Extension type: function
@@ -238,11 +238,12 @@ function installATMScript() {
                         .then((response) => {
                           const scriptContent = githubAPIResponseToFileContent(response, mainScriptInfo.script);
                           if (scriptContent.length > 0) {
+                            const defaultsATMDataString = JSON.stringify(defaultsATMData);
                             targetScriptObject.common.source = scriptContent;
                             targetScriptObject.common.name = targetScriptName;
                             targetScriptObject._id = `${targetScriptPrefix}.${targetScriptName}`;
                             if (defaultsATMStateExists) {
-                              setState(defaultsATMId, JSON.stringify(defaultsATMData), true, (error) => {
+                              setState(defaultsATMId, defaultsATMDataString, true, (error) => {
                                 if (error) {
                                   console.error(`Error updating state ${defaultsATMId}: ${error}`);
                                 } else {
@@ -256,7 +257,7 @@ function installATMScript() {
                             } else {
                               createState(
                                 defaultsATMId,
-                                JSON.stringify(defaultsATMData),
+                                defaultsATMDataString,
                                 {
                                   name: `Defaults for the  Auto Telegram Menu script instance ` +
                                     `(${instanceOfATM})`,
