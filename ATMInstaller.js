@@ -131,7 +131,7 @@ function installATMScript() {
         name: '',
         engine: targetJavaScriptAdapterInstance,
         engineType: 'Javascript/js',
-        enabled: false,
+        enabled: true,
         source: `// This is a main script for Auto Telegram Menu\n` + `// It is used to start the Auto Telegram Menu\n`,
       },
       native: {},

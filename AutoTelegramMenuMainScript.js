@@ -17917,7 +17917,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                         if (result) {
                           menuPositionCurrent.splice(-1, 1);
                           cachedValueSet(user, cachedMenuItem, menuPositionCurrent);
-                          createScriptObject(script, scriptContent).then((id) => {
+                          createScriptObject(script, scriptContent, true).then((id) => {
                             logs(`Script created: ${id}`, true);
                           });
                         }
