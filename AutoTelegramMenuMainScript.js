@@ -21290,6 +21290,9 @@ async function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
           resolve(subMenu);
         });
       }
+    })
+    .catch((error) => {
+      logs(`Can't get tags from repository: ${jsonStringify(error)}`, _l);
     });
   });
 }

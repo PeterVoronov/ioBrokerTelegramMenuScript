@@ -5,7 +5,6 @@
             {
                 "id": "autoTelegramMenu",
                 "type": "main",
-                "local": true,
                 "script": "AutoTelegramMenuMainScript.js",
                 "name": "Auto Telegram Menu",
                 "version": "0.9.5",
@@ -16,7 +15,6 @@
             {
                 "id": "ATMInstaller",
                 "type": "installer",
-                "local": true,
                 "script": "ATMInstaller.js",
                 "name": "Auto Telegram Menu Installer",
                 "version": "1.0.2",
@@ -35,10 +33,11 @@
             {
                 "id": "accuw",
                 "type": "function",
-                "local": true,
+                "external" : false,
                 "script": "ATMExtensionAccuWeather.js",
                 "name": "ATM Extension AccuWeather",
                 "version": "1.1.0",
+                "mainScriptVersion": "0.9.5",
                 "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension for Auto Telegram Menu script allows to get weather forecast from the AccuWeather as appropriate submenu using ioBroker.accuweather adapter"
@@ -46,10 +45,11 @@
             {
                 "id": "ioBrokerScheduler",
                 "type": "attributes",
-                "local": true,
+                "external" : false,
                 "script": "ATMExtensionScheduler.js",
                 "name": "ATM Extension Scheduler",
                 "version": "1.1.0",
+                "mainScriptVersion": "0.9.5",
                 "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension is used to control the schedules assigned by ioBroker.scheduler adapter to the device states."
@@ -57,10 +57,11 @@
             {
                 "id": "petFeederTuya",
                 "type": "attributes",
-                "local": true,
+                "external" : false,
                 "script": "ATMExtensionPetFeederTuya.js",
                 "name": "ATM Extension Pet Feeder Tuya",
                 "version": "1.1.0",
+                "mainScriptVersion": "0.9.5",
                 "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension is used to control the pet feeder device based on the Tuya adapter."
@@ -68,10 +69,11 @@
             {
                 "id": "zigbee",
                 "type": "function",
-                "local": true,
+                "external" : false,
                 "script": "ATMExtensionZigBee.js",
                 "name": "ATM Extension ZigBee",
                 "version": "1.1.0",
+                "mainScriptVersion": "0.9.5",
                 "downgradableTo": "1.1.0",
                 "author": "Peter Voronov",
                 "description": "This extension is used to manage the ioBroker.zigbee adapter."
