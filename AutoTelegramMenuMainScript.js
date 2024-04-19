@@ -2,7 +2,7 @@
  * Script Name: Auto Telegram Menu Main Script
  * Version: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-04-18
+ * Last Updated: 2024-04-19
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Extension type: main script
@@ -313,6 +313,8 @@ const cfgPrefix = 'cfg',
   cfgAlertMessagesHistoryDepth = `${cfgPrefix}AlertMessagesHistoryDepth`,
   cfgUpdateMessageTime = `${cfgPrefix}UpdateMessageTime`,
   cfgUpdateMessagesOnStart = `${cfgPrefix}UpdateMessagesOnStart`,
+  cfgCheckScriptUpdates = `${cfgPrefix}CheckScriptUpdates`,
+  cfgNotifyAboutUpdates = `${cfgPrefix}NotifyAboutUpdates`,
   cfgDebugMode = `${cfgPrefix}DebugMode`,
   cfgTriggersLogsMaxCountRecordsPerTrigger = `${cfgPrefix}TriggersLogsMaxCountRecordsPerTrigger`;
 
@@ -517,6 +519,27 @@ const configOptionsParameters = {
         default: 50,
       },
       description: 'Maximum count of records per trigger in trigger logs',
+    },
+    [cfgCheckScriptUpdates]: {
+      typeExtended: 'time',
+      type: 'string',
+      mode: timeInternalModeTime,
+      template: 'hm',
+      systemLevel: true,
+      hidden: true,
+      valueOptions: {
+        default: '24:00',
+      },
+      description: 'Time to check for available updates (disabled if "24:00")',
+    },
+    [cfgNotifyAboutUpdates]: {
+      type: 'boolean',
+      systemLevel: false,
+      hidden: true,
+      valueOptions: {
+        default: false,
+      },
+      description: 'Send notification about updates',
     },
     [cfgDebugMode]: {
       type: 'boolean',
@@ -5477,13 +5500,22 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
       options: {...options},
       submenu: extensionsMenuGenerateManageExtensionTimeout,
     });
-    subMenu.push({
+    subMenuIndex = subMenu.push({
       index: `${currentIndex}.${subMenuIndex}`,
       name: translationsItemMenuGet(user, 'translation'),
       icon: iconItemTranslation,
       text: extensionsMenuItemDetailsExtension,
       options: {...options, dataType: dataTypeTranslation, translationPart: idExtensions},
       submenu: translationsMenuGenerateManageExtension,
+    });
+    subMenu.push({
+      name: translationsItemTextGet(user, 'availableVersions'),
+      index: `${currentIndex}.${subMenuIndex}`,
+      icon: iconItemUpdate,
+      group: 'updates',
+      accessLevel: currentAccessLevel,
+      options: {dataType: dataTypeUpdate, item: 'extensions', subItem: extensionId},
+      submenu: autoTelegramMenuUpdatesAvailableMenuGenerate,
     });
   }
   return subMenu;
@@ -13622,7 +13654,6 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
           id: dataTypeUpdate,
           icon: iconItemUpdate,
           group: 'updateAndExtensions',
-          options: {dataType: dataTypeUpdate, item: 'core', subItem: 'autoTelegramMenu'},
           submenu: autoTelegramMenuUpdateMenuGenerate,
         },
         {
@@ -14121,6 +14152,8 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
       applyMode = inputOptions.applyMode,
       valuesDefault = inputOptions.valueOptions?.valuesDefault,
       isValuesDefaultAvailable = isDefined(valuesDefault),
+      valueDefault = inputOptions.valueOptions?.default,
+      isValueDefaultAvailable = isDefined(valueDefault),
       valuePrevious = inputOptions.value,
       valuesPrevious = inputOptions.values,
       showValueInName = inputOptions.showValueInName,
@@ -14273,7 +14306,7 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
       );
     }
     if (applyMode) {
-      if (isValueApplicable) {
+      if (isValueApplicable || valueCurrent === valueDefault) {
         if (
           ((isDefined(valuesPrevious) || isDefined(valuesCurrent)) &&
             jsonStringify(valuesPrevious) !== jsonStringify(valuesCurrent)) ||
@@ -14318,16 +14351,24 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
       if (
         isValuesDefaultAvailable &&
         isDefined(valuesCurrent) &&
-        jsonStringify(valuesDefault) !== jsonStringify(valuesCurrent)
+        jsonStringify(valuesDefault) !== jsonStringify(valuesCurrent) ||
+        isValueDefaultAvailable &&
+        isDefined(valueCurrent) &&
+        valueDefault !== valueCurrent
       ) {
-        inputOptions.valueOptions.resetValue = true;
+        const resetOptions = objectDeepClone(inputOptions);
+        if (typeof resetOptions.valueOptions !== 'object') resetOptions.valueOptions = {};
+        resetOptions.valueOptions.resetValue = true;
+        if (isValueDefaultAvailable) {
+          resetOptions.valueOptions.backOnPress = false;
+        }
         menuItem.submenu.push({
           index: `${currentIndex}.${subMenuIndex}`,
           name: translationsItemCoreGet(user, cmdItemReset),
           group: `reset`,
           icon: iconItemReset,
           command: itemCommand,
-          options: inputOptions,
+          options: resetOptions,
         });
       }
     }
@@ -14688,7 +14729,7 @@ const timeInternalUnitsSeconds = 's',
     [timeInternalUnitsDaysInMonth]: 'timeInternalUnitDays',
     [timeInternalUnitsMonths]: 'timeInternalUnitMonths',
   },
-  timeTemplates = ['ms', 'hm', 'hms'];
+  timeTemplates = ['m', 'ms', 'h', 'hm', 'hms'];
 
 /**
  * Converts internal time data to string.
@@ -14803,9 +14844,9 @@ function menuMenuItemGenerateEditTime(user, upperItemIndex, itemIndex, itemName,
       timeUnitsFull = timeInternalUnitsFull.slice(-3);
       timeTemplate = options?.timeTemplate ? options.timeTemplate : timeInternalUnitsDefault;
       valueToProcess = stringToTimeInternal(valueCurrent, timeTemplate);
-      timeMin = getTimeParam(options, 'timeMin', timeTemplate);
-      timeMax = getTimeParam(options, 'timeMax', timeTemplate);
-      timeStep = getTimeParam(options, 'timeStep', timeTemplate);
+      timeMin = getTimeParam(options?.valueOptions, 'min', timeTemplate);
+      timeMax = getTimeParam(options?.valueOptions, 'max', timeTemplate);
+      timeStep = getTimeParam(options?.valueOptions, 'step', timeTemplate);
       break;
     }
     case timeInternalModeMonthAndDay: {
@@ -14893,7 +14934,9 @@ function menuMenuItemGenerateEditTime(user, upperItemIndex, itemIndex, itemName,
               );
           });
           if (valuesMapPlus.size) valuesMapArray.push(valuesMapPlus);
-          isValueApplicable = isValueApplicable && valueInUnits >= min && valueInUnits < max;
+          isValueApplicable = isValueApplicable &&
+            (timeMin < 0  && valueInUnits >= min  || timeMin >= 0 && valueToProcess >= timeMin) &&
+            (timeMax < 0 && valueInUnits < max || timeMax >= 0 && valueToProcess <= timeMax);
         }
         previousUnit = unit;
         valuePrevious = valueCurrent;
@@ -15900,7 +15943,6 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
 
     case 'function': {
       if (isAsync(subMenu)) {
-        logs(`There is an async function`, _l);
         subMenu(user, menuItemToProcess).then((newSubMenu) => {
           menuItemToProcess.submenu = newSubMenu;
           menuItemToProcess.options = {...menuItemToProcess.options, generatedBy: subMenu};
@@ -16827,10 +16869,16 @@ async function commandsUserInputProcess(user, userInputValue) {
             : interimCalculationReplace,
         inputValue = userInputValue !== undefined ? userInputValue : commandOptions?.value;
       let interimValue;
+      logs(`commandOptions. = ${jsonStringify(commandOptions)}`, _l);
       if (typeof interimItemId === 'string' && typeof interimCalculationMode === 'string') {
         switch (interimCalculationMode) {
           case interimCalculationSummarize: {
-            if (inputValue !== undefined) {
+            if (
+              commandOptions?.valueOptions?.resetValue === true &&
+              isDefined(commandOptions?.valueOptions?.default)
+            ) {
+              interimValue = commandOptions.valueOptions.default;
+            } else if (inputValue !== undefined) {
               const valueCurrent = commandOptions.valueOptions?.valueCurrent,
                 modificator = isDefined(inputValue) ? Number(inputValue) : 0;
               switch (commandOptions.valueOptions?.subType) {
@@ -16841,9 +16889,9 @@ async function commandsUserInputProcess(user, userInputValue) {
                         const template = commandOptions?.valueOptions?.template,
                           valueCurrentInUnits = stringToTimeInternal(valueCurrent, template),
                           valueCalculated = valueCurrentInUnits + modificator,
-                          timeMin = getTimeParam(commandOptions, 'timeMin', template),
-                          timeMax = getTimeParam(commandOptions, 'timeMax', template),
-                          timeStep = getTimeParam(commandOptions, 'timeStep', template);
+                          timeMin = getTimeParam(commandOptions?.valueOptions, 'min', template),
+                          timeMax = getTimeParam(commandOptions?.valueOptions, 'max', template),
+                          timeStep = getTimeParam(commandOptions?.valueOptions, 'step', template);
                         if (
                           (timeMin < 0 || valueCalculated >= timeMin) &&
                           (timeMax < 0 || valueCalculated <= timeMax) &&
@@ -16898,7 +16946,12 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
           case interimCalculationReplace:
           default: {
-            if (inputValue !== undefined)
+            if (
+              commandOptions?.valueOptions?.resetValue === true &&
+              isDefined(commandOptions?.valueOptions?.default)
+            ) {
+              interimValue = commandOptions.valueOptions.default;
+            } else if (inputValue !== undefined)
               interimValue = commandOptions.valueType === 'number' ? Number(inputValue) : inputValue;
             break;
           }
@@ -21225,13 +21278,191 @@ async function autoTelegramMenuGatherScriptVersions(tags, category, scriptId) {
   });
 }
 
+
+/**
+ * This function is used to get the update info of the Auto Telegram Menu script, if available.
+ * @param {object} scriptsList - The list of the scripts.
+ * @param {string} tag - The current tag of the script.
+ * @param {string} version - The current version of the script.
+ * @returns {object|undefined} - The object with the update info.
+ **/
+function autoTelegramMenuUpdateSelectUpdateIfAvailable(scriptsList, tag, version) {
+  const scriptsTags = Object.keys(scriptsList),
+    tagNumeric = versionConvertToNumber(tag.replace('v', ''), 3),
+    versionNumeric = versionConvertToNumber(version, 3);
+  let result;
+  if (scriptsTags.length > 0){
+    scriptsTags.sort(
+      (a, b) =>
+        scriptsList[a].tagNumeric - scriptsList[b].tagNumeric +
+        scriptsList[a].versionNumeric - scriptsList[b].versionNumeric
+    );
+    const lastTag = scriptsTags.pop() || '',
+      last = scriptsList[lastTag];
+    if (typeof last === 'object' && last.tagNumeric - tagNumeric + last.versionNumeric - versionNumeric > 0) {
+      result = last;
+    }
+  }
+  return result;
+}
+
+
+async function autoTelegramMenuUpdatesRefresh(withCore = false) {
+  const repositoryAPIRoot = `${githubAPI}repos/${mainRepository}`,
+    repositoryAPIContent = `${repositoryAPIRoot}/contents/`,
+    repositoryTagsURL = `${repositoryAPIRoot}/tags`,
+    distributiveInfoURL = `${repositoryAPIContent}distributive.json`;
+  return new Promise((resolve, reject) => {
+    httpGetAsyncLocal(repositoryTagsURL).then((response) => {
+      const tagsList = responseToObject(response);
+      if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
+        httpGetAsyncLocal(`${distributiveInfoURL}?ref=${mainTag}`).then((response) => {
+          const distributiveContent = githubAPIResponseToFileContent(response, 'distributive.json');
+          if (distributiveContent.length > 0) {
+            let distributive;
+            try {
+              distributive = JSON.parse(distributiveContent);
+            } catch (error) {
+              console.error(`Can't parse the distributive.json from repo! Error is '${error}'.`);
+            }
+            if  (typeof distributive === 'object') {
+              if (withCore === true && Array.isArray(distributive?.['core']?.list) === true) {
+                autoTelegramMenuGatherScriptVersions(tagsList, 'core', 'autoTelegramMenu').then((scripts) => {
+                  const newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(scripts, mainTag, mainVersion);
+                  if (typeof newest === 'object') {
+                    logs(`New version of the Auto Telegram Menu core script is available: ` +
+                      `${newest.tag}(${newest.version})!`);
+                  }
+                });
+              }
+              const extensions = distributive?.['extensions']?.list;
+              if (Array.isArray(extensions) === true && extensions.length > 0) {
+                const processExtensions = (extensionsRemote, callback) => {
+                  const processNext = () => {
+                      if (extensionsRemote.length > 0) {
+                        processExtensions(extensionsRemote, callback);
+                      } else {
+                        callback(true);
+                      }
+                    },
+                    extensionRemote = extensionsRemote.shift();
+                  if (typeof extensionRemote === 'object' && typeof extensionRemote.id === 'string') {
+                    autoTelegramMenuGatherScriptVersions(tagsList, 'extensions', extensionRemote.id).then((scripts) => {
+                      const extension = extensionsRemote[extensionRemote.id] || {},
+                        extensionTag = extension.tag || 'v.0',
+                        extensionVersion = extension.version || '0.0.0',
+                        newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(scripts, extensionTag, extensionVersion);
+                      if (typeof newest === 'object') {
+                        logs( `New version of the Auto Telegram Menu extension script '${extensionRemote.id}'` +
+                          ` is available: ${newest.tag}(${newest.version})!`);
+                        processNext();
+                      }
+                    });
+                  } else {
+                    processNext();
+                  }
+                };
+                processExtensions(extensions, resolve);
+              } else {
+                resolve(false);
+              }
+            } else {
+              resolve(false);
+            }
+          } else {
+            resolve(false);
+          }
+        }).catch((error) => {
+          reject(error);
+        });
+      } else {
+        resolve(false);
+      }
+    }).catch((error) => {
+      reject(error);
+    });
+  });
+}
+
+/**
+ * This function generates a submenu to manage Auto Telegram Menu updates.
+ * @param {object} user - The user object.
+ * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
+ * @returns {object[]} - The array of menuItem objects.
+ */
+function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
+  const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
+    currentAccessLevel = menuItemToProcess.accessLevel,
+    isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0,
+    optionDetails = configOptions.getOptionDetails(cfgCheckScriptUpdates),
+    optionValue = configOptions.getOptionValue(cfgCheckScriptUpdates);
+    logs(`optionValue = ${optionValue}, optionDetails = ${jsonStringify(optionDetails)}`, _l);
+  let subMenu = [],
+    subMenuIndex = 0;
+  if (isCurrentAccessLevelFull) {
+    subMenuIndex = subMenu.push(
+      menuMenuItemGenerateEditTime(
+        user,
+        currentIndex,
+        subMenuIndex,
+        translationsItemCoreGet(user, cfgCheckScriptUpdates),
+        'config',
+        {
+          dataType: dataTypeConfig,
+          scope: configOptionScopeGlobal,
+          item: cfgCheckScriptUpdates,
+          showValueInName: true,
+          timeMode: optionDetails.mode,
+          timeTemplate: optionDetails.template,
+          valueToDisplay: `${optionValue}`,
+          value: optionValue,
+          valueOptions: {
+            ...optionDetails.valueOptions
+          },
+        },
+      ),
+    );
+  }
+  if (isCurrentAccessLevelAllowModify && optionValue > 0) {
+    subMenuIndex = subMenu.push(
+      menuMenuItemGenerateBooleanItem(
+        user,
+        currentIndex,
+        subMenuIndex,
+        translationsItemCoreGet(user, cfgNotifyAboutUpdates),
+        'config',
+        {
+          dataType: dataTypeConfig,
+          item: cfgNotifyAboutUpdates,
+          scope: configOptionScopeUser,
+          value: configOptions.getOptionValue(cfgNotifyAboutUpdates, user),
+        },
+      )
+    );
+  }
+  if (isCurrentAccessLevelFull) {
+    subMenu.push({
+      name: translationsItemTextGet(user, 'availableVersions'),
+      index: `${currentIndex}.${subMenuIndex}`,
+      icon: iconItemUpdate,
+      group: 'updates',
+      accessLevel: currentAccessLevel,
+      options: {dataType: dataTypeUpdate, item: 'core', subItem: 'autoTelegramMenu'},
+      submenu: autoTelegramMenuUpdatesAvailableMenuGenerate,
+    });
+  }
+  return subMenu;
+}
+
+
 /**
  * This function generates a submenu to manage Auto Telegram Menu updates.
  * @param {object} user - The user object.
  * @param {object} menuItemToProcess - The menu item, which will hold newly generated submenu.
  * @returns {Promise} - The array of menuItem objects.
  */
-async function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
+async function autoTelegramMenuUpdatesAvailableMenuGenerate(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     currentAccessLevel = menuItemToProcess.accessLevel,
     isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0,
@@ -21290,12 +21521,15 @@ async function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
           resolve(subMenu);
         });
       }
-    })
-    .catch((error) => {
-      logs(`Can't get tags from repository: ${jsonStringify(error)}`, _l);
+    }).catch((error) => {
+      errs(`Can't get tags from repository: ${error}`);
+      if (error.includes('403')) {
+        telegramMessageDisplayPopUp(user, 'github API rate limit exceeded!');
+      }
     });
   });
 }
+
 
 /**
  * This function generates a submenu to confirm the update of the Auto Telegram Menu.
@@ -21501,6 +21735,16 @@ async function autoTelegramMenuInstanceInit() {
         extensionsRefresh();
       });
     }
+
+    /** Refresh updates **/
+    const refreshUpdatesAt = configOptions.getOptionValue(cfgCheckScriptUpdates);
+    if (refreshUpdatesAt !== '24:00') {
+      autoTelegramMenuUpdatesRefresh(true);
+      schedule({hour: refreshUpdatesAt.split(':')[0], minute: refreshUpdatesAt.split(':')[1]}, () => {
+        autoTelegramMenuUpdatesRefresh(true);
+      });
+    }
+
     setTimeout(() => {
       menuMenuMessageRenew(menuRefreshTimeAllUsers, true, true);
     }, configOptions.getOptionValue(cfgExtensionExecutionTimeout) * 1.2);
@@ -21577,7 +21821,17 @@ function isDefined(variable) {
 function httpGetAsyncLocal(urlInput, options = {}) {
   const urlParsed = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
   if (axios === undefined) {
-    return httpGetAsync(urlParsed.href, options);
+    return new Promise((resolve, reject) => {
+      httpGetAsync(urlParsed.href, options).then((response) => {
+        if (response?.['statusCode'] >= 200 && response?.['statusCode'] < 300) {
+          resolve(response);
+        } else {
+          reject(new Error(`Request failed with status code ${response?.['statusCode']}`));
+        }
+      }).catch((error) => {
+        reject(error);
+      });
+    });
   } else {
     const get = axios.create({
       baseURL: `${urlParsed.protocol}//${urlParsed.hostname}/`,

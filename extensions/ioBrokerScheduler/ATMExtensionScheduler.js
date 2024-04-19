@@ -1,8 +1,8 @@
 /**
  * Script Name: ATM Extension Scheduler
- * Version: 1.1.0
+ * Version: 1.1.1
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-16
+ * Last Updated: 2024-04-19
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -1873,13 +1873,13 @@ function autoTelegramMenuExtensionScheduler() {
                         value: interval.start === undefined ? '00:00' : interval.start,
                         showValueInName: true,
                         timeTemplate: 'hm',
-                        timeStep: timeStep,
                         valueOptions: {
                           ...options.valueOptions,
                           externalValueParamsLevel: 'subSub',
                           externalStepBack: 1,
                           type: 'string',
                           subType: 'time',
+                          step: timeStep,
                         },
                       },
                     },
@@ -1904,14 +1904,14 @@ function autoTelegramMenuExtensionScheduler() {
                         value: interval.end === undefined ? '24:00' : interval.end,
                         showValueInName: true,
                         timeTemplate: 'hm',
-                        timeStep: timeStep,
-                        timeMax: '24:00',
                         valueOptions: {
                           ...options.valueOptions,
                           externalValueParamsLevel: 'subSub',
                           externalStepBack: 1,
                           type: 'string',
                           subType: 'time',
+                          max: '24:00',
+                          step: timeStep,
                         },
                       },
                     },

@@ -1,9 +1,9 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0.4
+ * Version: 1.0.5
  * Downgradable to: 1.0.2
  * Created: 2024-04-12
- * Updated: 2024-04-18
+ * Updated: 2024-04-19
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Extension type: function
@@ -47,7 +47,17 @@ function installATMScript() {
   function httpGetAsyncLocal(urlInput, options = {}) {
     const urlParsed = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
     if (axios === undefined) {
-      return httpGetAsync(urlParsed.href, options);
+      return new Promise((resolve, reject) => {
+        httpGetAsync(urlParsed.href, options).then((response) => {
+          if (response?.['statusCode'] >= 200 && response?.['statusCode'] < 300) {
+            resolve(response);
+          } else {
+            reject(new Error(`Request failed with status code ${response?.['statusCode']}`));
+          }
+        }).catch((error) => {
+          reject(error);
+        });
+      });
     } else {
       const get = axios.create({
         baseURL: `${urlParsed.protocol}//${urlParsed.hostname}/`,
