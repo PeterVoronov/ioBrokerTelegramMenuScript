@@ -14349,12 +14349,10 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
         }
       }
       if (
-        isValuesDefaultAvailable &&
-        isDefined(valuesCurrent) &&
-        jsonStringify(valuesDefault) !== jsonStringify(valuesCurrent) ||
-        isValueDefaultAvailable &&
-        isDefined(valueCurrent) &&
-        valueDefault !== valueCurrent
+        (isValuesDefaultAvailable &&
+          isDefined(valuesCurrent) &&
+          jsonStringify(valuesDefault) !== jsonStringify(valuesCurrent)) ||
+        (isValueDefaultAvailable && isDefined(valueCurrent) && valueDefault !== valueCurrent)
       ) {
         const resetOptions = objectDeepClone(inputOptions);
         if (typeof resetOptions.valueOptions !== 'object') resetOptions.valueOptions = {};
@@ -14934,9 +14932,10 @@ function menuMenuItemGenerateEditTime(user, upperItemIndex, itemIndex, itemName,
               );
           });
           if (valuesMapPlus.size) valuesMapArray.push(valuesMapPlus);
-          isValueApplicable = isValueApplicable &&
-            (timeMin < 0  && valueInUnits >= min  || timeMin >= 0 && valueToProcess >= timeMin) &&
-            (timeMax < 0 && valueInUnits < max || timeMax >= 0 && valueToProcess <= timeMax);
+          isValueApplicable =
+            isValueApplicable &&
+            ((timeMin < 0 && valueInUnits >= min) || (timeMin >= 0 && valueToProcess >= timeMin)) &&
+            ((timeMax < 0 && valueInUnits < max) || (timeMax >= 0 && valueToProcess <= timeMax));
         }
         previousUnit = unit;
         valuePrevious = valueCurrent;
@@ -16869,14 +16868,10 @@ async function commandsUserInputProcess(user, userInputValue) {
             : interimCalculationReplace,
         inputValue = userInputValue !== undefined ? userInputValue : commandOptions?.value;
       let interimValue;
-      logs(`commandOptions. = ${jsonStringify(commandOptions)}`, _l);
       if (typeof interimItemId === 'string' && typeof interimCalculationMode === 'string') {
         switch (interimCalculationMode) {
           case interimCalculationSummarize: {
-            if (
-              commandOptions?.valueOptions?.resetValue === true &&
-              isDefined(commandOptions?.valueOptions?.default)
-            ) {
+            if (commandOptions?.valueOptions?.resetValue === true && isDefined(commandOptions?.valueOptions?.default)) {
               interimValue = commandOptions.valueOptions.default;
             } else if (inputValue !== undefined) {
               const valueCurrent = commandOptions.valueOptions?.valueCurrent,
@@ -16946,10 +16941,7 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
           case interimCalculationReplace:
           default: {
-            if (
-              commandOptions?.valueOptions?.resetValue === true &&
-              isDefined(commandOptions?.valueOptions?.default)
-            ) {
+            if (commandOptions?.valueOptions?.resetValue === true && isDefined(commandOptions?.valueOptions?.default)) {
               interimValue = commandOptions.valueOptions.default;
             } else if (inputValue !== undefined)
               interimValue = commandOptions.valueType === 'number' ? Number(inputValue) : inputValue;
@@ -19934,8 +19926,15 @@ async function commandsUserInputProcess(user, userInputValue) {
 
           case dataTypeExtension: {
             if (commandOptions.mode === 'refresh') {
-              menuPositionCurrent.pop();
+              const menuPositionSaved = [...menuPositionCurrent];
+              menuPositionCurrent = undefined;
+              const timeout = configOptions.getOptionValue(cfgExtensionExecutionTimeout) * 1.2;
               extensionsRefresh();
+              setTimeout(() => {
+                autoTelegramMenuUpdatesRefresh(true).finally(() => {
+                  menuMenuDraw(user, menuPositionSaved);
+                });
+              }, timeout);
             }
             break;
           }
@@ -21211,8 +21210,16 @@ function telegramActionOnConnected(connected) {
 
 //*** Core functions for the Auto Telegram Menu  - begin ***//
 
-const tagRegExp = /^v(\d+\.)+\d+$/;
+const tagRegExp = /^v(\d+\.)+\d+$/,
+  cachedVersionRemote = 'versionRemote';
 
+statesCommonAttributes[cachedSentImages] = {
+  name: 'ATM newest version',
+  type: 'json',
+  read: true,
+  write: true,
+  role: 'json',
+};
 /**
  * This function is used to gather the versions of the Auto Telegram Menu scripts (`main` or `extension`)
  * from the GitHub repository.
@@ -21234,41 +21241,48 @@ async function autoTelegramMenuGatherScriptVersions(tags, category, scriptId) {
             callback(scripts);
           }
         };
-      if (tagRegExp.test(tag.name) === true) {
-        httpGetAsyncLocal(`${distributiveInfoURL}?ref=${tag.name}`).then((response) => {
-          const distributiveContent = githubAPIResponseToFileContent(response, 'distributive.json');
-          if (distributiveContent.length > 0) {
-            let distributive;
-            try {
-              distributive = JSON.parse(distributiveContent);
-            } catch (error) {
-              console.error(`Can't parse the distributive.json from repo! Error is '${error}'.`);
-            }
-            if (typeof distributive === 'object' && Array.isArray(distributive?.[category]?.list) === true) {
-              const scriptCategory = distributive[category],
-                scriptsList = scriptCategory.list,
-                script = scriptsList.find((script) => script.id === scriptId),
-                path = scriptCategory.path === '' ? '' : `${distributive.path}/`;
-              if (typeof script === 'object' && typeof script.script === 'string' && script.script.length > 0) {
-                const scriptForUpdate =
-                  script.type === 'main'
-                    ? scriptsList.find((script) => script.type === 'installer')?.script
-                    : script.script;
-                if (typeof scriptForUpdate === 'string' && scriptForUpdate.length > 0) {
-                  scripts[tag.name] = {
-                    version: script.version,
-                    downgradableTo: versionConvertToNumber(script.downgradableTo, 3),
-                    tagNumeric: versionConvertToNumber(tag.name.replace('v', ''), 3),
-                    versionNumeric: versionConvertToNumber(script.version, 3),
-                    script: scriptForUpdate,
-                    url: `${repositoryAPIContent}${path}${scriptForUpdate}?ref=${tag.name}`,
-                  };
+      if (tagRegExp.test(tag?.name) === true) {
+        httpGetAsyncLocal(`${distributiveInfoURL}?ref=${tag.name}`)
+          .then((response) => {
+            const distributiveContent = githubAPIResponseToFileContent(response, 'distributive.json');
+            if (distributiveContent.length > 0) {
+              let distributive;
+              try {
+                distributive = JSON.parse(distributiveContent);
+              } catch (error) {
+                console.error(`Can't parse the distributive.json from repo! Error is '${error}'.`);
+              }
+              if (typeof distributive === 'object' && Array.isArray(distributive?.[category]?.list) === true) {
+                const scriptCategory = distributive[category],
+                  scriptsList = scriptCategory.list,
+                  script = scriptsList.find((script) => script.id === scriptId);
+                if (typeof script === 'object' && typeof script.script === 'string' && script.script.length > 0) {
+                  const scriptForUpdate =
+                    script.type === 'main'
+                      ? scriptsList.find((script) => script.type === 'installer')?.script
+                      : script.script;
+                  if (typeof scriptForUpdate === 'string' && scriptForUpdate.length > 0) {
+                    const path = scriptCategory.path === '' ? '' : `${scriptCategory.path}/${script.id}/`;
+                    scripts[tag.name] = {
+                      tag: tag.name,
+                      version: script.version,
+                      downgradableTo: versionConvertToNumber(script.downgradableTo, 3),
+                      tagNumeric: versionConvertToNumber(tag.name.replace('v', ''), 3),
+                      versionNumeric: versionConvertToNumber(script.version, 3),
+                      script: scriptForUpdate,
+                      url: `${repositoryAPIContent}${path}${scriptForUpdate}?ref=${tag.name}`,
+                    };
+                  }
                 }
               }
             }
-          }
-          processNext();
-        });
+          })
+          .catch((error) => {
+            console.error(`Can't get the distributive.json from repo! Error is '${error}'.`);
+          })
+          .finally(() => {
+            processNext();
+          });
       } else {
         processNext();
       }
@@ -21277,7 +21291,6 @@ async function autoTelegramMenuGatherScriptVersions(tags, category, scriptId) {
     processTags(tags, {}, resolve);
   });
 }
-
 
 /**
  * This function is used to get the update info of the Auto Telegram Menu script, if available.
@@ -21288,99 +21301,154 @@ async function autoTelegramMenuGatherScriptVersions(tags, category, scriptId) {
  **/
 function autoTelegramMenuUpdateSelectUpdateIfAvailable(scriptsList, tag, version) {
   const scriptsTags = Object.keys(scriptsList),
-    tagNumeric = versionConvertToNumber(tag.replace('v', ''), 3),
-    versionNumeric = versionConvertToNumber(version, 3);
+    currentVersion = {
+      tag,
+      version,
+      tagNumeric: versionConvertToNumber(tag.replace('v', ''), 3),
+      versionNumeric: versionConvertToNumber(version, 3),
+    };
   let result;
-  if (scriptsTags.length > 0){
-    scriptsTags.sort(
-      (a, b) =>
-        scriptsList[a].tagNumeric - scriptsList[b].tagNumeric +
-        scriptsList[a].versionNumeric - scriptsList[b].versionNumeric
-    );
+  if (scriptsTags.length > 0) {
+    scriptsTags.sort((a, b) => compareByTagAndVersion(scriptsList[a], scriptsList[b]));
     const lastTag = scriptsTags.pop() || '',
       last = scriptsList[lastTag];
-    if (typeof last === 'object' && last.tagNumeric - tagNumeric + last.versionNumeric - versionNumeric > 0) {
+    if (typeof last === 'object' && compareByTagAndVersion(last, currentVersion) > 0) {
       result = last;
     }
   }
   return result;
 }
 
-
-async function autoTelegramMenuUpdatesRefresh(withCore = false) {
+/**
+ * This function is used to refresg the remote versions of the Auto Telegram Menu script and extensions.
+ * @param {boolean} manual - The selector to manual refresh.
+ * @returns {Promise} - The promise of the refresh.
+ **/
+async function autoTelegramMenuUpdatesRefresh(manual = false) {
   const repositoryAPIRoot = `${githubAPI}repos/${mainRepository}`,
     repositoryAPIContent = `${repositoryAPIRoot}/contents/`,
     repositoryTagsURL = `${repositoryAPIRoot}/tags`,
     distributiveInfoURL = `${repositoryAPIContent}distributive.json`;
   return new Promise((resolve, reject) => {
-    httpGetAsyncLocal(repositoryTagsURL).then((response) => {
-      const tagsList = responseToObject(response);
-      if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
-        httpGetAsyncLocal(`${distributiveInfoURL}?ref=${mainTag}`).then((response) => {
-          const distributiveContent = githubAPIResponseToFileContent(response, 'distributive.json');
-          if (distributiveContent.length > 0) {
-            let distributive;
-            try {
-              distributive = JSON.parse(distributiveContent);
-            } catch (error) {
-              console.error(`Can't parse the distributive.json from repo! Error is '${error}'.`);
-            }
-            if  (typeof distributive === 'object') {
-              if (withCore === true && Array.isArray(distributive?.['core']?.list) === true) {
-                autoTelegramMenuGatherScriptVersions(tagsList, 'core', 'autoTelegramMenu').then((scripts) => {
-                  const newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(scripts, mainTag, mainVersion);
-                  if (typeof newest === 'object') {
-                    logs(`New version of the Auto Telegram Menu core script is available: ` +
-                      `${newest.tag}(${newest.version})!`);
-                  }
-                });
-              }
-              const extensions = distributive?.['extensions']?.list;
-              if (Array.isArray(extensions) === true && extensions.length > 0) {
-                const processExtensions = (extensionsRemote, callback) => {
-                  const processNext = () => {
-                      if (extensionsRemote.length > 0) {
-                        processExtensions(extensionsRemote, callback);
-                      } else {
-                        callback(true);
-                      }
-                    },
-                    extensionRemote = extensionsRemote.shift();
-                  if (typeof extensionRemote === 'object' && typeof extensionRemote.id === 'string') {
-                    autoTelegramMenuGatherScriptVersions(tagsList, 'extensions', extensionRemote.id).then((scripts) => {
-                      const extension = extensionsRemote[extensionRemote.id] || {},
-                        extensionTag = extension.tag || 'v.0',
-                        extensionVersion = extension.version || '0.0.0',
-                        newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(scripts, extensionTag, extensionVersion);
+    httpGetAsyncLocal(repositoryTagsURL)
+      .then((response) => {
+        const tagsList = responseToObject(response);
+        if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
+          httpGetAsyncLocal(`${distributiveInfoURL}?ref=${mainTag}`)
+            .then((response) => {
+              const distributiveContent = githubAPIResponseToFileContent(response, 'distributive.json');
+              if (distributiveContent.length > 0) {
+                let distributive;
+                try {
+                  distributive = JSON.parse(distributiveContent);
+                } catch (error) {
+                  console.error(`Can't parse the distributive.json from repo! Error is '${error}'.`);
+                }
+                if (typeof distributive === 'object') {
+                  if (manual === false && Array.isArray(distributive?.['core']?.list) === true) {
+                    autoTelegramMenuGatherScriptVersions([...tagsList], 'core', 'autoTelegramMenu').then((scripts) => {
+                      const newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(scripts, mainTag, mainVersion);
                       if (typeof newest === 'object') {
-                        logs( `New version of the Auto Telegram Menu extension script '${extensionRemote.id}'` +
-                          ` is available: ${newest.tag}(${newest.version})!`);
-                        processNext();
+                        if (compareByTagAndVersion(newest, cachedValueGet(cachedCommonId, cachedVersionRemote)) > 0) {
+                          const message =
+                              `New version of the Auto Telegram Menu core script is available: ` +
+                              `${newest.tag}(${newest.version})!`,
+                            userIds = [...usersInMenu.getUsers(), ...telegramActiveChatGroups];
+                          cachedValueSet(cachedCommonId, cachedVersionRemote, {
+                            tag: newest.tag,
+                            version: newest.version,
+                          });
+                          logs(message, _l);
+                          userIds.forEach((userId) => {
+                            const user = telegramGenerateUserObjectFromId(userId);
+                            if (configOptions.getOptionValue(cfgNotifyAboutUpdates, user)) {
+                              alertsMessagePush(user, `updateForCore`, message, false);
+                            }
+                          });
+                        }
                       }
                     });
-                  } else {
-                    processNext();
                   }
-                };
-                processExtensions(extensions, resolve);
+                  const extensions = distributive?.['extensions']?.list;
+                  if (Array.isArray(extensions) === true && extensions.length > 0) {
+                    const processExtensions = (extensionsRemote, callback) => {
+                      const processNext = () => {
+                          if (extensionsRemote.length > 0) {
+                            processExtensions(extensionsRemote, callback);
+                          } else {
+                            callback(true);
+                          }
+                        },
+                        extensionRemote = extensionsRemote.shift();
+                      if (typeof extensionRemote === 'object' && typeof extensionRemote.id === 'string') {
+                        autoTelegramMenuGatherScriptVersions([...tagsList], 'extensions', extensionRemote.id)
+                          .then((scripts) => {
+                            const extension = extensionsList[extensionRemote.id] || {},
+                              extensionTag = extension.tag || 'v.0',
+                              extensionVersion = extension.version || '0.0.0',
+                              newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(
+                                scripts,
+                                extensionTag,
+                                extensionVersion,
+                              );
+                            if (typeof newest === 'object') {
+                              if (typeof extension.options !== 'object') {
+                                extension.isInstalled = false;
+                                extension.type = extensionRemote.type;
+                                extension.external = extensionRemote.external;
+                                extension.icon = extensionRemote.icon;
+                                extension.name = extensionRemote.name;
+                              }
+                              if (
+                                manual === false &&
+                                (typeof extension.versionRemote !== 'object' ||
+                                  compareByTagAndVersion(newest, extension.versionRemote) > 0)
+                              ) {
+                                const message =
+                                  (typeof extension.versionRemote !== 'object'
+                                    ? `${extension.name} is available`
+                                    : `${extension.name} has new update`) + `: ${newest.tag}(${newest.version})!`;
+                                logs(`${message}`, _l);
+                                const userIds = [...usersInMenu.getUsers(), ...telegramActiveChatGroups];
+                                userIds.forEach((userId) => {
+                                  const user = telegramGenerateUserObjectFromId(userId);
+                                  if (configOptions.getOptionValue(cfgNotifyAboutUpdates, user)) {
+                                    alertsMessagePush(user, `updateFor${extensionRemote.id}`, message, false);
+                                  }
+                                });
+                              }
+                              extension.versionRemote = {tag: newest.tag, version: newest.version};
+                              extensionsSave();
+                            }
+                          })
+                          .finally(() => {
+                            processNext();
+                          });
+                      } else {
+                        processNext();
+                      }
+                    };
+                    processExtensions([...extensions], resolve);
+                  } else {
+                    resolve(false);
+                  }
+                } else {
+                  resolve(false);
+                }
               } else {
                 resolve(false);
               }
-            } else {
-              resolve(false);
-            }
-          } else {
-            resolve(false);
-          }
-        }).catch((error) => {
-          reject(error);
-        });
-      } else {
-        resolve(false);
-      }
-    }).catch((error) => {
-      reject(error);
-    });
+            })
+            .catch((error) => {
+              reject(error);
+            });
+        } else {
+          resolve(false);
+        }
+      })
+      .catch((error) => {
+        reject(error);
+      });
   });
 }
 
@@ -21397,7 +21465,6 @@ function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
     isCurrentAccessLevelFull = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelFull) <= 0,
     optionDetails = configOptions.getOptionDetails(cfgCheckScriptUpdates),
     optionValue = configOptions.getOptionValue(cfgCheckScriptUpdates);
-    logs(`optionValue = ${optionValue}, optionDetails = ${jsonStringify(optionDetails)}`, _l);
   let subMenu = [],
     subMenuIndex = 0;
   if (isCurrentAccessLevelFull) {
@@ -21418,7 +21485,7 @@ function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
           valueToDisplay: `${optionValue}`,
           value: optionValue,
           valueOptions: {
-            ...optionDetails.valueOptions
+            ...optionDetails.valueOptions,
           },
         },
       ),
@@ -21438,7 +21505,7 @@ function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
           scope: configOptionScopeUser,
           value: configOptions.getOptionValue(cfgNotifyAboutUpdates, user),
         },
-      )
+      ),
     );
   }
   if (isCurrentAccessLevelFull) {
@@ -21454,7 +21521,6 @@ function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
   }
   return subMenu;
 }
-
 
 /**
  * This function generates a submenu to manage Auto Telegram Menu updates.
@@ -21473,63 +21539,88 @@ async function autoTelegramMenuUpdatesAvailableMenuGenerate(user, menuItemToProc
   let subMenu = [],
     subMenuIndex = 0;
   return new Promise((resolve, _reject) => {
-    httpGetAsyncLocal(repositoryTagsURL).then((response) => {
-      const tagsList = responseToObject(response);
-      if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
-        autoTelegramMenuGatherScriptVersions(tagsList, item, subItem).then((scripts) => {
-          const downgradableTo = scripts[mainTag]?.downgradableTo,
-            scriptsTags = Object.keys(scripts),
-            mainTagNumeric = versionConvertToNumber(mainTag.replace('v', ''), 3),
-            mainVersionNumeric = versionConvertToNumber(mainVersion, 3);
-          scriptsTags.sort(
-            (a, b) =>
-              scripts[a].tagNumeric - scripts[b].tagNumeric + scripts[a].versionNumeric - scripts[b].versionNumeric,
-          );
-          scriptsTags.forEach((tag) => {
-            const script = scripts[tag];
-            if (typeof downgradableTo !== 'number' || script.versionNumeric >= downgradableTo) {
-              const mainCompare = mainTagNumeric - script.tagNumeric + mainVersionNumeric - script.versionNumeric;
-              let upgradeType = 'refresh';
-              if (mainCompare > 0) {
-                upgradeType = 'downgrade';
-              } else if (mainCompare < 0) {
-                upgradeType = 'upgrade';
+    httpGetAsyncLocal(repositoryTagsURL)
+      .then((response) => {
+        const tagsList = responseToObject(response);
+        if (Array.isArray(tagsList) === true && tagsList.length > 0 && typeof tagsList[0] === 'object') {
+          const currentVersion = {
+            tag: 'v0.0.0',
+            version: '0.0.0',
+          };
+          if (item === 'core') {
+            currentVersion.tag = mainTag;
+            currentVersion.version = mainVersion;
+          } else {
+            const extension = extensionsList[subItem];
+            if (typeof extension === 'object') {
+              if (typeof extension.tag === 'string' && extension.tag.length > 0) {
+                currentVersion.tag = extension.tag;
               }
-              const subMenuItem = {
-                index: `${currentIndex}.${subMenuIndex}`,
-                name: `${tag} (${script.version})`,
-                icon: tag === mainTag ? iconItemCheckMark : '',
-                group: `${subMenuIndex}`,
-                options: {
-                  ...options,
-                  tag,
-                  version: script.version,
-                  script: script.script,
-                  url: script.url,
-                  upgradeType,
-                },
-              };
-              if (isCurrentAccessLevelFull) {
-                subMenuItem['submenu'] = autoTelegramMenuUpdateConfirmMenuGenerate;
-              } else {
-                subMenuItem['command'] = cmdNoOperation;
-                subMenuItem['submenu'] = [];
+              if (typeof extension.version === 'string' && extension.version.length > 0) {
+                currentVersion.version = extension.version;
               }
-              subMenuIndex = subMenu.push(subMenuItem);
             }
+          }
+          currentVersion.tagNumeric = versionConvertToNumber(currentVersion.tag.replace('v', ''), 3);
+          currentVersion.versionNumeric = versionConvertToNumber(currentVersion.version, 3);
+          autoTelegramMenuGatherScriptVersions(tagsList, item, subItem).then((scripts) => {
+            const downgradableTo = scripts[mainTag]?.downgradableTo,
+              scriptsTags = Object.keys(scripts);
+            scriptsTags.sort((a, b) => compareByTagAndVersion(scripts[a], scripts[b]));
+            scriptsTags.forEach((tag) => {
+              const script = scripts[tag];
+              if (typeof downgradableTo !== 'number' || script.versionNumeric >= downgradableTo) {
+                const mainCompare = compareByTagAndVersion(currentVersion, script);
+                let upgradeType = 'refresh';
+                if (mainCompare > 0) {
+                  upgradeType = 'downgrade';
+                } else if (mainCompare < 0) {
+                  upgradeType = 'upgrade';
+                }
+                const subMenuItem = {
+                  index: `${currentIndex}.${subMenuIndex}`,
+                  name: `${tag} (${script.version})`,
+                  icon: tag === mainTag ? iconItemCheckMark : '',
+                  group: `${subMenuIndex}`,
+                  options: {
+                    ...options,
+                    tag,
+                    version: script.version,
+                    script: script.script,
+                    url: script.url,
+                    upgradeType,
+                  },
+                };
+                if (isCurrentAccessLevelFull) {
+                  subMenuItem['submenu'] = autoTelegramMenuUpdateConfirmMenuGenerate;
+                } else {
+                  subMenuItem['command'] = cmdNoOperation;
+                  subMenuItem['submenu'] = [];
+                }
+                subMenuIndex = subMenu.push(subMenuItem);
+              }
+            });
+            resolve(subMenu);
           });
-          resolve(subMenu);
-        });
-      }
-    }).catch((error) => {
-      errs(`Can't get tags from repository: ${error}`);
-      if (error.includes('403')) {
-        telegramMessageDisplayPopUp(user, 'github API rate limit exceeded!');
-      }
-    });
+        }
+      })
+      .catch((error) => {
+        errs(`Can't get tags from repository: ${error}`);
+        if (error.message.includes('403')) {
+          resolve([
+            {
+              name: 'Github API rate limit exceeded!',
+              index: `${currentIndex}.0`,
+              icon: iconItemReset,
+              command: cmdItemJumpTo,
+              options: {jumpToArray: [jumpToUp]},
+              submenu: [],
+            },
+          ]);
+        }
+      });
   });
 }
-
 
 /**
  * This function generates a submenu to confirm the update of the Auto Telegram Menu.
@@ -21739,9 +21830,9 @@ async function autoTelegramMenuInstanceInit() {
     /** Refresh updates **/
     const refreshUpdatesAt = configOptions.getOptionValue(cfgCheckScriptUpdates);
     if (refreshUpdatesAt !== '24:00') {
-      autoTelegramMenuUpdatesRefresh(true);
+      autoTelegramMenuUpdatesRefresh();
       schedule({hour: refreshUpdatesAt.split(':')[0], minute: refreshUpdatesAt.split(':')[1]}, () => {
-        autoTelegramMenuUpdatesRefresh(true);
+        autoTelegramMenuUpdatesRefresh();
       });
     }
 
@@ -21793,6 +21884,32 @@ function versionConvertToNumber(versionString, versionParts) {
 }
 
 /**
+ * This function is used to compare two objects by tag and version.
+ * @param {object} a - The first object to compare.
+ * @param {object} b - The second object to compare.
+ * @returns {number} The result of the comparison.
+ **/
+function compareByTagAndVersion(a, b) {
+  if (typeof a !== 'object' && typeof b !== 'object') {
+    return 0;
+  } else if (typeof a !== 'object') {
+    return -1;
+  } else if (typeof b !== 'object') {
+    return 1;
+  } else {
+    const aTag = a.tag || 'v0.0.0',
+      bTag = b.tag || 'v0.0.0',
+      aVersion = a.version || '0.0.0',
+      bVersion = b.version || '0.0.0',
+      aTagNumeric = a.tagNumeric || versionConvertToNumber(aTag.replace('v', ''), 3),
+      bTagNumeric = b.tagNumeric || versionConvertToNumber(bTag.replace('v', ''), 3),
+      aVersionNumeric = a.versionNumeric || versionConvertToNumber(aVersion, 3),
+      bVersionNumeric = b.versionNumeric || versionConvertToNumber(bVersion, 3);
+    return aTagNumeric - bTagNumeric + aVersionNumeric - bVersionNumeric;
+  }
+}
+
+/**
  * This function is used to identify is a function is async or not.
  * @param {function} fn - The function to check.
  * @returns {boolean} The result of checking.
@@ -21822,15 +21939,17 @@ function httpGetAsyncLocal(urlInput, options = {}) {
   const urlParsed = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
   if (axios === undefined) {
     return new Promise((resolve, reject) => {
-      httpGetAsync(urlParsed.href, options).then((response) => {
-        if (response?.['statusCode'] >= 200 && response?.['statusCode'] < 300) {
-          resolve(response);
-        } else {
-          reject(new Error(`Request failed with status code ${response?.['statusCode']}`));
-        }
-      }).catch((error) => {
-        reject(error);
-      });
+      httpGetAsync(urlParsed.href, options)
+        .then((response) => {
+          if (response?.['statusCode'] >= 200 && response?.['statusCode'] < 300) {
+            resolve(response);
+          } else {
+            reject(new Error(`Request failed with status code ${response?.['statusCode']}`));
+          }
+        })
+        .catch((error) => {
+          reject(error);
+        });
     });
   } else {
     const get = axios.create({
