@@ -1,0 +1,21 @@
+name: 'Get extensions version information and store in in distributive.json'
+description: 'Extracts the extensions version information and store in in distributive.json.'
+inputs:
+  git_user_name:
+    description: "The user name for commits."
+    required: false
+    default: 'github-actions'
+  git_user_email:
+    description: "The user email for commits."
+    required: false
+    default: 'github-actions@github.com'
+  dry_run:
+    description: "To execute dry run without commit creation."
+    required: false
+    default: 'false'
+outputs:
+  is_commit_available: # output will be available to future steps
+    description: 'The indicator of availability the commit after versions extract.'
+runs:
+  using: 'node18'
+  main: 'dist/index.js'
