@@ -68,9 +68,7 @@ if(!Object.hasOwn(RegExp.prototype, 'toJSON')) {
 
 //*** Telegram adapter instance ***//
 let telegramInstance = 0,
-  //*** Telegram Auto Menu script instance Id ***//
-  instanceOfATM = '',
-  //*** Commands to interact with an extensions ***//
+//*** Commands to interact with an extensions ***//
   extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
   extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
   extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
@@ -78,11 +76,15 @@ let telegramInstance = 0,
   extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
   extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
   extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
-  //*** Location of source of the script ***//
+//*** Location of source of the script ***//
   mainRepository = 'PeterVoronov/ioBrokerTelegramMenuScript',
   mainTag = '',
   mainVersion = '';
-const githubAPI = 'https://api.github.com/';
+const githubAPI = 'https://api.github.com/',
+//*** Telegram Auto Menu script instance prefix, folder and Id ***//
+  mainPrefix = scriptName.split('.').slice(0, -1).join('.'),
+  mainFolder = mainPrefix.replace('script.js.', ''),
+  mainInstanceId = mainFolder.replaceAll('.', '_');
 
 //*** Loading of the defaults ***//
 const defaultsLoaded = autoTelegramMenuInstanceDefaultsLoad();
@@ -266,7 +268,21 @@ const cmdPrefix = 'cmd',
   iconItemEmpty = '❔',
   iconItemClock = '⏰',
   iconItemExtension = '👽',
-  iconItemUpdate = '✳️';
+  iconItemStart = '🚀',
+  iconItemStop = '🛑',
+  iconItemUpdate = '✳️',
+  iconItemUninstall = '♻',
+  //*** Pop-up messages ***//
+  msgSuccess = 'MsgSuccess',
+  msgError = 'MsgError',
+  msgErrorNoResponse = 'MsgErrorNoResponse',
+  msgWrongFileOrFormat = 'MsgWrongFileOrFormat',
+  msgValueUnacceptable = 'MsgValueUnacceptable',
+  msgUnsupportedObjectType = 'MsgUnsupportedObjectType',
+  msgValueNotInTheList = 'MsgValueNotInTheList',
+  msgTranslationsNonApplicableUpdateMode = 'MsgTranslationsNonApplicableUpdateMode',
+  msgTranslationsIncompatibleVersion = 'MsgTranslationsIncompatibleVersion';
+//*** Other constants ***//
 const attributesToCopyFromOriginToAlias = ['read', 'write', 'min', 'max', 'step', 'states', 'unit'];
 const checkEmojiRegex = emojiRegex();
 const adapterVersion = adapterGetVersion();
@@ -3601,10 +3617,10 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
         translationsList[translationCurrentLanguage] = translationCurrent;
         translationsSave(user);
       } else {
-        result = translationsItemTextGet(user, 'MsgTranslationsNonApplicableUpdateMode');
+        result = translationsItemTextGet(user, msgTranslationsNonApplicableUpdateMode);
       }
     } else {
-      result = translationsItemTextGet(user, 'MsgTranslationsIncompatibleVersion');
+      result = translationsItemTextGet(user, msgTranslationsIncompatibleVersion);
     }
   }
   return result;
@@ -5273,7 +5289,7 @@ function extensionsSave() {
  * @param {function} callback - The callback function.
  */
 function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback) {
-  const {id, type, nameTranslationId, icon, scriptName, translationsKeys, options} = extensionDetails;
+  const {id, type, nameTranslationId, icon, scriptName: extensionScript, translationsKeys, options} = extensionDetails;
   let extensionId = id,
     functionId;
   switch (type) {
@@ -5284,7 +5300,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
         const functionsList = enumerationsList[dataTypeFunction].list;
         if (typeof functionsList?.[functionId] === 'object') {
           functionsList[functionId].isAvailable = true;
-          functionsList[functionId].scriptName = scriptName;
+          functionsList[functionId].scriptName = extensionScript;
           functionsList[functionId].state = extensionPseudoState;
           functionsList[functionId].nameTranslationId = nameTranslationId;
           functionsList[functionId].extensionId = extensionId;
@@ -5301,7 +5317,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
             icon: icon,
             state: extensionPseudoState,
             deviceAttributes: {},
-            scriptName: scriptName,
+            scriptName: extensionScript,
             translationsKeys: translationsKeys,
           };
           log(`External function "${functionId}" from extension '${extensionId}' is registered`);
@@ -5313,7 +5329,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
     default: {
       if (
         typeof extensionsList?.[extensionId] !== 'object' ||
-        (extensionsList[extensionId].type === type && extensionsList[extensionId].scriptName === scriptName)
+        (extensionsList[extensionId].type === type && extensionsList[extensionId].scriptName === extensionScript)
       ) {
         if (typeof extensionsList[extensionId] === 'object') {
           log(`Extension "${extensionId}" is already registered. Going to update it.`);
@@ -5325,7 +5341,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
         extension.type = type;
         extension.nameTranslationId = nameTranslationId;
         extension.icon = icon;
-        extension.scriptName = scriptName;
+        extension.scriptName = extensionScript;
         extension.translationsKeys = [...translationsKeys];
         extension.options = objectDeepClone(options);
         if (typeof extension.timeout !== 'number' && typeof extension.options?.timeout === 'number') {
@@ -5428,12 +5444,15 @@ function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
   let subMenuIndex = 0,
     subMenu = [];
   Object.keys(extensionsList)
-    .filter((extensionId) => extensionsList[extensionId]?.isAvailable === true)
     .sort((a, b) => a.localeCompare(b))
     .forEach((extensionId) => {
+      const extension = extensionsList[extensionId],
+        updatesAvailable =
+          compareByTagAndVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0;
       subMenuIndex = subMenu.push({
         index: `${currentIndex}.${subMenuIndex}`,
-        name: translationsItemExtensionGet(user, extensionId, extensionId),
+        name: translationsItemExtensionGet(user, extensionId, extensionId) +
+          (updatesAvailable ? ` ${iconItemUpdate}` : ''),
         icon: extensionsList[extensionId].icon,
         text: extensionsMenuItemDetailsExtension,
         accessLevel: currentAccessLevel,
@@ -5472,42 +5491,77 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
   let subMenuIndex = 0,
     subMenu = [];
   if (isCurrentAccessLevelAllowModify) {
-    subMenuIndex = subMenu.push(
-      menuMenuItemGenerateEditItemBasedOnValueType(
-        user,
-        currentIndex,
-        subMenuIndex,
-        translationsItemTextGet(user, 'isEnabled'),
-        'isEnabled',
-        {
-          ...options,
-          item: 'isEnabled',
-          icons: [iconItemExtension, iconItemDisabled],
-          value: extension.isEnabled,
-          valueType: 'boolean',
-          valueOptions: {
-            type: 'boolean',
+    if (extension.isInstalled) {
+      subMenuIndex = subMenu.push(
+        menuMenuItemGenerateEditItemBasedOnValueType(
+          user,
+          currentIndex,
+          subMenuIndex,
+          translationsItemTextGet(user, 'isEnabled'),
+          'isEnabled',
+          {
+            ...options,
+            item: 'isEnabled',
+            icons: [iconItemExtension, iconItemDisabled],
+            value: extension.isEnabled,
+            valueType: 'boolean',
+            valueOptions: {
+              type: 'boolean',
+            },
           },
-        },
-      ),
-    );
-    subMenuIndex = subMenu.push({
-      index: `${currentIndex}.${subMenuIndex}`,
-      name: translationsItemCoreGet(user, cfgExtensionExecutionTimeout),
-      icon: iconItemEdit,
-      text: extensionsMenuItemDetailsExtension,
-      accessLevel: currentAccessLevel,
-      options: {...options},
-      submenu: extensionsMenuGenerateManageExtensionTimeout,
-    });
-    subMenuIndex = subMenu.push({
-      index: `${currentIndex}.${subMenuIndex}`,
-      name: translationsItemMenuGet(user, 'translation'),
-      icon: iconItemTranslation,
-      text: extensionsMenuItemDetailsExtension,
-      options: {...options, dataType: dataTypeTranslation, translationPart: idExtensions},
-      submenu: translationsMenuGenerateManageExtension,
-    });
+        ),
+      );
+      if (extension.isEnabled) {
+        subMenuIndex = subMenu.push(menuMenuItemGenerateEditItemBasedOnValueType(
+            user,
+            currentIndex,
+            subMenuIndex,
+            translationsItemTextGet(user, extension.isAvailable ? 'stop' : 'start'),
+            'startStop',
+            {
+              ...options,
+              item: extension.isAvailable ? 'stop' : 'start',
+              icons: [(extension.isAvailable ? iconItemStop : iconItemStart), iconItemDisabled],
+              value: true,
+              valueType: 'boolean',
+              valueOptions: {
+                type: 'boolean',
+              },
+            },
+          ),
+        );
+      } else {
+        subMenuIndex = subMenu.push(menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, {
+          ...options,
+          icon: iconItemUninstall,
+          mode: 'uninstall',
+          valueOptions: {
+            ...options.valueOptions,
+            deleteText: translationsItemTextGet(user, 'uninstall'),
+            deleteConfirmText: translationsItemTextGet(user, 'uninstall', 'confirm'),
+          }
+        }));
+      }
+      subMenuIndex = subMenu.push({
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: translationsItemCoreGet(user, cfgExtensionExecutionTimeout),
+        icon: iconItemEdit,
+        text: extensionsMenuItemDetailsExtension,
+        accessLevel: currentAccessLevel,
+        options: {...options},
+        submenu: extensionsMenuGenerateManageExtensionTimeout,
+      });
+      subMenuIndex = subMenu.push({
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: translationsItemMenuGet(user, 'translation'),
+        icon: iconItemTranslation,
+        text: extensionsMenuItemDetailsExtension,
+        options: {...options, dataType: dataTypeTranslation, translationPart: idExtensions},
+        submenu: translationsMenuGenerateManageExtension,
+      });
+    } else {
+      subMenuIndex = subMenu.push(menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, {...options}));
+    }
     subMenu.push({
       name: translationsItemTextGet(user, 'availableVersions'),
       index: `${currentIndex}.${subMenuIndex}`,
@@ -5582,14 +5636,18 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
       value: extension.isAvailable === true ? iconItemExtension : iconItemDisabled,
     },
     {
-      label: ` ${translationsItemTextGet(user, 'script')}`,
-      value: extension.scriptName,
-    },
-    {
       label: ` ${translationsItemTextGet(user, 'type')}`,
       value: translationsItemTextGet(user, extension.type),
     },
   );
+  if (typeof extension.scriptName === 'string' && extension.scriptName.length > 0) {
+    extensionAttributesArray.push(
+      {
+        label: ` ${translationsItemTextGet(user, 'script')}`,
+        value: extension.scriptName.replace(`${mainPrefix}.`, ''),
+      }
+    );
+  }
   if (typeof extension.options === 'object') {
     if (extension.type === extensionTypeAttributes) {
       const attributes = extension.options.attributes;
@@ -13985,16 +14043,16 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
 function menuMenuItemGenerateDeleteItem(user, upperItemIndex, itemIndex, options) {
   return {
     index: `${upperItemIndex}.${itemIndex}`,
-    name: `${translationsItemCoreGet(user, cmdItemDelete)}`,
-    icon: iconItemDelete,
+    name: `${options?.valueOptions?.deleteText || translationsItemCoreGet(user, cmdItemDelete)}`,
+    icon: options.icon || iconItemDelete,
     group: cmdItemDelete,
     command: cmdItemDelete,
-    options: {index: itemIndex},
+    options: {index: itemIndex, text: options?.valueOptions?.deleteInfoText},
     submenu: [
       {
         index: `${upperItemIndex}.${itemIndex}.0`,
-        name: `${translationsItemCoreGet(user, cmdItemDeleteConfirm)}`,
-        icon: iconItemDelete,
+        name: `${options?.valueOptions?.deleteConfirmText || translationsItemCoreGet(user, cmdItemDeleteConfirm)}`,
+        icon: options.icon || iconItemDelete,
         //cfgItem, typeOfOption, subMenuIndex
         command: cmdItemDeleteConfirm,
         options: options,
@@ -15889,7 +15947,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           }
         }
         messageTo(
-          `${instanceOfATM}_${extensionMenuId}`,
+          `${mainInstanceId}_${extensionMenuId}`,
           {
             user,
             id: extensionMenuId,
@@ -16053,7 +16111,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             }
           });
         messageTo(
-          `${instanceOfATM}_${extensionMenuId}`,
+          `${mainInstanceId}_${extensionMenuId}`,
           {
             user,
             id: extensionMenuId,
@@ -16091,7 +16149,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           extension = extensionsList?.[extensionId] || {};
         if (typeof extensionId === 'string') {
           messageTo(
-            `${instanceOfATM}_${extensionId}#properties`,
+            `${mainInstanceId}_${extensionId}#properties`,
             {
               user,
               id: `${extensionId}#properties`,
@@ -16778,7 +16836,7 @@ async function commandsUserInputProcess(user, userInputValue) {
   function stateOrCommandProcessed(user, result, isFromGetInput = false) {
     if (timer) clearTimeout(timer);
     cachedValueSet(user, cachedCurrentState, '');
-    telegramMessageDisplayPopUp(user, result.error ? result.error : translationsItemTextGet(user, 'MsgSuccess'));
+    telegramMessageDisplayPopUp(user, result.error ? result.error : translationsItemTextGet(user, msgSuccess));
     if (isFromGetInput) {
       menuMenuDraw(user, undefined, {
         clearBefore: user.userId !== user.chatId,
@@ -16801,7 +16859,7 @@ async function commandsUserInputProcess(user, userInputValue) {
     if (currentObject.common.write) {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgErrorNoResponse'));
+        telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgErrorNoResponse));
         errs(`Error! No response from setState() for ${stateId}`);
         menuMenuDraw(user);
       }, 4000);
@@ -16822,7 +16880,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             setState(stateId, stateValueToSet, setStateCallback);
           } else {
             warns(`Value '${stateValue}' not in the acceptable list ${jsonStringify(statePossibleValues.keys())}`);
-            setStateCallback(translationsItemTextGet(user, 'MsgValueNotInTheList'));
+            setStateCallback(translationsItemTextGet(user, msgValueNotInTheList));
           }
         } else if (currentStateType === 'number') {
           const possibleNumber = Number(stateValue);
@@ -16830,7 +16888,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             setState(stateId, possibleNumber, setStateCallback);
           } else {
             warns(`Unacceptable value '${possibleNumber}' for state conditions ${jsonStringify(currentObjectCommon)}`);
-            setStateCallback(translationsItemTextGet(user, 'MsgValueUnacceptable'));
+            setStateCallback(translationsItemTextGet(user, msgValueUnacceptable));
           }
         } else if (currentStateType === 'string') {
           if (typeof stateValue === 'string') {
@@ -16841,15 +16899,15 @@ async function commandsUserInputProcess(user, userInputValue) {
                 currentObjectCommon,
               )}`,
             );
-            setStateCallback(translationsItemTextGet(user, 'MsgValueUnacceptable'));
+            setStateCallback(translationsItemTextGet(user, msgValueUnacceptable));
           }
         } else {
           warns(`Unsupported object type: '${currentStateType}'`);
-          setStateCallback(translationsItemTextGet(user, 'MsgUnsupportedObjectType'));
+          setStateCallback(translationsItemTextGet(user, msgUnsupportedObjectType));
         }
       } else {
         warns(`Unacceptable value '${stateValue}' for state conditions ${jsonStringify(currentObject.common)}`);
-        setStateCallback(translationsItemTextGet(user, 'MsgValueUnacceptable'));
+        setStateCallback(translationsItemTextGet(user, msgValueUnacceptable));
       }
     }
   }
@@ -17004,7 +17062,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                     : Number(commandOptions.translationPart),
                 );
               } else {
-                telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgWrongFileOrFormat'));
+                telegramMessageWrongFileOrFormat(user);
               }
               break;
             }
@@ -17048,7 +17106,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             }
           }
           if (userInputToProcess === undefined) {
-            telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+            telegramMessageValueUnacceptable(user);
           } else if (
             typeof commandOptions?.valueOptions?.interimItemId === 'string' &&
             typeof commandOptions?.valueOptions?.interimCalculationMode === 'string' &&
@@ -17161,7 +17219,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                         `Unacceptable value '${userInputToProcess}' code conversion of attribute ` +
                           `${commandOptions.item} for function ${commandOptions.dataTypeExtraId}`,
                       );
-                      telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                      telegramMessageValueUnacceptable(user);
                     }
                     break;
                   }
@@ -17378,18 +17436,18 @@ async function commandsUserInputProcess(user, userInputValue) {
                         }
                       } else if (Number.isNaN(userInputToProcess)) {
                         warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                        telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                        telegramMessageValueUnacceptable(user);
                         threshold = undefined;
                       } else if (!checkNumberStateValue(commandOptions.state, Number(userInputToProcess))) {
                         warns(`Unacceptable value '${userInputToProcess}' for state conditions`);
-                        telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                        telegramMessageValueUnacceptable(user);
                         threshold = undefined;
                       } else {
                         const thresholdValue = Number(userInputToProcess),
                           thresholdId = `${thresholdValue}`;
                         if (thresholdsGetIndex(detailsOrThresholds, thresholdId) >= 0) {
                           warns(`Unacceptable value '${userInputToProcess}' - already exists such key!`);
-                          telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                          telegramMessageValueUnacceptable(user);
                           threshold = undefined;
                         } else {
                           if (!Array.isArray(detailsOrThresholds)) detailsOrThresholds = new Array();
@@ -17425,21 +17483,18 @@ async function commandsUserInputProcess(user, userInputValue) {
                           case 'value': {
                             if (Number.isNaN(userInputToProcess)) {
                               warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                              telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                              telegramMessageValueUnacceptable(user);
                               threshold = undefined;
                             } else if (!checkNumberStateValue(commandOptions.state, Number(userInputToProcess))) {
                               warns(`Unacceptable value '${userInputToProcess}' for state conditions`);
-                              telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                              telegramMessageValueUnacceptable(user);
                               threshold = undefined;
                             } else {
                               const thresholdValue = Number(userInputToProcess),
                                 thresholdId = `${thresholdValue}`;
                               if (thresholdsGetIndex(detailsOrThresholds, thresholdId) >= 0) {
                                 warns(`Unacceptable value '${userInputToProcess}' - already exists such key!`);
-                                telegramMessageDisplayPopUp(
-                                  user,
-                                  translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                );
+                                telegramMessageValueUnacceptable(user);
                                 threshold = undefined;
                               } else {
                                 threshold.value = thresholdValue;
@@ -17455,7 +17510,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                           case onTimeIntervalIndividualId: {
                             if (Number.isNaN(userInputToProcess)) {
                               warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                              telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                              telegramMessageValueUnacceptable(user);
                               threshold = undefined;
                             } else {
                               const thresholdValue = Number(userInputToProcess);
@@ -17540,11 +17595,11 @@ async function commandsUserInputProcess(user, userInputValue) {
                       if (triggerType === 'number') {
                         if (Number.isNaN(userInputToProcess)) {
                           warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                          telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                          telegramMessageValueUnacceptable(user);
                           triggers = undefined;
                         } else if (!checkNumberStateValue(commandOptions.state, Number(userInputToProcess))) {
                           warns(`Unacceptable value '${userInputToProcess}' for state conditions`);
-                          telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgValueUnacceptable'));
+                          telegramMessageValueUnacceptable(user);
                           triggers = undefined;
                         } else {
                           triggerValue = Number(userInputToProcess);
@@ -17614,20 +17669,14 @@ async function commandsUserInputProcess(user, userInputValue) {
                             case onTimeIntervalId: {
                               if (Number.isNaN(userInputToProcess)) {
                                 warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                                telegramMessageDisplayPopUp(
-                                  user,
-                                  translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                );
+                                telegramMessageValueUnacceptable(user);
                                 triggers = undefined;
                               } else {
                                 const triggerValue = Number(userInputToProcess);
                                 if (item === 'value') {
                                   if (!checkNumberStateValue(commandOptions.state, triggerValue)) {
                                     warns(`Unacceptable value '${userInputToProcess}' for state conditions`);
-                                    telegramMessageDisplayPopUp(
-                                      user,
-                                      translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                    );
+                                    telegramMessageValueUnacceptable(user);
                                     triggers = undefined;
                                   } else {
                                     const triggerIdPrefix = [
@@ -17656,19 +17705,13 @@ async function commandsUserInputProcess(user, userInputValue) {
                               if (targetStateType === 'number') {
                                 if (Number.isNaN(userInputToProcess)) {
                                   warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                                  telegramMessageDisplayPopUp(
-                                    user,
-                                    translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                  );
+                                  telegramMessageValueUnacceptable(user);
                                   triggers = undefined;
                                 } else {
                                   targetValue = Number(userInputToProcess);
                                   if (!checkNumberStateValue(trigger.targetState, targetValue, targetStateObject)) {
                                     warns(`Unacceptable value '${targetValue}' for state conditions`);
-                                    telegramMessageDisplayPopUp(
-                                      user,
-                                      translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                    );
+                                    telegramMessageValueUnacceptable(user);
                                     triggers = undefined;
                                   }
                                 }
@@ -17698,19 +17741,13 @@ async function commandsUserInputProcess(user, userInputValue) {
                                       if (itemStateType === 'number') {
                                         if (Number.isNaN(userInputToProcess)) {
                                           warns(`Unacceptable value '${userInputToProcess}' for number conditions`);
-                                          telegramMessageDisplayPopUp(
-                                            user,
-                                            translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                          );
+                                          telegramMessageValueUnacceptable(user);
                                           triggers = undefined;
                                         } else {
                                           itemValue = Number(userInputToProcess);
                                           if (!checkNumberStateValue(trigger.targetState, itemValue, itemStateObject)) {
                                             warns(`Unacceptable value '${itemValue}' for state conditions`);
-                                            telegramMessageDisplayPopUp(
-                                              user,
-                                              translationsItemTextGet(user, 'MsgValueUnacceptable'),
-                                            );
+                                            telegramMessageValueUnacceptable(user);
                                             triggers = undefined;
                                           }
                                         }
@@ -17795,32 +17832,62 @@ async function commandsUserInputProcess(user, userInputValue) {
                   extension = extensionsList[extensionId],
                   item = commandOptions.item;
                 if (typeof extension === 'object' && typeof item === 'string') {
-                  if (item === 'isEnabled' && typeof userInputToProcess === 'boolean') {
-                    if (typeof extension[item] === 'boolean') {
-                      extension[item] = !extension[item];
-                    } else {
-                      extension[item] = userInputToProcess;
-                    }
-                    if (
-                      typeof extension['functionId'] === 'string' &&
-                      extension['functionId'].length > 0 &&
-                      extension[item] === false
-                    ) {
-                      const functionsList = enumerationsList[dataTypeFunction].list,
-                        functionCurrent = functionsList?.[extension['functionId']];
-                      if (typeof functionCurrent === 'object') {
-                        functionCurrent['isEnabled'] = false;
-                        enumerationsSave(dataTypeFunction);
+                  if (typeof userInputToProcess === 'boolean') {
+                    switch (item) {
+                      case 'isEnabled': {
+                        if (typeof extension[item] === 'boolean') {
+                          extension[item] = !extension[item];
+                        } else {
+                          extension[item] = userInputToProcess;
+                        }
+                        if (
+                          typeof extension['functionId'] === 'string' &&
+                          extension['functionId'].length > 0 &&
+                          extension[item] === false
+                        ) {
+                          const functionsList = enumerationsList[dataTypeFunction].list,
+                            functionCurrent = functionsList?.[extension['functionId']];
+                          if (typeof functionCurrent === 'object') {
+                            functionCurrent['isEnabled'] = false;
+                            enumerationsSave(dataTypeFunction);
+                          }
+                        }
+                        extensionsSave();
+                        break;
+                      }
+                      case 'start': {
+                        const menuPositionSave = [...menuPositionCurrent];
+                        runScriptAsync(extension.scriptName).then(() => {
+                          setTimeout(() => {
+                            menuMenuDraw(user, menuPositionSave);
+                            }, configOptions.getOptionValue(cfgExtensionExecutionTimeout)
+                          );
+                          telegramMessageSuccess(user);
+                        }).catch((error) => {
+                          telegramMessageError(user);
+                          warns(`${extension.scriptName} not started, error: ${error}!`);
+                        });
+                        break;
+                      }
+                      case 'stop': {
+                        const menuPositionSave = [...menuPositionCurrent];
+                        stopScriptAsync(extension.scriptName).then(() => {
+                          telegramMessageSuccess(user);
+                          extension.isAvailable = false;
+                          extensionsSave();
+                          menuMenuDraw(user, menuPositionSave);
+                        });
+                        break;
                       }
                     }
-                    extensionsSave();
-                  } else if (item === 'timeout' && typeof userInputToProcess === 'number') {
+                  } else if (typeof userInputToProcess === 'number' && item === 'timeout') {
                     extension[item] = userInputToProcess;
                     extensionsSave();
                   }
                 }
                 break;
               }
+
               case dataTypeExternal: {
                 const interimValues = cachedValueGet(user, cachedInterimValue) || {},
                   externalValueId = commandOptions?.valueOptions?.externalValueId || '',
@@ -17969,9 +18036,12 @@ async function commandsUserInputProcess(user, userInputValue) {
                       });
                     } else {
                       const extension = extensionsList[extensionId];
-                      extension.tag = tag;
-                      extension.version = version;
                       createScriptObject(script, scriptContent, extension.isAvailable).then((id) => {
+                        extension.tag = tag;
+                        extension.version = version;
+                        extension.isInstalled = true;
+                        extension.scriptName = id;
+                        extensionsSave();
                         logs(`Script created: ${id}`, true);
                         menuPositionCurrent.splice(-1, 1);
                         menuMenuDraw(user, menuPositionCurrent);
@@ -18347,7 +18417,7 @@ async function commandsUserInputProcess(user, userInputValue) {
         logs(`otherCommands.external:\n- commandOptions = ${jsonStringify(commandOptions)}`, _l);
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
-          telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgErrorNoResponse'));
+          telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgErrorNoResponse));
           errs(
             `Error!` +
               ` No response from external command ${commandOptions.command} for function ${commandOptions.function}` +
@@ -18360,7 +18430,7 @@ async function commandsUserInputProcess(user, userInputValue) {
         );
         menuMenuDraw(user);
         messageTo(
-          `${instanceOfATM}_${commandOptions.command}`,
+          `${mainInstanceId}_${commandOptions.command}`,
           {
             user,
             id: commandOptions.command,
@@ -19015,11 +19085,11 @@ async function commandsUserInputProcess(user, userInputValue) {
                         );
                         menuMenuDraw(user, menuPosition);
                       } else {
-                        telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgWrongFileOrFormat'));
+                        telegramMessageWrongFileOrFormat(user);
                       }
                     } else {
                       warns(`Can't load locales from repository! Error is ${jsonStringify(error)}.`);
-                      telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgWrongFileOrFormat'));
+                      telegramMessageWrongFileOrFormat(user);
                     }
                   },
                 );
@@ -19357,13 +19427,13 @@ async function commandsUserInputProcess(user, userInputValue) {
           case dataTypeBackup: {
             backupFileDelete(commandOptions.fileName)
               .then(() => {
-                telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgSuccess'));
+                telegramMessageSuccess(user);
                 const currentMenuPosition = cachedValueGet(user, cachedMenuItem);
                 currentMenuPosition.splice(-2, 2);
                 menuMenuDraw(user, currentMenuPosition);
               })
               .catch((_error) => {
-                telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgError'));
+                telegramMessageError(user);
               });
             menuPositionCurrent = undefined;
             break;
@@ -19397,6 +19467,51 @@ async function commandsUserInputProcess(user, userInputValue) {
                     menuPositionCurrent.splice(-2, 2);
                   }
                 }
+              }
+            }
+            break;
+          }
+
+          case dataTypeExtension: {
+            const extensionId = commandOptions.extensionId,
+              extension = extensionsList[extensionId],
+              mode = commandOptions.mode;
+            if  (typeof extension === 'object') {
+              menuPositionCurrent.splice(-2, 2);
+              if (mode === 'uninstall') {
+                const script = extension.scriptName,
+                  menuPositionSave = [...menuPositionCurrent],
+                  unintstallFinalize = () => {
+                    const basicInfo = {
+                      isInstalled: false,
+                      type: extension.type,
+                      external: extension.external,
+                      icon: extension.icon,
+                      name: extension.name,
+                    };
+                    if (typeof extension.versionRemote === 'object') {
+                      basicInfo.versionRemote = {...extension.versionRemote};
+                    }
+                    extensionsList[extensionId] = basicInfo;
+                    extensionsSave();
+                    menuMenuDraw(user, menuPositionSave);
+                  };
+                if (typeof script === 'string' && script.length > 0) {
+                  existsObjectAsync(script).then((exists) => {
+                    if (exists) {
+                      deleteObjectAsync(script).finally(() => {
+                        unintstallFinalize();
+                      });
+                    } else {
+                      unintstallFinalize();
+                    }
+                  }).catch(() => {
+                    unintstallFinalize();
+                  });
+                }
+              } else {
+                delete extensionsList[extensionId];
+                extensionsSave();
               }
             }
             break;
@@ -19501,7 +19616,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             ) {
               menuCacheClearAt(user, menuPositionCurrent);
             } else {
-              telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgSuccess'));
+              telegramMessageSuccess(user);
             }
             break;
           }
@@ -19516,9 +19631,9 @@ async function commandsUserInputProcess(user, userInputValue) {
                 },
                 commandOptions.updateMode,
               );
-              telegramMessageDisplayPopUp(user, updateTranslationResult || translationsItemTextGet(user, 'MsgSuccess'));
+              telegramMessageDisplayPopUp(user, updateTranslationResult || translationsItemTextGet(user, msgSuccess));
             } else {
-              telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgWrongFileOrFormat'));
+              telegramMessageWrongFileOrFormat(user);
             }
             menuPositionCurrent.splice(-2);
             break;
@@ -19894,11 +20009,11 @@ async function commandsUserInputProcess(user, userInputValue) {
                     const currentMenuPosition = cachedValueGet(user, cachedMenuItem);
                     menuCacheClearAt(user, menuPositionCurrent);
                     currentMenuPosition.push(1);
-                    telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgSuccess'));
+                    telegramMessageSuccess(user);
                     menuMenuDraw(user, currentMenuPosition);
                   })
                   .catch((_error) => {
-                    telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgError'));
+                    telegramMessageError(user);
                   });
                 menuPositionCurrent = undefined;
                 break;
@@ -19908,12 +20023,12 @@ async function commandsUserInputProcess(user, userInputValue) {
                 menuPositionCurrent = undefined;
                 backupRestore(commandOptions.fileName, commandOptions.item)
                   .then(() => {
-                    telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgSuccess'));
+                    telegramMessageSuccess(user);
                     const currentMenuPosition = cachedValueGet(user, cachedMenuItem);
                     if (commandOptions.item === backupItemAll) currentMenuPosition.splice(-1);
                     menuMenuDraw(user, currentMenuPosition);
                   })
-                  .catch(() => telegramMessageDisplayPopUp(user, translationsItemTextGet(user, 'MsgError')));
+                  .catch(() => telegramMessageError(user));
                 break;
               }
 
@@ -20817,6 +20932,42 @@ function telegramMessageDisplayPopUp(user, text, showAlert = false) {
   }
 }
 
+/**
+ * This function sends pop-up message with the success text.
+ * @param {object} user - The user object.
+ * @param {boolean=} showAlert - The show alert attribute.
+ **/
+function telegramMessageSuccess(user, showAlert = false){
+  telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgSuccess), showAlert);
+}
+
+/**
+ * This function sends pop-up message with the error text.
+ * @param {object} user - The user object.
+ * @param {boolean=} showAlert - The show alert attribute.
+ **/
+function telegramMessageError(user, showAlert = false){
+  telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgError), showAlert);
+}
+
+/**
+ * This function sends pop-up message with the wrong file or format text.
+ * @param {object} user - The user object.
+ * @param {boolean=} showAlert - The show alert attribute.
+ **/
+function telegramMessageWrongFileOrFormat(user, showAlert = false){
+  telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgWrongFileOrFormat), showAlert);
+}
+
+/**
+ * This function sends pop-up message with the value unacceptable text.
+ * @param {object} user - The user object.
+ * @param {boolean=} showAlert - The show alert attribute.
+ **/
+function telegramMessageValueUnacceptable(user, showAlert = false){
+  telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgValueUnacceptable), showAlert);
+}
+
 //*** send messages to Telegram - end ***//
 
 //*** Telegram interaction - begin ***//
@@ -21358,7 +21509,6 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
                             tag: newest.tag,
                             version: newest.version,
                           });
-                          logs(message, _l);
                           userIds.forEach((userId) => {
                             const user = telegramGenerateUserObjectFromId(userId);
                             if (configOptions.getOptionValue(cfgNotifyAboutUpdates, user)) {
@@ -21408,7 +21558,6 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
                                   (typeof extension.versionRemote !== 'object'
                                     ? `${extension.name} is available`
                                     : `${extension.name} has new update`) + `: ${newest.tag}(${newest.version})!`;
-                                logs(`${message}`, _l);
                                 const userIds = [...usersInMenu.getUsers(), ...telegramActiveChatGroups];
                                 userIds.forEach((userId) => {
                                   const user = telegramGenerateUserObjectFromId(userId);
@@ -21607,6 +21756,7 @@ async function autoTelegramMenuUpdatesAvailableMenuGenerate(user, menuItemToProc
       .catch((error) => {
         errs(`Can't get tags from repository: ${error}`);
         if (error.message.includes('403')) {
+          telegramMessageError(user, true);
           resolve([
             {
               name: 'Github API rate limit exceeded!',
@@ -21661,13 +21811,10 @@ function autoTelegramMenuUpdateConfirmMenuGenerate(user, menuItemToProcess) {
  * @returns {object} - The defaults for the Auto Telegram Menu instance.
  **/
 function autoTelegramMenuInstanceDefaultsGet() {
-  const prefixATM = `0_userdata.${instance}.telegram_automenu`,
-    targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
-    targetFolder = targetScriptPrefix.replace('script.js.', '');
-  instanceOfATM = targetFolder.replaceAll('.', '_');
-  const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`;
+  const prefixATM = `0_userdata.${instance}.telegram_automenu`;
+  const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${mainInstanceId}`;
   let defaultsATM;
-  if (instanceOfATM.length > 0 && existsState(defaultsATMId)) {
+  if (mainInstanceId.length > 0 && existsState(defaultsATMId)) {
     const defaultsATMString = getState(defaultsATMId)?.val;
     if (typeof defaultsATMString === 'string' && defaultsATMString.length) {
       try {
@@ -21678,7 +21825,7 @@ function autoTelegramMenuInstanceDefaultsGet() {
     } else {
       errs(`The defaultsATM from ${defaultsATMId} is empty!`);
     }
-  } else if (instanceOfATM.length === 0) {
+  } else if (mainInstanceId.length === 0) {
     errs(
       `Script runs from the wrong location - root of scripts "store"!` +
         `Please run the ATMInstaller script from the any folder!`,
@@ -21690,11 +21837,8 @@ function autoTelegramMenuInstanceDefaultsGet() {
 }
 
 async function autoTelegramMenuInstanceDefaultsSet(defaults) {
-  const prefixATM = `0_userdata.${instance}.telegram_automenu`,
-    targetScriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
-    targetFolder = targetScriptPrefix.replace('script.js.', '');
-  instanceOfATM = targetFolder.replaceAll('.', '_');
-  const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${instanceOfATM}`,
+  const prefixATM = `0_userdata.${instance}.telegram_automenu`;
+  const defaultsATMId = `${prefixATM}.defaults.ATMInstance_${mainInstanceId}`,
     defaultsString = jsonStringify(defaults);
   return new Promise((resolve, reject) => {
     if (typeof defaults === 'object' && typeof defaults.telegramInstance === 'number') {
@@ -21967,13 +22111,10 @@ function httpGetAsyncLocal(urlInput, options = {}) {
  * @param {boolean=} enabled - The script run after create boolean selector.
  **/
 async function createScriptObject(script, code, enabled = false) {
-  const scriptPrefix = scriptName.split('.').slice(0, -1).join('.'),
-    scriptFolder = scriptPrefix.replace('script.js.', ''),
-    instanceId = scriptFolder.replaceAll('.', '_'),
-    adapterInstance = `system.adapter.javascript.${instance}`,
+  const adapterInstance = `system.adapter.javascript.${instance}`,
     scriptId = script.replace('.js', ''),
     scriptObject = {
-      _id: `${scriptPrefix}.${scriptId}`,
+      _id: `${mainPrefix}.${scriptId}`,
       type: 'script',
       common: {
         name: scriptId,
@@ -21992,7 +22133,7 @@ async function createScriptObject(script, code, enabled = false) {
         errs(errorMessage);
         reject(new Error(errorMessage));
       } else {
-        logs(`Instance ${instanceId} of the Auto Telegram Menu script('${scriptObject._id}') is created!`);
+        logs(`Instance ${mainInstanceId} of the Auto Telegram Menu script('${scriptObject._id}') is created!`);
         resolve(scriptObject._id);
       }
     });

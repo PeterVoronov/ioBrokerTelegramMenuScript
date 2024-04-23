@@ -2,7 +2,7 @@
  * Script Name: ATM Extension Pet Feeder Tuya
  * Version: 1.1.0
  * Created Date: 2024-02-19
- * Last Updated: 2024-04-16
+ * Last Updated: 2024-04-23
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -41,13 +41,8 @@ function autoTelegramMenuExtensionPetFeeder() {
     instanceOfATM = '';
   const extensionsTimeout = 500,
     extensionId = 'petFeederTuya',
-    extensionRepository = {
-      url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-      tag: 'v0.9.5-dev',
-      baseFolder: `/extensions/${extensionId}`,
-      scriptName: 'ATMExtensionPetFeederTuya.js',
-      localesFolder: `/extensions/${extensionId}/locales`,
-    },
+    extensionType = 'attributes',
+    extensionIcon = '🐈',
     idAttributes = 'attributes',
     idSchedule = 'schedule',
     idManualFeed = 'manualFeed',
@@ -65,11 +60,10 @@ function autoTelegramMenuExtensionPetFeeder() {
     },
     extensionInfo = {
       id: extensionId,
-      type: 'attributes',
-      icon: '🐈',
+      type: extensionType,
+      icon: extensionIcon,
       options: {
         attributes: extensionAttributes,
-        repository: extensionRepository,
         stateAssignment: 'exact',
       },
       scriptName: scriptName,

@@ -2,7 +2,7 @@
  * Script Name: ATM Extension ZigBee
  * Version: 1.1.0
  * Created Date: 2023-02-29
- * Last Updated: 2024-04-16
+ * Last Updated: 2024-04-23
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: function
@@ -28,22 +28,16 @@ function autoTelegramMenuExtensionZigBee() {
     instanceOfATM = '';
   const extensionsTimeout = 500,
     extensionId = 'zigbee',
+    extensionType = 'function',
+    extensionsIcon = '⚡',
     extensionMenuId = 'zigbeeManageMenu',
-    extensionRepository = {
-      url: 'https://github.com/PeterVoronov/ioBrokerTelegramMenuScript',
-      tag: 'v0.9.5-dev',
-      baseFolder: `/extensions/${extensionId}`,
-      scriptName: 'ATMExtensionZigBee.js',
-      localesFolder: `/extensions/${extensionId}/locales`,
-    },
     extensionInfo = {
       id: extensionId,
       nameTranslationId: 'ZigBee',
-      icon: '⚡',
-      type: 'function',
+      icon: extensionsIcon,
+      type: extensionType,
       options: {
         state: extensionMenuId,
-        repository: extensionRepository,
       },
       scriptName: scriptName,
       translationsKeys: [
