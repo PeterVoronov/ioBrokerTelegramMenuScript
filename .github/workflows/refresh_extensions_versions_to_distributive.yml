@@ -21,13 +21,13 @@ jobs:
       #  env:
       #    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - id: extract_versions
-        name: Check versions and update distributive.json if needed
+        name: 'Checks the versions and update distributive.json if needed'
         uses: ./.github/actions/extensions-versions-to-distributive
         with:
           git_user_name: github-actions
           git_user_email: github-actions@github.com
       - id: push
-        name: Push changes
+        name: 'Push changes'
         if: steps.extract_versions.outputs.is_commit_available == 'true'
         run: |
           git push
