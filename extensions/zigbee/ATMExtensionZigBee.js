@@ -1,12 +1,15 @@
 /**
  * Script Name: ATM Extension ZigBee
- * Version: 1.1.0
+ * Version: 1.2.0
+ * Main Script Version: 0.9.5
+ * Downgradable To: 1.1.0
  * Created Date: 2023-02-29
  * Last Updated: 2024-04-23
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: function
  * Description: This script is an extension for Auto Telegram Menu script. It allows to manage ioBroker ZigBee adapter.
+ * Description Short: This script is an extension for Auto Telegram Menu script to manage ioBroker ZigBee adapter.
  * Prerequisites:
  *  - Auto Telegram Menu script should be installed.
  *  - ioBroker ZigBee adapter should be installed and configured.
@@ -29,12 +32,12 @@ function autoTelegramMenuExtensionZigBee() {
   const extensionsTimeout = 500,
     extensionId = 'zigbee',
     extensionType = 'function',
-    extensionsIcon = '⚡',
+    extensionIcon = '⚡',
     extensionMenuId = 'zigbeeManageMenu',
     extensionInfo = {
       id: extensionId,
       nameTranslationId: 'ZigBee',
-      icon: extensionsIcon,
+      icon: extensionIcon,
       type: extensionType,
       options: {
         state: extensionMenuId,

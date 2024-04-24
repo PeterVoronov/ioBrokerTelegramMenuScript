@@ -1,8 +1,10 @@
 /**
  * Script Name: ATM Extension Scheduler
- * Version: 1.1.1
+ * Version: 1.2.0
+ * Main Script Version: 0.9.5
+ * Downgradable To: 1.1.0
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-23
+ * Last Updated: 2024-04-24
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -14,6 +16,7 @@
  *  - `schedules` - to display the schedules assigned by ioBroker.scheduler adapter to the state.
  * Description:  This extension is used to control the schedules assigned by Scheduler adapter to the
  * device states.
+ * Description Short: This is an extension of Scheduler adapter functionality for Auto Telegram Menu script.
  * Prerequisites:
  *  - The Auto Telegram Menu script should be installed.
  *  - The Scheduler ioBroker adapter should be installed and configured.

@@ -1,13 +1,16 @@
 /**
  * Script Name: ATM Extension AccuWeather
- * Version: 1.1.0
+ * Version: 1.2.0
+ * Main Script Version: 0.9.5
+ * Downgradable To: 1.0.0
  * Created Date: 2022-12-15
- * Last Updated: 2024-04-23
+ * Last Updated: 2024-04-24
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: function
  * Description: This script is an extension for Auto Telegram Menu script. It allows to get weather forecast from
  * AccuWeather as appropriate submenu of the "main" script.
+ * Description Short: This is an extension for Auto Telegram Menu script to get weather forecast from AccuWeather.
  * Prerequisites:
  * - Auto Telegram Menu script should be installed.
  * - ioBroker AccuWeather adapter should be installed and configured.

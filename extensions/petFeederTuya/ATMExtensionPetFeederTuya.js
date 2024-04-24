@@ -1,8 +1,10 @@
 /**
  * Script Name: ATM Extension Pet Feeder Tuya
- * Version: 1.1.0
+ * Version: 1.2.0
+ * Main Script Version: 0.9.5
+ * Downgradable To: 1.1.0
  * Created Date: 2024-02-19
- * Last Updated: 2024-04-23
+ * Last Updated: 2024-04-24
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
@@ -13,6 +15,7 @@
  *  - `schedule` - to show the Pet Feeder schedule.
  * Description:  To provide additional `buttons` and `attributes` to the Auto Telegram Menu script to control
  * the Tuya Pet Feeders.
+ * Description Short: This script is an extension for the Auto Telegram Menu script to control the Tuya Pet Feeders.
  * Prerequisites:
  *  - The Auto Telegram Menu script should be installed.
  *  - The Tuya ioBroker adapter should be installed and configured.
