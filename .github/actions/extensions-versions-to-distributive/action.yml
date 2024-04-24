@@ -16,6 +16,8 @@ inputs:
 outputs:
   is_commit_available: # output will be available to future steps
     description: 'The indicator of availability the commit after versions extract.'
+  is_dry_run_successful: # output will be available to future steps
+    description: 'The indicator of successful dry run.'
 runs:
   using: 'node18'
   main: 'dist/index.js'

@@ -1,234 +1,277 @@
-const core = require('@actions/core');
-const path = require('path');
-const git = require('isomorphic-git');
-const fs = require('fs');
-const glob = require('glob');
+import {add, commit} from 'isomorphic-git';
+import {error as coreError, getInput, setFailed, setOutput, notice} from '@actions/core';
+import {basename} from 'path';
+import {access, readFile, constants as fsConstants} from 'fs';
+import {glob} from 'glob';
 
-const
-  isAdded = '*added',
-  isModified = '*modified',
-  isDeleted = '*deleted',
-  isOpsSymbol = {
-    [isAdded]: '+',
-    [isModified]: '*',
-    [isDeleted]: '-',
-  };
+const extensionParseRegExps = {
+    id: /^*\s+extensionId\s*=\s*'(.+)'[,;]\s*$/,
+    type: /^*\s+extensionType\s*=\s*'(.+)'[,;]\s*$/,
+    name: /^*\s+Script Name:\s*(.*)\s*$/,
+    version: /^*\s+Version:\s*(\d+\.\d+\.\d+)\s*$/,
+    updated: /^*\sLast Updated:\s*(\d{4}-\d{2}-\d{2})\s*$/,
+    mainScriptVersion: /^*\s+MainScriptVersion:\s*(\d+\.\d+\.\d+)\s*$/,
+    downgradableTo: /^*\s+DowngradableTo:\s*(\d+\.\d+\.\d+)\s*$/,
+    icon: /^*\s+extensionIcon\s*=\s*'(.+)'[,;]\s*$/,
+    author: /^*\s+Author:\s*(.*)\s*$/,
+    description: /^*\s+Short Description:\s*(.*)\s*$/,
+  },
+  extensionsScriptsPattern = 'extensions/*/*.js',
+  distributiveFileName = 'distributive.json';
 
-function translationSortAndFill(translationObject, translationPrefix) {
-  const sortedTranslation = {};
-  Object.keys(translationObject).sort().forEach(translationId => {
-    const currentId = translationPrefix ? [translationPrefix, translationId].join('.') : translationId;
-    if (typeof translationObject[translationId] === 'object') {
-      sortedTranslation[translationId] = translationSortAndFill(translationObject[translationId], currentId);
-    }
-    else {
-      sortedTranslation[translationId] = translationObject[translationId] ? translationObject[translationId] : currentId;
-    }
-  });
-  return sortedTranslation;
-}
-
-function translationToPlain(translationObject, translationPrefix) {
-  const translationPlain = {};
-  Object.keys(translationObject).forEach(translationId => {
-    const currentId = translationPrefix ? [translationPrefix, translationId].join('.') : translationId;
-    if (typeof translationObject[translationId] === 'object') {
-      const inheritedPlain = translationToPlain(translationObject[translationId], translationId);
-      Object.keys(inheritedPlain).forEach(inheritedTranslationId => {
-        translationPlain[inheritedTranslationId] = inheritedPlain[inheritedTranslationId];
-      });
-    }
-    else {
-      translationPlain[currentId] = translationObject[translationId];
-    }
-  });
-  return translationPlain;
+function gatherExtensionsInfo(extensionsFilesArray, extensionsInfo) {
+  if (extensionsFilesArray.length > 0) {
+    const extensionFile = extensionsFilesArray.shift();
+    access(extensionFile, fsConstants.R_OK, (error) => {
+      if (error) {
+        return processExtensionFile(extensionsFilesArray, extensionsInfo);
+      } else {
+        readFile(extensionFile, (error, data) => {
+          if (error) {
+            return processExtensionFile(extensionsFilesArray, extensionsInfo);
+          } else {
+            try {
+              const extensionInfo = {},
+                attributesToParse = Object.keys(extensionParseRegExps);
+              Object.keys(attributesToParse).forEach((regExpId) => {
+                const regExp = extensionParseRegExps[regExpId];
+                const regExpMatch = regExp.exec(data);
+                if (regExpMatch && regExpMatch.length === 2 && regExpMatch[1]) {
+                  extensionInfo[regExpId] = regExpMatch[1];
+                }
+              });
+              if (attributesToParse.length === Object.keys(extensionParseRegExps).length) {
+                extensionInfo['external'] = false;
+                extensionInfo['path'] = extensionInfo['id'];
+                extensionInfo['script'] = basename(extensionFile);
+                extensionsInfo.push(extensionInfo);
+                return processExtensionFile(extensionsFilesArray, extensionsInfo);
+              } else {
+                return processExtensionFile(extensionsFilesArray, extensionsInfo);
+              }
+            } catch (error) {
+              return processExtensionFile(extensionsFilesArray, extensionsInfo);
+            }
+          }
+        });
+      }
+    });
+  } else {
+    return extensionsInfo;
+  }
 }
 
 // most @actions toolkit packages have async methods
 async function run() {
   const dir = process.cwd();
-  const foldersToAddToGit = {};
   try {
-    let
-      sourceTranslationsPattern, transformedTranslationsRelativePathAndPattern;
-    try {
-      sourceTranslationsPattern = core.getInput('source_translations_pattern', { required: true });
-      try {
-        transformedTranslationsRelativePathAndPattern = core.getInput('transformed_translations_relative_path_and_pattern', { required: true });
-        let gitUserName = core.getInput('git_user_name');
-        if (! gitUserName) gitUserName = 'github-actions';
-        let gitUserMail = core.getInput('git_user_mail');
-        if (! gitUserMail) gitUserMail = 'github-actions@github.com';
-        let isDryRun = core.getInput('dry_run');
-        if ((! isDryRun) || (isDryRun !== 'true')) {
-          isDryRun = false;
+    let gitUserName = getInput('git_user_name');
+    if (!gitUserName) gitUserName = 'github-actions';
+    let gitUserMail = getInput('git_user_mail');
+    if (!gitUserMail) gitUserMail = 'github-actions@github.com';
+    let isDryRun = getInput('dry_run');
+    if (!isDryRun || isDryRun !== 'true') {
+      isDryRun = false;
+    } else {
+      isDryRun = true;
+    }
+    glob(extensionsScriptsPattern, (error, extensionsFilesArray) => {
+      if (error) {
+        if (isDryRun) {
+          notice(
+            `Can't find extensions files by pattern '${extensionsScriptsPattern}'. Error is ${JSON.stringify(error)}.`,
+          );
+          setOutput('is_dry_run_successful', 'false');
+        } else {
+          coreError(
+            `Can't find extensions files by pattern '${extensionsScriptsPattern}'. Error is ${JSON.stringify(error)}.`,
+          );
+          setFailed(
+            `Can't find extensions files by pattern '${extensionsScriptsPattern}'. Error is ${JSON.stringify(error)}.`,
+          );
         }
-        else {
-          isDryRun = true;
-        }
-        console.log(`Source translations pattern = ${sourceTranslationsPattern}!`);
-        console.log(`Transformed translation pattern =  ${transformedTranslationsRelativePathAndPattern}!`);
-        const sourceFileRegExp = new RegExp(path.basename(sourceTranslationsPattern).replace(/\?/g,'.'));
-        sourceTranslationsPattern = sourceTranslationsPattern.replace(/[()]/g, '');
-        const
-          transformedTranslationsRelativePath = path.dirname(transformedTranslationsRelativePathAndPattern),
-          transformedTranslationsPattern = path.basename(transformedTranslationsRelativePathAndPattern);
-        const sourceFilesArray = glob.sync(sourceTranslationsPattern);
-        if (sourceFilesArray && sourceFilesArray.length) {
-          for (const sourceFullPath of sourceFilesArray) {
-            const
-              sourceFolder = path.dirname(sourceFullPath),
-              sourceFileName = path.basename(sourceFullPath),
-              sourceFileMask = sourceFileRegExp.exec(sourceFileName);
-            if (sourceFileMask && (sourceFileMask.length === 2) && sourceFileMask[1]) {
-              const
-                translationLanguageId = sourceFileMask[1],
-                transformedFolder = path.join(sourceFolder, transformedTranslationsRelativePath),
-                transformedFileName = transformedTranslationsPattern.replace('$language$', translationLanguageId),
-                transformedFullPath= path.join(transformedFolder, transformedFileName),
-                sourceFileStatus = await git.status({ fs, dir, filepath: sourceFullPath });
-                console.log(`${sourceFullPath} status = ${sourceFileStatus}`);
-                if ((!fs.existsSync(transformedFullPath)) || ([isAdded, isModified].includes(sourceFileStatus))) {
-                  console.log(`File to create/update: '${transformedFullPath}'`);
-                  const transformedFileStatus = fs.existsSync(transformedFullPath) ? isModified : isAdded;
-                  try {
-                    const translationSourceRaw = fs.readFileSync(sourceFullPath);
-                    try {
-                      const translationSource = JSON.parse(translationSourceRaw);
-                      if ((typeof translationSource === 'object') && Object.keys(translationSource).length) {
-                        const
-                          translationSorted = translationSortAndFill(translationSource, ''),
-                          translationTransformed = {
-                            type: 'telegramMenuTranslation',
-                            language: translationLanguageId,
-                            version: '1.0',
-                            translation: translationSorted
-                          },
-                          translationTransformedJSON = JSON.stringify(translationTransformed, null, 2),
-                          changedKeys = {};
-                        if (fs.existsSync(transformedFullPath)) {
-                          const transformedOldRaw = fs.readFileSync(transformedFullPath);
-                          try {
-                            const translationOld = JSON.parse(transformedOldRaw);
-                            if (translationOld && translationOld.hasOwnProperty('translation')) {
-                              const
-                                translationOldPlain = translationToPlain(translationOld['translation'], ''),
-                                translationPlain = translationToPlain(translationSorted, '');
-                              Object.keys(translationOldPlain).forEach(key => {
-                                if (translationPlain.hasOwnProperty(key) && (translationOldPlain[key] !== translationPlain[key])) {
-                                  changedKeys[key] = isModified;
-                                }
-                                else if (! translationPlain.hasOwnProperty(key)) {
-                                  changedKeys[key] = isDeleted;
-                                }
-                              });
-                              Object.keys(translationPlain).forEach(key => {
-                                if (! translationOldPlain.hasOwnProperty(key)) {
-                                  changedKeys[key] = isAdded;
-                                }
-                              });
+      } else if (Array.isArray(extensionsFilesArray)) {
+        const extensionsInfo = gatherExtensionsInfo(extensionsFilesArray, []);
+        access(distributiveFileName, fsConstants.W_OK, (error) => {
+          if (error) {
+            if (isDryRun) {
+              notice(`Can't find (or open for writing) distributive file '${distributiveFileName}'.`);
+              setOutput('is_dry_run_successful', 'false');
+            } else {
+              coreError(`Can't find (or open for writing) distributive file '${distributiveFileName}'.`);
+              setFailed(`Can't find (or open for writing) distributive file '${distributiveFileName}'.`);
+            }
+          } else {
+            readFile(distributiveFileName, (error, data) => {
+              if (error) {
+                if (isDryRun) {
+                  notice(`Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+                  setOutput('is_dry_run_successful', 'false');
+                } else {
+                  coreError(
+                    `Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
+                  );
+                  setFailed(
+                    `Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
+                  );
+                }
+              } else {
+                try {
+                  const distributive = JSON.parse(data);
+                  const distributiveExtensions = distributive['extensions'];
+                  if (distributiveExtensions) {
+                    let commitMessage = '`distributive.json` file is updated:\n';
+                    const distributiveExtensionsIds = distributiveExtensions.map((extension) => extension['id']),
+                      extensionsInfoIds = extensionsInfo.map((extension) => extension['id']);
+                    const newExtensions = extensionsInfo.filter(
+                        (extension) => !distributiveExtensionsIds.includes(extension['id']),
+                      ),
+                      updatedExtensions = extensionsInfo.filter((extension) =>
+                        distributiveExtensionsIds.includes(extension['id']),
+                      ),
+                      removedExtensions = distributiveExtensions.filter(
+                        (extension) => !extensionsInfoIds.includes(extension['id']),
+                      );
+                    if (newExtensions.length) {
+                      commitMessage += ' - new extensions are added:\n';
+                      newExtensions.forEach((extension) => {
+                        commitMessage += `   - ${extension['name']}\n`;
+                        commitMessage += `     - ${extension['id']}\n`;
+                        commitMessage += `     - ${extension['version']}\n`;
+                        commitMessage += `     - ${extension['description']}\n`;
+                      });
+                    }
+                    if (removedExtensions.length) {
+                      commitMessage += ' - some extensions are removed:\n';
+                      removedExtensions.forEach((extension) => {
+                        commitMessage += `   - ${extension['name']}\n`;
+                        commitMessage += `     - ${extension['id']}\n`;
+                        commitMessage += `     - ${extension['version']}\n`;
+                        commitMessage += `     - ${extension['description']}\n`;
+                      });
+                    }
+                    if (updatedExtensions.length) {
+                      commitMessage += ' - some extensions are updated:\n';
+                      updatedExtensions.forEach((extension) => {
+                        commitMessage += `   - ${extension['name']} with id: ${extension['id']}\n`;
+                        const distributiveExtension = distributiveExtensions.find(
+                          (distributiveExtension) => distributiveExtension['id'] === extension['id'],
+                        );
+                        Object.keys(extension).forEach((key) => {
+                          if (['name', 'id'].includes(key) === false) {
+                            if (distributiveExtension[key] !== extension[key]) {
+                              commitMessage += `     - ${key}: ${distributiveExtension[key]} -> ${extension[key]}\n`;
                             }
                           }
-                          catch (error) {
-                            core.error(`Can't parse old core file '${transformedFullPath}'. Error is ${JSON.stringify(error)}.`);
+                        });
+                      });
+                    }
+                    if (newExtensions.length || removedExtensions.length || updatedExtensions.length) {
+                      distributive['extensions'] = extensionsInfo;
+                      const distributiveString = JSON.stringify(distributive, null, 2);
+                      writeFile(distributiveFileName, distributiveString, (error) => {
+                        if (error) {
+                          if (isDryRun) {
+                            notice(`Distributive file '${distributiveFileName}' is successfully updated.`);
+                            setOutput('is_dry_run_successful', 'false');
+                          } else {
+                            coreError(
+                              `Can't write distributive file '${distributiveFileName}'. Error is ${JSON.stringify(
+                                error,
+                              )}.`,
+                            );
+                            setFailed(
+                              `Can't write distributive file '${distributiveFileName}'. Error is ${JSON.stringify(
+                                error,
+                              )}.`,
+                            );
+                          }
+                        } else {
+                          notice(`Distributive file '${distributiveFileName}' is successfully updated.`);
+                          if (isDryRun) {
+                            notice(`Commit message is:\n${commitMessage}`);
+                            setOutput('is_dry_run_successful', 'true');
+                          } else {
+                            const fs = require('fs');
+                            add({fs, dir, filepath: distributiveFileName})
+                              .then((result) => {
+                                notice(`${distributiveFileName} is successfully added. Result is:\n${
+                                  JSON.stringify(result)
+                                }`);
+                                commit({
+                                    fs,
+                                    dir,
+                                    author: {name: gitUserName, email: gitUserMail},
+                                    message: commitMessage
+                                  })
+                                  .then((result) => {
+                                    notice(`Commit is successfully made. Result is:\n${JSON.stringify(result)}`);
+                                    setOutput('is_commit_available', 'true');
+                                  })
+                                  .catch((error) => {
+                                    coreError(`Can't make commit. Error is ${JSON.stringify(error)}.`);
+                                    setFailed(`Can't make commit. Error is ${JSON.stringify(error)}.`);
+                                  });
+                              })
+                              .catch((error) => {
+                                coreError(
+                                  `Can't add distributive file '${distributiveFileName}' to git. Error is ${
+                                    JSON.stringify(error)
+                                  }.`,
+                                );
+                                setFailed(
+                                  `Can't add distributive file '${distributiveFileName}' to git. Error is ${
+                                    JSON.stringify(error)
+                                  }.`,
+                                );
+                              });
                           }
                         }
-                        try {
-                          fs.writeFileSync(transformedFullPath, translationTransformedJSON);
-                          console.log(`Transformed translation file '${transformedFullPath}' is created/updated.`);
-                          if (! foldersToAddToGit.hasOwnProperty(sourceFolder)) foldersToAddToGit[sourceFolder] = {};
-                          foldersToAddToGit[sourceFolder][translationLanguageId] = {
-                            source: {path: sourceFullPath, status: sourceFileStatus},
-                            transformed: {path: transformedFullPath, status: transformedFileStatus},
-                            changedKeys: changedKeys
-                          };
-                        }
-                        catch (error) {
-                          core.error(`Can't write to file '${transformedFullPath}'`);
-                        }
-                      }
-                      else {
-                        core.warning(`File '${sourceFileStatus}' has no data!`);
-                      }
+                      });
+                    } else {
+                      notice(
+                        `No changes in extensions to be applied to the distributive file '${distributiveFileName}'.`,
+                      );
+                      setOutput('is_commit_available', 'false');
+                      if (isDryRun) setOutput('is_dry_run_successful', 'true');
                     }
-                    catch (error) {
-                      core.error(`Can't parse file '${sourceFileStatus}'. Error is ${JSON.stringify(error)}.`);
-                    }
+                  } else if (isDryRun) {
+                    notice(`Can't find 'extensions' key in distributive file '${distributiveFileName}'.`);
+                    setOutput('is_dry_run_successful', 'false');
+                  } else {
+                    coreError(`Can't find 'extensions' key in distributive file '${distributiveFileName}'.`);
+                    setFailed(`Can't find 'extensions' key in distributive file '${distributiveFileName}'.`);
                   }
-                  catch (error) {
-                    core.error(`Can't read file '${sourceFileStatus}'`);
+                } catch (error) {
+                  if (isDryRun) {
+                    notice(
+                      `Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
+                    );
+                    setOutput('is_dry_run_successful', 'false');
+                  } else {
+                    coreError(
+                      `Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
+                    );
+                    setFailed(
+                      `Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
+                    );
                   }
                 }
-            }
-          }
-        }
-        if (Object.keys(foldersToAddToGit).length) {
-          try {
-            let message = `Update of locale files by pattern ${sourceTranslationsPattern}.`;
-            for (const [gitFolderToAdd, currentLanguages] of Object.entries(foldersToAddToGit)) {
-              message += `\n In folder ${gitFolderToAdd} for languages: ${Object.keys(currentLanguages).join(', ')}`;
-              for (const [languageId, currentLanguage] of Object.entries(currentLanguages)) {
-                message += `\n  ${currentLanguage.source === isAdded &&  currentLanguage.core === isAdded ? '+' : '*'} Language '${languageId}':`;
-                message += `\n   Changes in files:`;
-                message += `\n    ${isOpsSymbol[currentLanguage.source.status]} ${currentLanguage.source.path},`;
-                message += `\n    ${isOpsSymbol[currentLanguage.transformed.status]} ${currentLanguage.transformed.path}.`;
-                const changedKeys = currentLanguage.changedKeys;
-                if (changedKeys && Object.keys(changedKeys).length) {
-                  message += `\n   Changes in translation keys:`;
-                  const lastIndex = Object.keys(changedKeys).length - 1;
-                  Object.keys(changedKeys).sort().forEach((key, index) => {
-                    message += `\n    ${isOpsSymbol[changedKeys[key]]} ${key}${index === lastIndex ? '.' : ','}`;
-                  });
-                }
-                if (! isDryRun) await git.add({ fs, dir, filepath: currentLanguage.source.path });
-                if (! isDryRun) await git.add({ fs, dir, filepath: currentLanguage.transformed.path });
               }
-            }
-            try {
-              if (isDryRun) {
-                console.log(message);
-                core.setOutput('dry_run_is_successful', 'true');
-              }
-              else {
-                const commitResult = await git.commit({
-                  fs,
-                  dir,
-                  author: {
-                    name: gitUserName,
-                    email: gitUserMail
-                  },
-                  message
-                });
-                if (commitResult) {
-                  core.notice(`Commit is successfully made.`);
-                  core.setOutput('is_commit_available', 'true');
-                }
-              }
-            }
-            catch (error) {
-              core.error(`Can't make commit. Error is '${error}'.`);
-              core.setFailed(`Can't make commit. Error is '${error}'.`);
-            }
+            });
           }
-          catch (error) {
-            core.error(`Can't add files to commit. Error is '${error}'.`);
-            core.setFailed(`Can't add files commit. Error is '${error}'.`);
-          }
-        }
+        });
+      } else if (isDryRun) {
+        notice(`Can't find extensions files by pattern '${extensionsScriptsPattern}'.`);
+        setOutput('is_dry_run_successful', 'false');
+      } else {
+        coreError(`Can't find extensions files by pattern '${extensionsScriptsPattern}'.`);
+        setFailed(`Can't find extensions files by pattern '${extensionsScriptsPattern}'.`);
       }
-      catch (error) {
-        core.error(error.message);
-        core.setFailed(error.message);
-      }
-    }
-    catch (error) {
-      core.error(error.message);
-      core.setFailed(error.message);
-    }
-  }
-  catch (error) {
-    core.setFailed(error.message);
+    });
+  } catch (error) {
+    coreError(error.message);
+    setFailed(error.message);
   }
 }
 
