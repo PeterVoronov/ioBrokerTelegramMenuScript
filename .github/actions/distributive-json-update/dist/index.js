@@ -54205,7 +54205,7 @@ const path = __nccwpck_require__(1017);
 const fs = __nccwpck_require__(7147);
 const glob = __nccwpck_require__(1957);
 
-const extensionParseRegExps = {
+const attributesParseRegExps = {
     id: /^\s*extensionId\s*=\s*'(.+)'[,;]\s*$/m,
     type: /^\s+extensionType\s*=\s*'(.+)'[,;]\s*$/m,
     name: /^\s*\*\s+Script Name:\s*(.*)\s*$/m,
@@ -54217,265 +54217,238 @@ const extensionParseRegExps = {
     author: /^\s*\*\s+Author:\s*(.*)\s*$/m,
     description: /^\s*\*\s+Description Short:\s*(.*)\s*$/m,
   },
-  extensionsScriptsPattern = 'extensions/**/*.js',
+  distributiveSections = {
+    core: {
+      pattern: '*.js',
+      attributes: Object.keys(attributesParseRegExps).filter((attribute) => attribute !== 'mainScriptVersion'),
+    },
+    extensions: {
+      pattern: 'extensions/**/*.js',
+      attributes: Object.keys(attributesParseRegExps),
+    },
+  },
   distributiveFileName = 'distributive.json',
   dir = process.cwd();
 
-function gatherExtensionsInfo(extensionsFiles, extensionsInfo, callback) {
-  if (extensionsFiles.length > 0) {
-    const extensionFile = extensionsFiles.shift();
-    fs.access(extensionFile, fs.constants.R_OK, (error) => {
+function gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback) {
+  if (scriptsArray.length > 0) {
+    const scriptFile = scriptsArray.shift();
+    fs.access(scriptFile, fs.constants.R_OK, (error) => {
       if (error) {
-        return gatherExtensionsInfo(extensionsFiles, extensionsInfo, callback);
+        return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
       } else {
-        const extensionFileName = path.basename(extensionFile),
-          extensionDirName = path.relative(path.resolve('extensions'), path.resolve(path.dirname(extensionFile)));
-        if (!extensionDirName.includes(path.sep)) {
-          fs.readFile(extensionFile, (error, data) => {
+        const scriptFileName = path.basename(scriptFile),
+          scriptDirName = path.relative(path.resolve('extensions'), path.resolve(path.dirname(scriptFile)));
+        if (!scriptDirName.includes(path.sep)) {
+          fs.readFile(scriptFile, (error, data) => {
             if (error) {
-              core.notice(`Can't read extension file ${extensionFile}.`);
+              core.notice(`Can't read script file ${scriptFile}.`);
             } else {
-              const extensionInfo = {},
-                attributesToParse = Object.keys(extensionParseRegExps);
+              const scriptInfo = {},
+                attributesToParse = distributiveSections[sectionId]['attributes'];
               attributesToParse.forEach((regExpId) => {
-                const regExp = extensionParseRegExps[regExpId];
+                const regExp = attributesParseRegExps[regExpId];
                 const regExpMatch = regExp.exec(data);
                 if (regExpMatch && regExpMatch.length === 2 && regExpMatch[1]) {
-                  extensionInfo[regExpId] = regExpMatch[1];
+                  scriptInfo[regExpId] = regExpMatch[1];
                 }
               });
-              if (attributesToParse.length === Object.keys(extensionInfo).length) {
-                extensionInfo['external'] = false;
-                extensionInfo['path'] = extensionDirName;
-                extensionInfo['script'] = extensionFileName;
-                extensionsInfo.push(extensionInfo);
+              if (attributesToParse.length === Object.keys(scriptInfo).length) {
+                scriptInfo['external'] = false;
+                scriptInfo['path'] = scriptDirName;
+                scriptInfo['script'] = scriptFileName;
+                scriptsInfo.push(scriptInfo);
               } else {
-                core.notice(
-                  `Can't add extensions - not all attributes is defined.`,
-                );
+                core.notice(`Can't add extensions - not all attributes is defined.`);
               }
             }
-            return gatherExtensionsInfo(extensionsFiles, extensionsInfo, callback);
+            return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
           });
         } else {
-          core.notice(`Wrong structure of extension file ${extensionFile}.`);
-          return gatherExtensionsInfo(extensionsFiles, extensionsInfo, callback);
+          core.notice(`Wrong structure of extension file ${scriptFile}.`);
+          return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
         }
       }
     });
   } else {
-    callback(extensionsInfo);
+    callback(scriptsInfo);
+  }
+}
+
+function processDistributiveSections(sections, distributive, commitMessageLines, callback) {
+  if (sections.length > 0) {
+    const sectionId = sections.shift(),
+      section = distributiveSections[sectionId];
+    glob.glob(section['pattern'], (error, scriptsArray) => {
+      if (error) {
+        core.notice(`Can't find scripts by pattern '${section['pattern']}'. Error is ${JSON.stringify(error)}.`);
+        return processDistributiveSections(sections, distributive, commitMessageLines, callback);
+      } else {
+        gatherScriptsInfo(sectionId, scriptsArray, [], (scriptsInfo) => {
+          const sectionFilesDesc = sectionId === 'core' ? 'core files' : sectionId;
+          commitMessageLines.push(` - ${sectionFilesDesc} are updated:`);
+          const distributiveSectionList = distributive[sectionId]?.['list'];
+          if (Array.isArray(distributiveSectionList)) {
+            const distributiveScriptsIds = distributiveSectionList.map((script) => script['id']),
+              scriptsInfoIds = scriptsInfo.map((script) => script['id']);
+            const scriptsAdded = scriptsInfo.filter((script) => !distributiveScriptsIds.includes(script['id'])),
+              scriptsUpdated = scriptsInfo.filter((script) => distributiveScriptsIds.includes(script['id'])),
+              scriptsRemoved = distributiveSectionList.filter((script) => !scriptsInfoIds.includes(script['id']));
+            if (scriptsAdded.length) {
+              commitMessageLines.push(` - new ${sectionFilesDesc} are added:`);
+              scriptsAdded.forEach((script) => {
+                commitMessageLines.push(`   - ${script['name']}`);
+                commitMessageLines.push(`     - ${script['id']}`);
+                commitMessageLines.push(`     - ${script['version']}`);
+                commitMessageLines.push(`     - ${script['description']}`);
+              });
+            }
+            if (scriptsRemoved.length) {
+              commitMessageLines.push(` - some ${sectionFilesDesc} are removed:`);
+              scriptsRemoved.forEach((script) => {
+                commitMessageLines.push(`   - ${script['name']}`);
+                commitMessageLines.push(`     - ${script['id']}`);
+                commitMessageLines.push(`     - ${script['version']}`);
+                commitMessageLines.push(`     - ${script['description']}`);
+              });
+            }
+            if (scriptsUpdated.length) {
+              commitMessageLines.push(` - some ${sectionFilesDesc} are updated:`);
+              scriptsUpdated.forEach((script) => {
+                commitMessageLines.push(`   - ${script['name']} with id: ${script['id']}`);
+                const distributiveScript = distributiveSectionList.find(
+                  (distributiveScript) => distributiveScript['id'] === script['id'],
+                );
+                Object.keys(script).forEach((key) => {
+                  if (['name', 'id'].includes(key) === false) {
+                    if (distributiveScript[key] !== script[key]) {
+                      commitMessageLines.push(`     - ${key}: ${distributiveScript[key]} -> ${script[key]}`);
+                    }
+                  }
+                });
+              });
+            }
+            if (scriptsAdded.length || scriptsRemoved.length || scriptsUpdated.length) {
+              distributive[sectionId]['list'] = scriptsInfo;
+            }
+          } else {
+            core.notice(`Can't find '${sectionId}:list' key in distributive file.`);
+          }
+          return processDistributiveSections(sections, distributive, commitMessageLines, callback);
+        });
+      }
+    });
+  } else {
+    callback(distributive, commitMessageLines);
   }
 }
 
 // most @actions toolkit packages have async methods
 async function run() {
-  try {
-    let gitUserName = core.getInput('git_user_name');
-    if (!gitUserName) gitUserName = 'github-actions';
-    let gitUserMail = core.getInput('git_user_mail');
-    if (!gitUserMail) gitUserMail = 'github-actions@github.com';
-    let isDryRun = core.getInput('dry_run');
-    if (!isDryRun || isDryRun !== 'true') {
-      isDryRun = false;
-    } else {
-      isDryRun = true;
-    }
-    glob.glob(extensionsScriptsPattern, (error, extensionsFilesArray) => {
-      if (error) {
-        if (isDryRun) {
-          core.notice(
-            `Can't find extensions files by pattern '${extensionsScriptsPattern}'. Error is ${JSON.stringify(error)}.`,
-          );
-          core.setOutput('is_dry_run_successful', 'false');
-        } else {
-          core.error(
-            `Can't find extensions files by pattern '${extensionsScriptsPattern}'. Error is ${JSON.stringify(error)}.`,
-          );
-          core.setFailed(
-            `Can't find extensions files by pattern '${extensionsScriptsPattern}'. Error is ${JSON.stringify(error)}.`,
-          );
-        }
-      } else if (Array.isArray(extensionsFilesArray)) {
-        gatherExtensionsInfo(extensionsFilesArray, [], (extensionsInfo) => {
-          fs.access(distributiveFileName, fs.constants.W_OK, (error) => {
-            if (error) {
-              if (isDryRun) {
-                core.notice(`Can't find (or open for writing) distributive file '${distributiveFileName}'.`);
-                core.setOutput('is_dry_run_successful', 'false');
-              } else {
-                core.error(`Can't find (or open for writing) distributive file '${distributiveFileName}'.`);
-                core.setFailed(`Can't find (or open for writing) distributive file '${distributiveFileName}'.`);
-              }
-            } else {
-              fs.readFile(distributiveFileName, (error, data) => {
-                if (error) {
-                  if (isDryRun) {
-                    core.notice(`Can't read distributive file '${distributiveFileName}'.` +
-                      ` Error is ${JSON.stringify(error)}.`);
-                    core.setOutput('is_dry_run_successful', 'false');
-                  } else {
-                    core.error(
-                      `Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
-                    );
-                    core.setFailed(
-                      `Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
-                    );
-                  }
-                } else {
-                  let distributive = {};
-                  try {
-                    distributive = JSON.parse(data);
-                  } catch (error) {
-                    if (isDryRun) {
-                      core.notice(
-                        `Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
-                      );
-                      core.setOutput('is_dry_run_successful', 'false');
-                    } else {
-                      core.error(
-                        `Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
-                      );
-                      core.setFailed(
-                        `Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`,
-                      );
-                    }
-                  }
-                  const distributiveExtensions = distributive['extensions']?.['list'];
-                  if (Array.isArray(distributiveExtensions)) {
-                    let commitMessage = '`distributive.json` file is updated:\n';
-                    const distributiveExtensionsIds = distributiveExtensions.map((extension) => extension['id']),
-                      extensionsInfoIds = extensionsInfo.map((extension) => extension['id']);
-                    const newExtensions = extensionsInfo.filter(
-                        (extension) => !distributiveExtensionsIds.includes(extension['id']),
-                      ),
-                      updatedExtensions = extensionsInfo.filter((extension) =>
-                        distributiveExtensionsIds.includes(extension['id']),
-                      ),
-                      removedExtensions = distributiveExtensions.filter(
-                        (extension) => !extensionsInfoIds.includes(extension['id']),
-                      );
-                    if (newExtensions.length) {
-                      commitMessage += ' - new extensions are added:\n';
-                      newExtensions.forEach((extension) => {
-                        commitMessage += `   - ${extension['name']}\n`;
-                        commitMessage += `     - ${extension['id']}\n`;
-                        commitMessage += `     - ${extension['version']}\n`;
-                        commitMessage += `     - ${extension['description']}\n`;
-                      });
-                    }
-                    if (removedExtensions.length) {
-                      commitMessage += ' - some extensions are removed:\n';
-                      removedExtensions.forEach((extension) => {
-                        commitMessage += `   - ${extension['name']}\n`;
-                        commitMessage += `     - ${extension['id']}\n`;
-                        commitMessage += `     - ${extension['version']}\n`;
-                        commitMessage += `     - ${extension['description']}\n`;
-                      });
-                    }
-                    if (updatedExtensions.length) {
-                      commitMessage += ' - some extensions are updated:\n';
-                      updatedExtensions.forEach((extension) => {
-                        commitMessage += `   - ${extension['name']} with id: ${extension['id']}\n`;
-                        const distributiveExtension = distributiveExtensions.find(
-                          (distributiveExtension) => distributiveExtension['id'] === extension['id'],
-                        );
-                        Object.keys(extension).forEach((key) => {
-                          if (['name', 'id'].includes(key) === false) {
-                            if (distributiveExtension[key] !== extension[key]) {
-                              commitMessage += `     - ${key}: ${distributiveExtension[key]} -> ${extension[key]}\n`;
-                            }
-                          }
-                        });
-                      });
-                    }
-                    if (newExtensions.length || removedExtensions.length || updatedExtensions.length) {
-                      distributive['extensions']['list'] = extensionsInfo;
-                      const distributiveString = JSON.stringify(distributive, null, 2);
-                      fs.writeFile(distributiveFileName, distributiveString, (error) => {
-                        if (error) {
-                          if (isDryRun) {
-                            core.notice(`Can't write distributive file '${distributiveFileName}'.` +
-                              ` Error is ${JSON.stringify(error)}.`);
-                            core.setOutput('is_dry_run_successful', 'false');
-                          } else {
-                            core.error(`Can't write distributive file '${distributiveFileName}'.` +
-                              ` Error is ${JSON.stringify(error)}.`);
-                            core.setFailed(`Can't write distributive file '${distributiveFileName}'.` +
-                              ` Error is ${JSON.stringify(error)}.`);
-                          }
-                        } else {
-                          core.notice(`Distributive file '${distributiveFileName}' is successfully updated.`);
-                          if (isDryRun) {
-                            console.log(`Commit message is:\n${commitMessage}`);
-                            core.setOutput('is_dry_run_successful', 'true');
-                          } else {
-                            git.add({fs, dir, filepath: distributiveFileName})
-                              .then((result) => {
-                                core.notice(`${distributiveFileName} is successfully added. Result is:\n${
-                                  JSON.stringify(result)
-                                }`);
-                                git.commit({
-                                    fs,
-                                    dir,
-                                    author: {name: gitUserName, email: gitUserMail},
-                                    message: commitMessage
-                                  })
-                                  .then((result) => {
-                                    core.notice(`Commit is successfully made. Result is:\n${JSON.stringify(result)}`);
-                                    core.setOutput('is_commit_available', 'true');
-                                  })
-                                  .catch((error) => {
-                                    core.error(`Can't make commit. Error is ${JSON.stringify(error)}.`);
-                                    core.setFailed(`Can't make commit. Error is ${JSON.stringify(error)}.`);
-                                  });
-                              })
-                              .catch((error) => {
-                                core.error(
-                                  `Can't add distributive file '${distributiveFileName}' to git. Error is ${
-                                    JSON.stringify(error)
-                                  }.`,
-                                );
-                                core.setFailed(
-                                  `Can't add distributive file '${distributiveFileName}' to git. Error is ${
-                                    JSON.stringify(error)
-                                  }.`,
-                                );
-                              });
-                          }
-                        }
-                      });
-                    } else {
-                      core.notice(
-                        `No changes in extensions to be applied to the distributive file '${distributiveFileName}'.`,
-                      );
-                      core.setOutput('is_commit_available', 'false');
-                      if (isDryRun) core.setOutput('is_dry_run_successful', 'true');
-                    }
-                  } else if (isDryRun) {
-                    core.notice(`Can't find 'extensions:list' key in distributive file '${distributiveFileName}'.`);
-                    core.setOutput('is_dry_run_successful', 'false');
-                  } else {
-                    core.error(`Can't find 'extensions' key in distributive file '${distributiveFileName}'.`);
-                    core.setFailed(`Can't find 'extensions' key in distributive file '${distributiveFileName}'.`);
-                  }
-                }
-              });
-            }
-          });
-        });
-      } else if (isDryRun) {
-        core.notice(`Can't find extensions files by pattern '${extensionsScriptsPattern}'.`);
+  let gitUserName = core.getInput('git_user_name');
+  if (!gitUserName) gitUserName = 'github-actions';
+  let gitUserMail = core.getInput('git_user_mail');
+  if (!gitUserMail) gitUserMail = 'github-actions@github.com';
+  let isDryRun = core.getInput('dry_run');
+  if (!isDryRun || isDryRun !== 'true') {
+    isDryRun = false;
+  } else {
+    isDryRun = true;
+  }
+  fs.readFile(distributiveFileName, (error, data) => {
+    if (error) {
+      if (isDryRun) {
+        core.notice(`Can't read distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`);
         core.setOutput('is_dry_run_successful', 'false');
       } else {
-        core.error(`Can't find extensions files by pattern '${extensionsScriptsPattern}'.`);
-        core.setFailed(`Can't find extensions files by pattern '${extensionsScriptsPattern}'.`);
+        core.error(`Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+        core.setFailed(`Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
       }
-    });
-  } catch (error) {
-    core.error(error.message);
-    core.setFailed(error.message);
-  }
+    } else {
+      let distributiveOrigin = {};
+      try {
+        distributiveOrigin = JSON.parse(data);
+      } catch (error) {
+        if (isDryRun) {
+          core.notice(`Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+          core.setOutput('is_dry_run_successful', 'false');
+        } else {
+          core.error(`Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+          core.setFailed(`Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+        }
+      }
+      processDistributiveSections(
+        Object.keys(distributiveSections),
+        distributiveOrigin,
+        [],
+        (distributive, commitMessageLines) => {
+          const distributiveString = JSON.stringify(distributive, null, 2);
+          if (distributiveString !== data) {
+            commitMessageLines.unshift('`distributive.json` file is updated:');
+            fs.writeFile(distributiveFileName, distributiveString, (error) => {
+              if (error) {
+                if (isDryRun) {
+                  core.notice(
+                    `Can't write distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`,
+                  );
+                  core.setOutput('is_dry_run_successful', 'false');
+                } else {
+                  core.error(
+                    `Can't write distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`,
+                  );
+                  core.setFailed(
+                    `Can't write distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`,
+                  );
+                }
+              } else {
+                const commitMessage = commitMessageLines.join('\n');
+                core.notice(`Distributive file '${distributiveFileName}' is successfully updated.`);
+                if (isDryRun) {
+                  console.log(`Commit message is:\n${commitMessage}`);
+                  core.setOutput('is_dry_run_successful', 'true');
+                } else {
+                  git
+                    .add({fs, dir, filepath: distributiveFileName})
+                    .then((result) => {
+                      core.notice(
+                        `${distributiveFileName} is successfully added. Result is:\n${JSON.stringify(result)}`,
+                      );
+                      git
+                        .commit({
+                          fs,
+                          dir,
+                          author: {name: gitUserName, email: gitUserMail},
+                          message: commitMessage,
+                        })
+                        .then((result) => {
+                          core.notice(`Commit is successfully made. Result is:\n${JSON.stringify(result)}`);
+                          core.setOutput('is_commit_available', 'true');
+                        })
+                        .catch((error) => {
+                          core.error(`Can't make commit. Error is ${JSON.stringify(error)}.`);
+                          core.setFailed(`Can't make commit. Error is ${JSON.stringify(error)}.`);
+                        });
+                    })
+                    .catch((error) => {
+                      core.error(
+                        `Can't add distributive file '${distributiveFileName}' to git. Error is ${JSON.stringify(
+                          error,
+                        )}.`,
+                      );
+                      core.setFailed(
+                        `Can't add distributive file '${distributiveFileName}' to git. Error is ${JSON.stringify(
+                          error,
+                        )}.`,
+                      );
+                    });
+                }
+              }
+            });
+          }
+        },
+      );
+    }
+  });
 }
 
 run();

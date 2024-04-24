@@ -1,5 +1,5 @@
-name: 'Get extensions version information and store in in distributive.json'
-description: 'Extracts the extensions version information and store in in distributive.json.'
+name: 'Get scripts version information and store in in distributive.json'
+description: 'Extracts the scripts version information and store it in distributive.json.'
 inputs:
   git_user_name:
     description: "The user name for commits."

@@ -1,0 +1,253 @@
+const git = require('isomorphic-git');
+const core = require('@actions/core');
+const path = require('path');
+const fs = require('fs');
+const glob = require('glob');
+
+const attributesParseRegExps = {
+    id: /^\s*extensionId\s*=\s*'(.+)'[,;]\s*$/m,
+    type: /^\s+extensionType\s*=\s*'(.+)'[,;]\s*$/m,
+    name: /^\s*\*\s+Script Name:\s*(.*)\s*$/m,
+    version: /^\s*\*\s+Version:\s*(\d+\.\d+\.\d+)\s*$/m,
+    updated: /^\s*\*\s+Last Updated:\s*(\d{4}-\d{2}-\d{2})\s*$/m,
+    mainScriptVersion: /^\s*\*\s+Main Script Version:\s*(\d+\.\d+\.\d+)\s*$/m,
+    downgradableTo: /^\s*\*\s+Downgradable To:\s*(\d+\.\d+\.\d+)\s*$/m,
+    icon: /^\s+extensionIcon\s*=\s*'(.+)'[,;]\s*$/m,
+    author: /^\s*\*\s+Author:\s*(.*)\s*$/m,
+    description: /^\s*\*\s+Description Short:\s*(.*)\s*$/m,
+  },
+  distributiveSections = {
+    core: {
+      pattern: '*.js',
+      attributes: Object.keys(attributesParseRegExps).filter((attribute) => attribute !== 'mainScriptVersion'),
+    },
+    extensions: {
+      pattern: 'extensions/**/*.js',
+      attributes: Object.keys(attributesParseRegExps),
+    },
+  },
+  distributiveFileName = 'distributive.json',
+  dir = process.cwd();
+
+function gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback) {
+  if (scriptsArray.length > 0) {
+    const scriptFile = scriptsArray.shift();
+    fs.access(scriptFile, fs.constants.R_OK, (error) => {
+      if (error) {
+        return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
+      } else {
+        const scriptFileName = path.basename(scriptFile),
+          scriptDirName = path.relative(path.resolve('extensions'), path.resolve(path.dirname(scriptFile)));
+        if (!scriptDirName.includes(path.sep)) {
+          fs.readFile(scriptFile, (error, data) => {
+            if (error) {
+              core.notice(`Can't read script file ${scriptFile}.`);
+            } else {
+              const scriptInfo = {},
+                attributesToParse = distributiveSections[sectionId]['attributes'];
+              attributesToParse.forEach((regExpId) => {
+                const regExp = attributesParseRegExps[regExpId];
+                const regExpMatch = regExp.exec(data);
+                if (regExpMatch && regExpMatch.length === 2 && regExpMatch[1]) {
+                  scriptInfo[regExpId] = regExpMatch[1];
+                }
+              });
+              if (attributesToParse.length === Object.keys(scriptInfo).length) {
+                scriptInfo['external'] = false;
+                scriptInfo['path'] = scriptDirName;
+                scriptInfo['script'] = scriptFileName;
+                scriptsInfo.push(scriptInfo);
+              } else {
+                core.notice(`Can't add extensions - not all attributes is defined.`);
+              }
+            }
+            return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
+          });
+        } else {
+          core.notice(`Wrong structure of extension file ${scriptFile}.`);
+          return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
+        }
+      }
+    });
+  } else {
+    callback(scriptsInfo);
+  }
+}
+
+function processDistributiveSections(sections, distributive, commitMessageLines, callback) {
+  if (sections.length > 0) {
+    const sectionId = sections.shift(),
+      section = distributiveSections[sectionId];
+    glob.glob(section['pattern'], (error, scriptsArray) => {
+      if (error) {
+        core.notice(`Can't find scripts by pattern '${section['pattern']}'. Error is ${JSON.stringify(error)}.`);
+        return processDistributiveSections(sections, distributive, commitMessageLines, callback);
+      } else {
+        gatherScriptsInfo(sectionId, scriptsArray, [], (scriptsInfo) => {
+          const sectionFilesDesc = sectionId === 'core' ? 'core files' : sectionId;
+          commitMessageLines.push(` - ${sectionFilesDesc} are updated:`);
+          const distributiveSectionList = distributive[sectionId]?.['list'];
+          if (Array.isArray(distributiveSectionList)) {
+            const distributiveScriptsIds = distributiveSectionList.map((script) => script['id']),
+              scriptsInfoIds = scriptsInfo.map((script) => script['id']);
+            const scriptsAdded = scriptsInfo.filter((script) => !distributiveScriptsIds.includes(script['id'])),
+              scriptsUpdated = scriptsInfo.filter((script) => distributiveScriptsIds.includes(script['id'])),
+              scriptsRemoved = distributiveSectionList.filter((script) => !scriptsInfoIds.includes(script['id']));
+            if (scriptsAdded.length) {
+              commitMessageLines.push(` - new ${sectionFilesDesc} are added:`);
+              scriptsAdded.forEach((script) => {
+                commitMessageLines.push(`   - ${script['name']}`);
+                commitMessageLines.push(`     - ${script['id']}`);
+                commitMessageLines.push(`     - ${script['version']}`);
+                commitMessageLines.push(`     - ${script['description']}`);
+              });
+            }
+            if (scriptsRemoved.length) {
+              commitMessageLines.push(` - some ${sectionFilesDesc} are removed:`);
+              scriptsRemoved.forEach((script) => {
+                commitMessageLines.push(`   - ${script['name']}`);
+                commitMessageLines.push(`     - ${script['id']}`);
+                commitMessageLines.push(`     - ${script['version']}`);
+                commitMessageLines.push(`     - ${script['description']}`);
+              });
+            }
+            if (scriptsUpdated.length) {
+              commitMessageLines.push(` - some ${sectionFilesDesc} are updated:`);
+              scriptsUpdated.forEach((script) => {
+                commitMessageLines.push(`   - ${script['name']} with id: ${script['id']}`);
+                const distributiveScript = distributiveSectionList.find(
+                  (distributiveScript) => distributiveScript['id'] === script['id'],
+                );
+                Object.keys(script).forEach((key) => {
+                  if (['name', 'id'].includes(key) === false) {
+                    if (distributiveScript[key] !== script[key]) {
+                      commitMessageLines.push(`     - ${key}: ${distributiveScript[key]} -> ${script[key]}`);
+                    }
+                  }
+                });
+              });
+            }
+            if (scriptsAdded.length || scriptsRemoved.length || scriptsUpdated.length) {
+              distributive[sectionId]['list'] = scriptsInfo;
+            }
+          } else {
+            core.notice(`Can't find '${sectionId}:list' key in distributive file.`);
+          }
+          return processDistributiveSections(sections, distributive, commitMessageLines, callback);
+        });
+      }
+    });
+  } else {
+    callback(distributive, commitMessageLines);
+  }
+}
+
+// most @actions toolkit packages have async methods
+async function run() {
+  let gitUserName = core.getInput('git_user_name');
+  if (!gitUserName) gitUserName = 'github-actions';
+  let gitUserMail = core.getInput('git_user_mail');
+  if (!gitUserMail) gitUserMail = 'github-actions@github.com';
+  let isDryRun = core.getInput('dry_run');
+  if (!isDryRun || isDryRun !== 'true') {
+    isDryRun = false;
+  } else {
+    isDryRun = true;
+  }
+  fs.readFile(distributiveFileName, (error, data) => {
+    if (error) {
+      if (isDryRun) {
+        core.notice(`Can't read distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`);
+        core.setOutput('is_dry_run_successful', 'false');
+      } else {
+        core.error(`Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+        core.setFailed(`Can't read distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+      }
+    } else {
+      let distributiveOrigin = {};
+      try {
+        distributiveOrigin = JSON.parse(data);
+      } catch (error) {
+        if (isDryRun) {
+          core.notice(`Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+          core.setOutput('is_dry_run_successful', 'false');
+        } else {
+          core.error(`Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+          core.setFailed(`Can't parse distributive file '${distributiveFileName}'. Error is ${JSON.stringify(error)}.`);
+        }
+      }
+      processDistributiveSections(
+        Object.keys(distributiveSections),
+        distributiveOrigin,
+        [],
+        (distributive, commitMessageLines) => {
+          const distributiveString = JSON.stringify(distributive, null, 2);
+          if (distributiveString !== data) {
+            commitMessageLines.unshift('`distributive.json` file is updated:');
+            fs.writeFile(distributiveFileName, distributiveString, (error) => {
+              if (error) {
+                if (isDryRun) {
+                  core.notice(
+                    `Can't write distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`,
+                  );
+                  core.setOutput('is_dry_run_successful', 'false');
+                } else {
+                  core.error(
+                    `Can't write distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`,
+                  );
+                  core.setFailed(
+                    `Can't write distributive file '${distributiveFileName}'.` + ` Error is ${JSON.stringify(error)}.`,
+                  );
+                }
+              } else {
+                const commitMessage = commitMessageLines.join('\n');
+                core.notice(`Distributive file '${distributiveFileName}' is successfully updated.`);
+                if (isDryRun) {
+                  console.log(`Commit message is:\n${commitMessage}`);
+                  core.setOutput('is_dry_run_successful', 'true');
+                } else {
+                  git
+                    .add({fs, dir, filepath: distributiveFileName})
+                    .then((result) => {
+                      core.notice(
+                        `${distributiveFileName} is successfully added. Result is:\n${JSON.stringify(result)}`,
+                      );
+                      git
+                        .commit({
+                          fs,
+                          dir,
+                          author: {name: gitUserName, email: gitUserMail},
+                          message: commitMessage,
+                        })
+                        .then((result) => {
+                          core.notice(`Commit is successfully made. Result is:\n${JSON.stringify(result)}`);
+                          core.setOutput('is_commit_available', 'true');
+                        })
+                        .catch((error) => {
+                          core.error(`Can't make commit. Error is ${JSON.stringify(error)}.`);
+                          core.setFailed(`Can't make commit. Error is ${JSON.stringify(error)}.`);
+                        });
+                    })
+                    .catch((error) => {
+                      core.error(
+                        `Can't add distributive file '${distributiveFileName}' to git. Error is ${JSON.stringify(
+                          error,
+                        )}.`,
+                      );
+                      core.setFailed(
+                        `Can't add distributive file '${distributiveFileName}' to git. Error is ${JSON.stringify(
+                          error,
+                        )}.`,
+                      );
+                    });
+                }
+              }
+            });
+          }
+        },
+      );
+    }
+  });
+}
+
+run();
