@@ -49,6 +49,14 @@ const extensionIdRegExp = /^\s*extensionId\s*=\s*'(.+)'[,;]\s*$/m,
   distributiveFileName = 'distributive.json',
   dir = process.cwd();
 
+/**
+ * Gather information about `scripts` from code for the given section of `distributive.json`.
+ * @param {string} sectionId - The id of the section to gather information about scripts.
+ * @param {string[]} scriptsArray - The array of scripts to gather information about.
+ * @param {Object[]} scriptsInfo - The array of objects to store information about scripts.
+ * @param {function} callback - The callback function to call after gathering information about scripts.
+ * @returns {void}
+ **/
 function gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback) {
   if (scriptsArray.length > 0) {
     const scriptFile = scriptsArray.shift();
@@ -100,6 +108,14 @@ function gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback) {
   }
 }
 
+/**
+ * Process sections of `distributive.json` file and prepare commit message.
+ * @param {string[]} sections - The array of sections to process.
+ * @param {Object} distributive - The object to store information about scripts.
+ * @param {string[]} commitMessageLines - The array of lines to store commit message.
+ * @param {function} callback - The callback function to call after processing sections.
+ * @returns {void}
+ **/
 function processDistributiveSections(sections, distributive, commitMessageLines, callback) {
   if (sections.length > 0) {
     const sectionId = sections.shift(),
@@ -181,7 +197,10 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
   }
 }
 
-// most @actions toolkit packages have async methods
+/**
+ * Run the action.
+ * @returns {void}
+ **/
 async function run() {
   let gitUserName = core.getInput('git_user_name');
   if (!gitUserName) gitUserName = 'github-actions';
