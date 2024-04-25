@@ -110,9 +110,9 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
         return processDistributiveSections(sections, distributive, commitMessageLines, callback);
       } else {
         gatherScriptsInfo(sectionId, scriptsArray, [], (scriptsInfo) => {
-          const sectionFilesDesc = sectionId === 'core' ? 'core files' : sectionId;
-          commitMessageLines.push(` - ${sectionFilesDesc} are updated:`);
-          const distributiveSectionList = distributive[sectionId]?.['list'];
+          const sectionFilesDesc = sectionId === 'core' ? 'core files' : sectionId,
+            distributiveSectionList = distributive[sectionId]?.['list'],
+            commitSectionMessageLines = [];
           if (Array.isArray(distributiveSectionList)) {
             const distributiveScriptsIds = distributiveSectionList.map((script) => script['id']),
               scriptsInfoIds = scriptsInfo.map((script) => script['id']);
@@ -120,21 +120,21 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
               scriptsRemained = scriptsInfo.filter((script) => distributiveScriptsIds.includes(script['id'])),
               scriptsRemoved = distributiveSectionList.filter((script) => !scriptsInfoIds.includes(script['id']));
             if (scriptsAdded.length) {
-              commitMessageLines.push(`  - new ${sectionFilesDesc} are added:`);
+              commitSectionMessageLines.push(`  - new ${sectionFilesDesc} are added:`);
               scriptsAdded.forEach((script) => {
-                commitMessageLines.push(`    - ${script['name']}`);
-                commitMessageLines.push(`      - ${script['id']}`);
-                commitMessageLines.push(`      - ${script['version']}`);
-                commitMessageLines.push(`      - ${script['description']}`);
+                commitSectionMessageLines.push(`    - ${script['name']}`);
+                commitSectionMessageLines.push(`      - ${script['id']}`);
+                commitSectionMessageLines.push(`      - ${script['version']}`);
+                commitSectionMessageLines.push(`      - ${script['description']}`);
               });
             }
             if (scriptsRemoved.length) {
-              commitMessageLines.push(`  - some ${sectionFilesDesc} are removed:`);
+              commitSectionMessageLines.push(`  - some ${sectionFilesDesc} are removed:`);
               scriptsRemoved.forEach((script) => {
-                commitMessageLines.push(`    - ${script['name']}`);
-                commitMessageLines.push(`      - ${script['id']}`);
-                commitMessageLines.push(`      - ${script['version']}`);
-                commitMessageLines.push(`      - ${script['description']}`);
+                commitSectionMessageLines.push(`    - ${script['name']}`);
+                commitSectionMessageLines.push(`      - ${script['id']}`);
+                commitSectionMessageLines.push(`      - ${script['version']}`);
+                commitSectionMessageLines.push(`      - ${script['description']}`);
               });
             }
             if (scriptsRemained.length) {
@@ -162,10 +162,11 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
                 }
               });
               if (commitRemainedScriptsMessageLines.length > 0) {
-                commitMessageLines.push(...commitRemainedScriptsMessageLines);
+                commitSectionMessageLines.push(...commitRemainedScriptsMessageLines);
               }
             }
-            if (scriptsAdded.length || scriptsRemoved.length || scriptsRemained.length) {
+            if (commitSectionMessageLines.length > 0) {
+              commitMessageLines.push(`- ${sectionFilesDesc}:`, ...commitSectionMessageLines);
               distributive[sectionId]['list'] = scriptsInfo;
             }
           } else {
