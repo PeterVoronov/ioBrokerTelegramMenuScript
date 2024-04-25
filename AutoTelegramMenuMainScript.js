@@ -71,7 +71,7 @@ if(!Object.hasOwn(RegExp.prototype, 'toJSON')) {
 
 //*** Telegram adapter instance ***//
 let telegramInstance = 0,
-//*** Commands to interact with an extensions ***//
+  //*** Commands to interact with an extensions ***//
   extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
   extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
   extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
@@ -79,12 +79,12 @@ let telegramInstance = 0,
   extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
   extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
   extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
-//*** Location of source of the script ***//
+  //*** Location of source of the script ***//
   mainRepository = 'PeterVoronov/ioBrokerTelegramMenuScript',
   mainTag = '',
   mainVersion = '';
 const githubAPI = 'https://api.github.com/',
-//*** Telegram Auto Menu script instance prefix, folder and Id ***//
+  //*** Telegram Auto Menu script instance prefix, folder and Id ***//
   mainPrefix = scriptName.split('.').slice(0, -1).join('.'),
   mainFolder = mainPrefix.replace('script.js.', ''),
   mainInstanceId = mainFolder.replaceAll('.', '_');
@@ -3349,10 +3349,16 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
             (isExtension === false ||
               (typeof distributive?.extensions?.path === 'string' && distributive.extensions.path.length > 0))
           ) {
-            const localesPath =
-              isExtension === false
-                ? distributive.locales.path
-                : `${distributive.extensions.path}/${translationPartId}/${distributive.locales.path}`;
+            let localesPath = distributive.locales.path;
+            if (isExtension === true) {
+              const extensions = distributive.extensions?.list;
+              if (Array.isArray(extensions) && extensions.length > 0) {
+                const extension = extensions.find((ext) => ext.id === translationPartId);
+                if (typeof extension.path === 'string') {
+                  localesPath = `${distributive.extensions.path}/${extension.path}/${distributive.locales.path}`;
+                }
+              }
+            }
             const localesFolderURL = `${repositoryAPIContent}${localesPath}?ref=${tag}`;
             httpGetAsyncLocal(`${localesFolderURL}`, {
               headers: {
@@ -5454,8 +5460,8 @@ function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
           compareByTagAndVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0;
       subMenuIndex = subMenu.push({
         index: `${currentIndex}.${subMenuIndex}`,
-        name: translationsItemExtensionGet(user, extensionId, extensionId) +
-          (updatesAvailable ? ` ${iconItemUpdate}` : ''),
+        name:
+          translationsItemExtensionGet(user, extensionId, extensionId) + (updatesAvailable ? ` ${iconItemUpdate}` : ''),
         icon: extensionsList[extensionId].icon,
         text: extensionsMenuItemDetailsExtension,
         accessLevel: currentAccessLevel,
@@ -5515,7 +5521,8 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
         ),
       );
       if (extension.isEnabled) {
-        subMenuIndex = subMenu.push(menuMenuItemGenerateEditItemBasedOnValueType(
+        subMenuIndex = subMenu.push(
+          menuMenuItemGenerateEditItemBasedOnValueType(
             user,
             currentIndex,
             subMenuIndex,
@@ -5524,7 +5531,7 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
             {
               ...options,
               item: extension.isAvailable ? 'stop' : 'start',
-              icons: [(extension.isAvailable ? iconItemStop : iconItemStart), iconItemDisabled],
+              icons: [extension.isAvailable ? iconItemStop : iconItemStart, iconItemDisabled],
               value: true,
               valueType: 'boolean',
               valueOptions: {
@@ -5534,16 +5541,18 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
           ),
         );
       } else {
-        subMenuIndex = subMenu.push(menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, {
-          ...options,
-          icon: iconItemUninstall,
-          mode: 'uninstall',
-          valueOptions: {
-            ...options.valueOptions,
-            deleteText: translationsItemTextGet(user, 'uninstall'),
-            deleteConfirmText: translationsItemTextGet(user, 'uninstall', 'confirm'),
-          }
-        }));
+        subMenuIndex = subMenu.push(
+          menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, {
+            ...options,
+            icon: iconItemUninstall,
+            mode: 'uninstall',
+            valueOptions: {
+              ...options.valueOptions,
+              deleteText: translationsItemTextGet(user, 'uninstall'),
+              deleteConfirmText: translationsItemTextGet(user, 'uninstall', 'confirm'),
+            },
+          }),
+        );
       }
       subMenuIndex = subMenu.push({
         index: `${currentIndex}.${subMenuIndex}`,
@@ -5644,12 +5653,28 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
     },
   );
   if (typeof extension.scriptName === 'string' && extension.scriptName.length > 0) {
-    extensionAttributesArray.push(
-      {
-        label: ` ${translationsItemTextGet(user, 'script')}`,
-        value: extension.scriptName.replace(`${mainPrefix}.`, ''),
-      }
-    );
+    extensionAttributesArray.push({
+      label: ` ${translationsItemTextGet(user, 'script')}`,
+      value: extension.scriptName.replace(`${mainPrefix}.`, ''),
+    });
+  }
+  if (typeof extension.tag === 'string' && typeof extension.version === 'string') {
+    extensionAttributesArray.push({
+      label: ` ${translationsItemTextGet(user, 'version')}`,
+      value: `${extension.tag}(${extension.version})`,
+    });
+  }
+  if (
+    typeof extension.versionRemote === 'object' &&
+    typeof extension.versionRemote.tag === 'string' &&
+    typeof extension.versionRemote.version === 'string'
+  ) {
+    if (compareByTagAndVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0) {
+      extensionAttributesArray.push({
+        label: ` ${translationsItemTextGet(user, 'availableVersions')}`,
+        value: `${extension.versionRemote.tag}(${extension.versionRemote.version})`,
+      });
+    }
   }
   if (typeof extension.options === 'object') {
     if (extension.type === extensionTypeAttributes) {
@@ -17860,16 +17885,17 @@ async function commandsUserInputProcess(user, userInputValue) {
                       }
                       case 'start': {
                         const menuPositionSave = [...menuPositionCurrent];
-                        runScriptAsync(extension.scriptName).then(() => {
-                          setTimeout(() => {
-                            menuMenuDraw(user, menuPositionSave);
-                            }, configOptions.getOptionValue(cfgExtensionExecutionTimeout)
-                          );
-                          telegramMessageSuccess(user);
-                        }).catch((error) => {
-                          telegramMessageError(user);
-                          warns(`${extension.scriptName} not started, error: ${error}!`);
-                        });
+                        runScriptAsync(extension.scriptName)
+                          .then(() => {
+                            setTimeout(() => {
+                              menuMenuDraw(user, menuPositionSave);
+                            }, configOptions.getOptionValue(cfgExtensionExecutionTimeout));
+                            telegramMessageSuccess(user);
+                          })
+                          .catch((error) => {
+                            telegramMessageError(user);
+                            warns(`${extension.scriptName} not started, error: ${error}!`);
+                          });
                         break;
                       }
                       case 'stop': {
@@ -18020,7 +18046,7 @@ async function commandsUserInputProcess(user, userInputValue) {
               }
 
               case dataTypeUpdate: {
-                const {item: category, subItem: extensionId, tag, version, script, url} = commandOptions;
+                const {item: category, subItem: extensionId, tag, version, path, script, url} = commandOptions;
                 httpGetAsyncLocal(`${url}`).then((response) => {
                   const scriptContent = githubAPIResponseToFileContent(response, script);
                   if (typeof scriptContent === 'string' && scriptContent.length > 0) {
@@ -18044,6 +18070,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                         extension.version = version;
                         extension.isInstalled = true;
                         extension.scriptName = id;
+                        extension.path = path;
                         extensionsSave();
                         logs(`Script created: ${id}`, true);
                         menuPositionCurrent.splice(-1, 1);
@@ -19479,7 +19506,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             const extensionId = commandOptions.extensionId,
               extension = extensionsList[extensionId],
               mode = commandOptions.mode;
-            if  (typeof extension === 'object') {
+            if (typeof extension === 'object') {
               menuPositionCurrent.splice(-2, 2);
               if (mode === 'uninstall') {
                 const script = extension.scriptName,
@@ -19500,17 +19527,19 @@ async function commandsUserInputProcess(user, userInputValue) {
                     menuMenuDraw(user, menuPositionSave);
                   };
                 if (typeof script === 'string' && script.length > 0) {
-                  existsObjectAsync(script).then((exists) => {
-                    if (exists) {
-                      deleteObjectAsync(script).finally(() => {
+                  existsObjectAsync(script)
+                    .then((exists) => {
+                      if (exists) {
+                        deleteObjectAsync(script).finally(() => {
+                          unintstallFinalize();
+                        });
+                      } else {
                         unintstallFinalize();
-                      });
-                    } else {
+                      }
+                    })
+                    .catch(() => {
                       unintstallFinalize();
-                    }
-                  }).catch(() => {
-                    unintstallFinalize();
-                  });
+                    });
                 }
               } else {
                 delete extensionsList[extensionId];
@@ -20940,7 +20969,7 @@ function telegramMessageDisplayPopUp(user, text, showAlert = false) {
  * @param {object} user - The user object.
  * @param {boolean=} showAlert - The show alert attribute.
  **/
-function telegramMessageSuccess(user, showAlert = false){
+function telegramMessageSuccess(user, showAlert = false) {
   telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgSuccess), showAlert);
 }
 
@@ -20949,7 +20978,7 @@ function telegramMessageSuccess(user, showAlert = false){
  * @param {object} user - The user object.
  * @param {boolean=} showAlert - The show alert attribute.
  **/
-function telegramMessageError(user, showAlert = false){
+function telegramMessageError(user, showAlert = false) {
   telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgError), showAlert);
 }
 
@@ -20958,7 +20987,7 @@ function telegramMessageError(user, showAlert = false){
  * @param {object} user - The user object.
  * @param {boolean=} showAlert - The show alert attribute.
  **/
-function telegramMessageWrongFileOrFormat(user, showAlert = false){
+function telegramMessageWrongFileOrFormat(user, showAlert = false) {
   telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgWrongFileOrFormat), showAlert);
 }
 
@@ -20967,7 +20996,7 @@ function telegramMessageWrongFileOrFormat(user, showAlert = false){
  * @param {object} user - The user object.
  * @param {boolean=} showAlert - The show alert attribute.
  **/
-function telegramMessageValueUnacceptable(user, showAlert = false){
+function telegramMessageValueUnacceptable(user, showAlert = false) {
   telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgValueUnacceptable), showAlert);
 }
 
@@ -21416,7 +21445,7 @@ async function autoTelegramMenuGatherScriptVersions(tags, category, scriptId) {
                       ? scriptsList.find((script) => script.type === 'installer')?.script
                       : script.script;
                   if (typeof scriptForUpdate === 'string' && scriptForUpdate.length > 0) {
-                    const path = scriptCategory.path === '' ? '' : `${scriptCategory.path}/${script.id}/`;
+                    const path = scriptCategory.path === '' ? '' : `${scriptCategory.path}/${script.path}/`;
                     scripts[tag.name] = {
                       tag: tag.name,
                       version: script.version,
@@ -21424,6 +21453,7 @@ async function autoTelegramMenuGatherScriptVersions(tags, category, scriptId) {
                       tagNumeric: versionConvertToNumber(tag.name.replace('v', ''), 3),
                       versionNumeric: versionConvertToNumber(script.version, 3),
                       script: scriptForUpdate,
+                      path: script.path,
                       url: `${repositoryAPIContent}${path}${scriptForUpdate}?ref=${tag.name}`,
                     };
                   }
@@ -21739,6 +21769,7 @@ async function autoTelegramMenuUpdatesAvailableMenuGenerate(user, menuItemToProc
                     tag,
                     version: script.version,
                     script: script.script,
+                    path: script.path,
                     url: script.url,
                     upgradeType,
                   },
@@ -21762,7 +21793,7 @@ async function autoTelegramMenuUpdatesAvailableMenuGenerate(user, menuItemToProc
           telegramMessageError(user, true);
           resolve([
             {
-              name: 'Github API rate limit exceeded!',
+              name: translationsItemTextGet(user, 'GitHubAPIRate'),
               index: `${currentIndex}.0`,
               icon: iconItemReset,
               command: cmdItemJumpTo,
