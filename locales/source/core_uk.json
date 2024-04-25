@@ -196,6 +196,7 @@
     "textForRole": "ролі",
     "textForTrigger": "тригеру",
     "textFunction": "Функція",
+    "textGitHubAPIRate": "",
     "textGlobal": "загальний",
     "textHasChangedTo": "змінено на",
     "textHours": "Години",
@@ -310,6 +311,7 @@
     "textUserUserId": "ID",
     "textUserUserName": "Нік",
     "textValue": "Значення",
+    "textVersion": "",
     "textWinter": "Зима",
     "textWinterShort": "З",
     "textWrongValue": "Помилкове значення!"

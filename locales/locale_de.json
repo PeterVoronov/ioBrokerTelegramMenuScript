@@ -200,6 +200,7 @@
       "textForRole": "für Rolle",
       "textForTrigger": "für Trigger",
       "textFunction": "Funktion",
+      "textGitHubAPIRate": "core.textGitHubAPIRate",
       "textGlobal": "systemweit",
       "textHasChangedTo": "geändert in",
       "textHours": "Stunden",
@@ -314,6 +315,7 @@
       "textUserUserId": "ID",
       "textUserUserName": "Spitzname",
       "textValue": "Wert",
+      "textVersion": "core.textVersion",
       "textWinter": "Winterlich",
       "textWinterShort": "W",
       "textWrongValue": "Falscher Wert!"

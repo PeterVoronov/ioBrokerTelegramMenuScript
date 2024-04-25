@@ -196,6 +196,7 @@
     "textForRole": "роли",
     "textForTrigger": "триггера",
     "textFunction": "Функция",
+    "textGitHubAPIRate": "",
     "textGlobal": "общий",
     "textHasChangedTo": "изменилось на",
     "textHours": "Часы",
@@ -310,6 +311,7 @@
     "textUserUserId": "ID",
     "textUserUserName": "Ник",
     "textValue": "Значение",
+    "textVersion": "",
     "textWinter": "Зима",
     "textWinterShort": "З",
     "textWrongValue": "Ошибочное значение!"
