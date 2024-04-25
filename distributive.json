@@ -6,7 +6,7 @@
         "id": "ATMInstaller",
         "type": "installer",
         "name": "ATM Installer",
-        "version": "1.0.5",
+        "version": "1.0.6",
         "updated": "2024-04-25",
         "downgradableTo": "1.0.2",
         "author": "Peter Voronov",
