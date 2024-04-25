@@ -11,7 +11,18 @@ const distributiveTestFile = path.join(cwd, 'distributive.json');
 const distributiveData = {
   core: {
     path: '',
-    list: [],
+    list: [
+      {
+        id: 'ATMInstaller',
+        type: 'installer',
+        script: 'ATMInstaller.js',
+        name: 'Auto Telegram Menu Installer',
+        version: '1.0.1',
+        downgradableTo: '1.0.1',
+        author: 'Peter Voronov',
+        description: 'This script is used to install the Auto Telegram Menu script'
+      }
+    ],
   },
   locales: {
     path: 'locales',
@@ -48,6 +59,9 @@ try {
       const distributiveTestRaw = fs.readFileSync(distributiveTestFile);
       const distributiveTestData = JSON.parse(distributiveTestRaw);
       if (
+        distributiveTestData.hasOwnProperty('core') &&
+        Array.isArray(distributiveTestData.core?.list) &&
+        distributiveTestData.core.list.length === 2 &&
         distributiveTestData.hasOwnProperty('extensions') &&
         Array.isArray(distributiveTestData.extensions?.list) &&
         distributiveTestData.extensions?.list?.length === 2

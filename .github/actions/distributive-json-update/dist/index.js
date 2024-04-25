@@ -54205,26 +54205,46 @@ const path = __nccwpck_require__(1017);
 const fs = __nccwpck_require__(7147);
 const glob = __nccwpck_require__(1957);
 
-const attributesParseRegExps = {
-    id: /^\s*extensionId\s*=\s*'(.+)'[,;]\s*$/m,
-    type: /^\s+extensionType\s*=\s*'(.+)'[,;]\s*$/m,
-    name: /^\s*\*\s+Script Name:\s*(.*)\s*$/m,
-    version: /^\s*\*\s+Version:\s*(\d+\.\d+\.\d+)\s*$/m,
-    updated: /^\s*\*\s+Last Updated:\s*(\d{4}-\d{2}-\d{2})\s*$/m,
-    mainScriptVersion: /^\s*\*\s+Main Script Version:\s*(\d+\.\d+\.\d+)\s*$/m,
-    downgradableTo: /^\s*\*\s+Downgradable To:\s*(\d+\.\d+\.\d+)\s*$/m,
-    icon: /^\s+extensionIcon\s*=\s*'(.+)'[,;]\s*$/m,
-    author: /^\s*\*\s+Author:\s*(.*)\s*$/m,
-    description: /^\s*\*\s+Description Short:\s*(.*)\s*$/m,
-  },
+const extensionIdRegExp = /^\s*extensionId\s*=\s*'(.+)'[,;]\s*$/m,
+  distributiveIdRegExp = /^\s*\*\s+Distributive Id:\s*(.*)\s*$/m,
+  extensionTypeRegExp = /^\s+extensionType\s*=\s*'(.+)'[,;]\s*$/m,
+  distributiveTypeRegExp = /^\s*\*\s+Distributive Type:\s*(.*)\s*$/m,
+  scriptNameRegExp = /^\s*\*\s+Script Name:\s*(.*)\s*$/m,
+  versionRegExp = /^\s*\*\s+Version:\s*(\d+\.\d+\.\d+)\s*$/m,
+  updatedRegExp = /^\s*\*\s+Last Updated:\s*(\d{4}-\d{2}-\d{2})\s*$/m,
+  mainScriptVersionRegExp = /^\s*\*\s+Main Script Version:\s*(\d+\.\d+\.\d+)\s*$/m,
+  downgradableToRegExp = /^\s*\*\s+Downgradable To:\s*(\d+\.\d+\.\d+)\s*$/m,
+  extensionIconRegExp = /^\s+extensionIcon\s*=\s*'(.+)'[,;]\s*$/m,
+  authorRegExp = /^\s*\*\s+Author:\s*(.*)\s*$/m,
+  descriptionShortRegExp = /^\s*\*\s+Description Short:\s*(.*)\s*$/m,
   distributiveSections = {
     core: {
       pattern: '*.js',
-      attributes: Object.keys(attributesParseRegExps).filter((attribute) => attribute !== 'mainScriptVersion'),
+      attributes: {
+        id: distributiveIdRegExp,
+        type: distributiveTypeRegExp,
+        name: scriptNameRegExp,
+        version: versionRegExp,
+        updated: updatedRegExp,
+        downgradableTo: downgradableToRegExp,
+        author: authorRegExp,
+        description: descriptionShortRegExp,
+      },
     },
     extensions: {
-      pattern: 'extensions/**/*.js',
-      attributes: Object.keys(attributesParseRegExps),
+      pattern: 'extensions/*/*.js',
+      attributes: {
+        id: extensionIdRegExp,
+        type: extensionTypeRegExp,
+        name: scriptNameRegExp,
+        version: versionRegExp,
+        updated: updatedRegExp,
+        mainScriptVersion: mainScriptVersionRegExp,
+        downgradableTo: downgradableToRegExp,
+        icon: extensionIconRegExp,
+        author: authorRegExp,
+        description: descriptionShortRegExp,
+      },
     },
   },
   distributiveFileName = 'distributive.json',
@@ -54238,14 +54258,18 @@ function gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback) {
         return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
       } else {
         const scriptFileName = path.basename(scriptFile),
-          scriptDirName = path.relative(path.resolve('extensions'), path.resolve(path.dirname(scriptFile)));
+          scriptDirName =
+            sectionId === 'extensions'
+              ? path.relative(path.resolve('extensions'), path.resolve(path.dirname(scriptFile)))
+              : '';
         if (!scriptDirName.includes(path.sep)) {
           fs.readFile(scriptFile, (error, data) => {
             if (error) {
               core.notice(`Can't read script file ${scriptFile}.`);
             } else {
               const scriptInfo = {},
-                attributesToParse = distributiveSections[sectionId]['attributes'];
+                attributesParseRegExps = distributiveSections[sectionId]['attributes'],
+                attributesToParse = Object.keys(attributesParseRegExps);
               attributesToParse.forEach((regExpId) => {
                 const regExp = attributesParseRegExps[regExpId];
                 const regExpMatch = regExp.exec(data);
@@ -54254,12 +54278,14 @@ function gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback) {
                 }
               });
               if (attributesToParse.length === Object.keys(scriptInfo).length) {
-                scriptInfo['external'] = false;
-                scriptInfo['path'] = scriptDirName;
+                if (sectionId === 'extensions') {
+                  scriptInfo['external'] = false;
+                  scriptInfo['path'] = scriptDirName;
+                }
                 scriptInfo['script'] = scriptFileName;
                 scriptsInfo.push(scriptInfo);
               } else {
-                core.notice(`Can't add extensions - not all attributes is defined.`);
+                core.notice(`Can't add script - not all attributes is defined.`);
               }
             }
             return gatherScriptsInfo(sectionId, scriptsArray, scriptsInfo, callback);
@@ -54295,34 +54321,34 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
               scriptsUpdated = scriptsInfo.filter((script) => distributiveScriptsIds.includes(script['id'])),
               scriptsRemoved = distributiveSectionList.filter((script) => !scriptsInfoIds.includes(script['id']));
             if (scriptsAdded.length) {
-              commitMessageLines.push(` - new ${sectionFilesDesc} are added:`);
+              commitMessageLines.push(`  - new ${sectionFilesDesc} are added:`);
               scriptsAdded.forEach((script) => {
-                commitMessageLines.push(`   - ${script['name']}`);
-                commitMessageLines.push(`     - ${script['id']}`);
-                commitMessageLines.push(`     - ${script['version']}`);
-                commitMessageLines.push(`     - ${script['description']}`);
+                commitMessageLines.push(`    - ${script['name']}`);
+                commitMessageLines.push(`      - ${script['id']}`);
+                commitMessageLines.push(`      - ${script['version']}`);
+                commitMessageLines.push(`      - ${script['description']}`);
               });
             }
             if (scriptsRemoved.length) {
-              commitMessageLines.push(` - some ${sectionFilesDesc} are removed:`);
+              commitMessageLines.push(`  - some ${sectionFilesDesc} are removed:`);
               scriptsRemoved.forEach((script) => {
-                commitMessageLines.push(`   - ${script['name']}`);
-                commitMessageLines.push(`     - ${script['id']}`);
-                commitMessageLines.push(`     - ${script['version']}`);
-                commitMessageLines.push(`     - ${script['description']}`);
+                commitMessageLines.push(`    - ${script['name']}`);
+                commitMessageLines.push(`      - ${script['id']}`);
+                commitMessageLines.push(`      - ${script['version']}`);
+                commitMessageLines.push(`      - ${script['description']}`);
               });
             }
             if (scriptsUpdated.length) {
-              commitMessageLines.push(` - some ${sectionFilesDesc} are updated:`);
+              commitMessageLines.push(`  - some ${sectionFilesDesc} are updated:`);
               scriptsUpdated.forEach((script) => {
-                commitMessageLines.push(`   - ${script['name']} with id: ${script['id']}`);
+                commitMessageLines.push(`    - ${script['name']} with id: ${script['id']}`);
                 const distributiveScript = distributiveSectionList.find(
                   (distributiveScript) => distributiveScript['id'] === script['id'],
                 );
                 Object.keys(script).forEach((key) => {
                   if (['name', 'id'].includes(key) === false) {
                     if (distributiveScript[key] !== script[key]) {
-                      commitMessageLines.push(`     - ${key}: ${distributiveScript[key]} -> ${script[key]}`);
+                      commitMessageLines.push(`      - ${key}: ${distributiveScript[key]} -> ${script[key]}`);
                     }
                   }
                 });

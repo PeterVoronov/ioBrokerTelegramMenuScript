@@ -1,4 +1,4 @@
-name: 'Refresh extensions versions to distributive.json'
+name: 'Refresh script versions to distributive.json'
 on:
 #  push:
 #    paths:
@@ -13,16 +13,11 @@ jobs:
       - id: checkout
         name: Checkout current branch
         uses: actions/checkout@v4
-      #- id: setup-node
-      #  name: Install node.js
-      #  uses: actions/setup-node@v4
-      #  with:
-      #    node-version: 18
-      #  env:
-      #    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - id: extract_versions
         name: 'Checks the versions and update distributive.json if needed'
-        uses: ./.github/actions/extensions-versions-to-distributive
+        uses: ./.github/actions/distributive-json-update
         with:
           git_user_name: github-actions
           git_user_email: github-actions@github.com
