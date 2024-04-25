@@ -5157,14 +5157,18 @@ function sentImagesGet(user) {
  */
 function sentImagesExists(user) {
   const lastEditableTime = new Date(Date.now() - (48 * 3600 - 60) * 100);
-  const sentImages = cachedValueExists(user, cachedSentImages) ? cachedValueGet(user, cachedSentImages) : new Map();
+  const sentImages = cachedValueExists(user, cachedSentImages) ? cachedValueGet(user, cachedSentImages) : new Map(),
+    sentImagesCount = sentImages.size;
   sentImages.forEach((imageDate, imageId) => {
     if (imageDate < lastEditableTime) {
       sentImages.delete(imageId);
     }
   });
-  if (sentImages.size) {
-    cachedValueSet(user, cachedSentImages, sentImages);
+  const sentImagesCountNow = sentImages.size;
+  if (sentImagesCountNow > 0) {
+    if (sentImagesCountNow < sentImagesCount) {
+      cachedValueSet(user, cachedSentImages, sentImages);
+    }
     return true;
   } else {
     cachedValueDelete(user, cachedSentImages);
@@ -13852,7 +13856,7 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
           menuItem.submenu.push(subMenuItem);
         }
       });
-      if (user?.userId && sentImagesExists(user)) {
+      if (user?.chatId && sentImagesExists(user)) {
         menuItem.submenu.push({
           name: translationsItemCoreGet(user, cmdDeleteAllSentImages),
           id: cachedSentImages,
@@ -20016,7 +20020,8 @@ async function commandsUserInputProcess(user, userInputValue) {
                   )}`;
                 }
                 graphTemplate.native.data.range = commandOptions.graphsInterval;
-                const newTemplateId = `${graphAdapter}.${graphsTemporaryFolder}.${user.userId}.${user.chatId}`;
+                const newTemplateId = `${graphAdapter}.${graphsTemporaryFolder}.${user.userId}.${user.chatId}`,
+                  menuPositionToClear = menuPositionCurrent.slice(0, -1);
                 graphTemplate._id = newTemplateId;
                 // @ts-ignore
                 setObject(newTemplateId, graphTemplate, (error, _result) => {
@@ -20044,6 +20049,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                             if (result.error) {
                               errs(`error: stringifySafe(result.error)`);
                             } else if (result.data) {
+                              menuCacheClearAt(user, menuPositionToClear);
                               telegramImageSend(user, tmpGraphFileName);
                               deleteObject(newTemplateId);
                             }
