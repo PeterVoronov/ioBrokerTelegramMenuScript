@@ -4,7 +4,7 @@
  * Main Script Version: 0.9.5
  * Downgradable To: 1.1.0
  * Created Date: 2024-03-15
- * Last Updated: 2024-04-24
+ * Last Updated: 2024-04-25
  * Author: Peter Voronov
  * Type: Extension for Auto Telegram Menu script.
  * Extension type: `attributes`.
