@@ -20,6 +20,7 @@
         "setObjectAsync":"readonly",
         "setObject":"readonly",
         "existsObject": "readonly",
+        "existsObjectAsync": "readonly",
         "deleteObjectAsync":"readonly",
         "deleteObject":"readonly",
         "setState":"readonly",
@@ -42,6 +43,10 @@
         "schedule":"readonly",
         "formatDate":"readonly",
         "httpGetAsync":"readonly",
+        "runScriptAsync":"readonly",
+        "runScript":"readonly",
+        "stopScript":"readonly",
+        "stopScriptAsync":"readonly",
         "log": "readonly"
     },
     "plugins": [

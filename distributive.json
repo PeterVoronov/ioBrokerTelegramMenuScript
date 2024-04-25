@@ -1,0 +1,97 @@
+{
+  "core": {
+    "path": "",
+    "list": [
+      {
+        "id": "ATMInstaller",
+        "type": "installer",
+        "name": "ATM Installer",
+        "version": "1.0.6",
+        "updated": "2024-04-25",
+        "downgradableTo": "1.0.2",
+        "author": "Peter Voronov",
+        "description": "This script is used to install Auto Telegram Menu script.",
+        "script": "ATMInstaller.js"
+      },
+      {
+        "id": "autoTelegramMenu",
+        "type": "main",
+        "name": "Auto Telegram Menu Main Script",
+        "version": "0.9.5",
+        "updated": "2024-04-25",
+        "downgradableTo": "0.9.5",
+        "author": "Peter Voronov",
+        "description": "This script is used to generate Telegram menu to manage states of ioBroker.",
+        "script": "AutoTelegramMenuMainScript.js"
+      }
+    ]
+  },
+  "locales": {
+    "path": "locales"
+  },
+  "extensions": {
+    "path": "extensions",
+    "list": [
+      {
+        "id": "accuw",
+        "type": "function",
+        "name": "ATM Extension AccuWeather",
+        "version": "1.2.0",
+        "updated": "2024-04-24",
+        "mainScriptVersion": "0.9.5",
+        "downgradableTo": "1.0.0",
+        "icon": "☂️",
+        "author": "Peter Voronov",
+        "description": "This is an extension for Auto Telegram Menu script to get weather forecast from AccuWeather.",
+        "external": false,
+        "path": "accuw",
+        "script": "ATMExtensionAccuWeather.js"
+      },
+      {
+        "id": "ioBrokerScheduler",
+        "type": "attributes",
+        "name": "ATM Extension Scheduler",
+        "version": "1.2.0",
+        "updated": "2024-04-25",
+        "mainScriptVersion": "0.9.5",
+        "downgradableTo": "1.1.0",
+        "icon": "🗓️",
+        "author": "Peter Voronov",
+        "description": "This is an extension of Scheduler adapter functionality for Auto Telegram Menu script.",
+        "external": false,
+        "path": "ioBrokerScheduler",
+        "script": "ATMExtensionScheduler.js"
+      },
+      {
+        "id": "petFeederTuya",
+        "type": "attributes",
+        "name": "ATM Extension Pet Feeder Tuya",
+        "version": "1.2.0",
+        "updated": "2024-04-25",
+        "mainScriptVersion": "0.9.5",
+        "downgradableTo": "1.1.0",
+        "icon": "🐈",
+        "author": "Peter Voronov",
+        "description": "This script is an extension for the Auto Telegram Menu script to control the Tuya Pet Feeders.",
+        "external": false,
+        "path": "petFeederTuya",
+        "script": "ATMExtensionPetFeederTuya.js"
+      },
+      {
+        "id": "zigbee",
+        "type": "function",
+        "name": "ATM Extension ZigBee",
+        "version": "1.2.0",
+        "updated": "2024-04-23",
+        "mainScriptVersion": "0.9.5",
+        "downgradableTo": "1.1.0",
+        "icon": "⚡",
+        "author": "Peter Voronov",
+        "description": "This script is an extension for Auto Telegram Menu script to manage ioBroker ZigBee adapter.",
+        "external": false,
+        "path": "zigbee",
+        "script": "ATMExtensionZigBee.js"
+      }
+    ]
+  }
+}

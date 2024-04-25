@@ -1,0 +1,29 @@
+name: 'Refresh script versions to distributive.json'
+on:
+  push:
+    paths:
+      - '*.js'
+      - 'extensions/*/*.js'
+  workflow_dispatch:  # click the button on Github repo!
+
+jobs:
+  extensions_refresh_versions:
+    name: 'Refresh  extensions versions to distributive.json'
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        name: Checkout current branch
+        uses: actions/checkout@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: extract_versions
+        name: 'Checks the versions and update distributive.json if needed'
+        uses: ./.github/actions/distributive-json-update
+        with:
+          git_user_name: github-actions
+          git_user_email: github-actions@github.com
+      - id: push
+        name: 'Push changes'
+        if: steps.extract_versions.outputs.is_commit_available == 'true'
+        run: |
+          git push
