@@ -3002,7 +3002,10 @@ class MenuUsers extends MenuRoles {
         if (rules.length === 1) {
           rules = rules[0];
         } else {
-          rules = rules.reduce((previousValue, currentValue) => MenuRoles.mergeRulesLists(previousValue, currentValue));
+          rules = rules.reduce(
+            (previousValue, currentValue) => MenuRoles.mergeRulesLists(previousValue, currentValue),
+            [],
+          );
         }
       }
     }
@@ -3432,7 +3435,11 @@ async function translationsInitialLoadLocalesFromRepository() {
     translationsLoadLocalesFromRepository(doAll, translationsCoreId, (locales, error) => {
       if (error) {
         warns(`Can't make an initial load of locales from repo! Error is '${jsonStringify(error)}'.`);
-        reject(error);
+        if (isError(error)) {
+          reject(error); //NOSONAR
+        } else {
+          reject(new Error(`Request failed with error: ${error}`));
+        }
       } else {
         Object.keys(locales).forEach((languageId) => {
           if (
@@ -12777,7 +12784,11 @@ function backupFileDelete(backupFileName) {
     delFile('', fileToDelete, (error) => {
       if (error) {
         warns(`Can't delete backup file ${fileToDelete}! Error is '${error}'.`);
-        reject(error);
+        if (isError(error)) {
+          reject(error); //NOSONAR
+        } else {
+          reject(new Error(`Request failed with error: ${error}`));
+        }
       } else {
         warns(`Backup file ${fileToDelete} was successfully deleted.`);
         resolve(true);
@@ -12797,7 +12808,11 @@ async function backupFileWrite(backupFileName, backupDataJSON, backupMode) {
     writeFile('', backupFileName, backupDataJSON, (error) => {
       if (error) {
         warns(`Can't create backup file ${backupFileName}! Error is '${error}'.`);
-        reject(error);
+        if (isError(error)) {
+          reject(error); //NOSONAR
+        } else {
+          reject(new Error(`Request failed with error: ${error}`));
+        }
       } else {
         warns(`Backup file ${backupFileName} is created successfully.`);
         resolve(backupMode);
@@ -12816,7 +12831,11 @@ async function backupFileRead(backupFileName) {
     readFile('', backupFileName, (error, data) => {
       if (error) {
         warns(`Cant' read backup file ${backupFileName}! Error is '${error}'.`);
-        reject(error);
+        if (isError(error)) {
+          reject(error); //NOSONAR
+        } else {
+          reject(new Error(`Request failed with error: ${error}`));
+        }
       } else {
         // NOSONAR // warns(`Backup file ${backupFileName} is created successfully.`);
         resolve(data ? `${data}` : '');
@@ -12950,14 +12969,22 @@ function backupRestore(fileName, restoreItem) {
                   error,
                 )}'.\nData in file is '${backupData}'`,
               );
-              reject(error);
+              if (isError(error)) {
+                reject(error); //NOSONAR
+              } else {
+                reject(new Error(`Request failed with error: ${error}`));
+              }
             }
           } else {
             throw new Error(`No backup data in file ${backupFileName}!`);
           }
         })
         .catch((error) => {
-          reject(error);
+          if (isError(error)) {
+            reject(error); //NOSONAR
+          } else {
+            reject(new Error(`Request failed with error: ${error}`));
+          }
         });
     } else {
       reject(new Error(`Backup file ${backupFileName} doesn't exists!`));
@@ -21622,14 +21649,22 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
               }
             })
             .catch((error) => {
-              reject(error);
+              if (isError(error)) {
+                reject(error); //NOSONAR
+              } else {
+                reject(new Error(`Request failed with error: ${error}`));
+              }
             });
         } else {
           resolve(false);
         }
       })
       .catch((error) => {
-        reject(error);
+        if (isError(error)) {
+          reject(error); //NOSONAR
+        } else {
+          reject(new Error(`Request failed with error: ${error}`));
+        }
       });
   });
 }
@@ -21673,7 +21708,7 @@ function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
       ),
     );
   }
-  if (isCurrentAccessLevelAllowModify && optionValue > 0) {
+  if (isCurrentAccessLevelAllowModify && optionValue !== optionDetails.valueOptions?.default) {
     subMenuIndex = subMenu.push(
       menuMenuItemGenerateBooleanItem(
         user,
@@ -22106,6 +22141,15 @@ function isDefined(variable) {
 }
 
 /**
+ * This function is used to check is a variable is an error object.
+ * @param {any} obj - The object to check.
+ * @returns {boolean} The result of checking.
+ **/
+function isError(obj) {
+  return Object.prototype.toString.call(obj) === '[object Error]';
+}
+
+/**
  * This function is used to get data via http get request.
  * If adapter's function `httpGet` is not available, will use `axios` node.
  * @param {string|object} urlInput - The URL to get data from. Can be a string or
@@ -22126,7 +22170,11 @@ function httpGetAsyncLocal(urlInput, options = {}) {
           }
         })
         .catch((error) => {
-          reject(error);
+          if (isError(error)) {
+            reject(error); //NOSONAR
+          } else {
+            reject(new Error(`Request failed with error: ${error}`));
+          }
         });
     });
   } else {

@@ -1,6 +1,6 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0.5
+ * Version: 1.0.6
  * Downgradable To: 1.0.2
  * Created Date: 2024-04-12
  * Last Updated: 2024-04-25
@@ -57,7 +57,11 @@ function installATMScript() {
             reject(new Error(`Request failed with status code ${response?.['statusCode']}`));
           }
         }).catch((error) => {
-          reject(error);
+          if (Object.prototype.toString.call(error) === '[object Error]') {
+            reject(error); //NOSONAR
+          } else {
+            reject(new Error(`Request failed with error: ${error}`));
+          }
         });
       });
     } else {
