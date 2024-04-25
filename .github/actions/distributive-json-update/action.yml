@@ -19,5 +19,5 @@ outputs:
   is_dry_run_successful: # output will be available to future steps
     description: 'The indicator of successful dry run.'
 runs:
-  using: 'node18'
+  using: 'node20'
   main: 'dist/index.js'
