@@ -117,7 +117,7 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
             const distributiveScriptsIds = distributiveSectionList.map((script) => script['id']),
               scriptsInfoIds = scriptsInfo.map((script) => script['id']);
             const scriptsAdded = scriptsInfo.filter((script) => !distributiveScriptsIds.includes(script['id'])),
-              scriptsUpdated = scriptsInfo.filter((script) => distributiveScriptsIds.includes(script['id'])),
+              scriptsRemained = scriptsInfo.filter((script) => distributiveScriptsIds.includes(script['id'])),
               scriptsRemoved = distributiveSectionList.filter((script) => !scriptsInfoIds.includes(script['id']));
             if (scriptsAdded.length) {
               commitMessageLines.push(`  - new ${sectionFilesDesc} are added:`);
@@ -137,23 +137,35 @@ function processDistributiveSections(sections, distributive, commitMessageLines,
                 commitMessageLines.push(`      - ${script['description']}`);
               });
             }
-            if (scriptsUpdated.length) {
-              commitMessageLines.push(`  - some ${sectionFilesDesc} are updated:`);
-              scriptsUpdated.forEach((script) => {
-                commitMessageLines.push(`    - ${script['name']} with id: ${script['id']}`);
+            if (scriptsRemained.length) {
+              const commitRemainedScriptsMessageLines = [];
+              scriptsRemained.forEach((script) => {
+                const commitForScriptMessageLines = [];
                 const distributiveScript = distributiveSectionList.find(
                   (distributiveScript) => distributiveScript['id'] === script['id'],
                 );
                 Object.keys(script).forEach((key) => {
-                  if (['name', 'id'].includes(key) === false) {
+                  if (key !== 'id') {
                     if (distributiveScript[key] !== script[key]) {
-                      commitMessageLines.push(`      - ${key}: ${distributiveScript[key]} -> ${script[key]}`);
+                      if (commitForScriptMessageLines.length === 0) {
+                        commitForScriptMessageLines.push(`    - ${script['name']} with id: ${script['id']}`);
+                      }
+                      commitForScriptMessageLines.push(`      - ${key}: ${distributiveScript[key]} -> ${script[key]}`);
                     }
                   }
                 });
+                if (commitForScriptMessageLines.length > 0) {
+                  if (commitRemainedScriptsMessageLines.length === 0) {
+                    commitRemainedScriptsMessageLines.push(`  - some ${sectionFilesDesc} are updated:`);
+                  }
+                  commitRemainedScriptsMessageLines.push(...commitForScriptMessageLines);
+                }
               });
+              if (commitRemainedScriptsMessageLines.length > 0) {
+                commitMessageLines.push(...commitRemainedScriptsMessageLines);
+              }
             }
-            if (scriptsAdded.length || scriptsRemoved.length || scriptsUpdated.length) {
+            if (scriptsAdded.length || scriptsRemoved.length || scriptsRemained.length) {
               distributive[sectionId]['list'] = scriptsInfo;
             }
           } else {
@@ -208,7 +220,7 @@ async function run() {
         [],
         (distributive, commitMessageLines) => {
           const distributiveString = JSON.stringify(distributive, null, 2);
-          if (distributiveString !== data) {
+          if (commitMessageLines.length > 0) {
             commitMessageLines.unshift('`distributive.json` file is updated:');
             fs.writeFile(distributiveFileName, distributiveString, (error) => {
               if (error) {
