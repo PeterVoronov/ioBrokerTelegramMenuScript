@@ -1,5 +1,9 @@
 name: 'Refresh script versions to distributive.json'
 on:
+  push:
+    paths:
+      - '*.js'
+      - 'extensions/*/*.js'
   workflow_dispatch:  # click the button on Github repo!
 
 jobs:
