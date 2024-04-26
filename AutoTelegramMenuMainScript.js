@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-04-25
+ * Last Updated: 2024-04-26
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -3531,21 +3531,20 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
                 translationInputPart[translationKey],
                 translationUpdateMode,
               );
-            } else if (translationUpdateMode === 'overwrite') {
-              if (
-                typeof translationInputPart[translationKey] === 'string' &&
-                typeof translationCurrentPart[translationKey] === 'string'
-              ) {
-                translationCurrentPart[translationKey] = translationInputPart[translationKey];
-              }
-            } else if (translationUpdateMode === 'enrich') {
-              if (
-                typeof translationInputPart[translationKey] === 'string' &&
+            } else if (
                 typeof translationCurrentPart[translationKey] === 'string' &&
-                translationCurrentPart[translationKey].includes(translationKey)
+                typeof translationInputPart[translationKey] === 'string'
               ) {
+              if (translationUpdateMode === 'overwrite') {
                 translationCurrentPart[translationKey] = translationInputPart[translationKey];
               }
+            } else if (translationUpdateMode === 'enrich' &&
+              (
+                translationCurrentPart[translationKey].includes(translationKey) ||
+                translationCurrentPart[translationKey] === ""
+              )
+            ) {
+              translationCurrentPart[translationKey] = translationInputPart[translationKey];
             }
           } else {
             translationCurrentPart[translationKey] = translationInputPart[translationKey];
