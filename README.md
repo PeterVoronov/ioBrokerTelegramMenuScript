@@ -10,6 +10,9 @@
     - [Initial setup](#initial-setup)
     - [Functions](#functions)
       - [Function Edit Menu](#function-edit-menu)
+        - [Function Attributes](#function-attributes)
+        - [Function buttons and submenus](#function-buttons-and-submenus)
+          - [Function - submenu to manage extensions devices, buttons, attributes](#function---submenu-to-manage-extensions-devices-buttons-attributes)
       - [Edit enums](#edit-enums)
     - [Destinations](#destinations)
     - [Reports](#reports)
@@ -38,7 +41,8 @@ The main idea of this script is to automatically generate a menu for a Telegram 
 # Features
 As an experienced programmer and document writer, I would suggest modifying the selected text as follows:
 
-In general, each menu item under the appropriate `Function` and `Destination` represents an ioBroker device or folder with multiple attributes (inherited `state` objects). Read-only attributes are displayed as menu item descriptions, while writable attributes are displayed as buttons.
+In general, each menu item under the appropriate `Function` and `Destination` represents an ioBroker device or folder with multiple attributes (inherited `state` objects).
+The menu body of the Auto Telegram Menu Main Script is divided into two parts: the menu body itself and the list of buttons. The menu body displays the attributes of each menu item, while the list of buttons allows users to interact with the menu. It is mean the all read-only states are shown as attributes of the menu item, while the writable states are shown as buttons.
 
 In addition to the showing the current values, for each numeric attribute with enabled history you can get an image with a graph of its historical changes, in case if the ioBroker [eCharts](https://github.com/ioBroker/ioBroker.echarts) adapter is installed and basically configured.
 
@@ -103,6 +107,49 @@ There is an example of `function` edit menu for the "standard" function window.
 
 [<img src="images/function_edit_window.png" width="200"/>](images/function_edit_window.png)
 
+##### Function Attributes
+* "Is available" - This attribute indicates the availability of the `function`. By default, it means that the corresponding enumeration item in `ioBroker` exists. In the case of `extensions`, it indicates that the appropriate extension is loaded.
+* "ID": the id of related enumeration.
+* "Name": Name of `ioBroker` enumeration, can be changed for internal usage.
+* "Primary state" - The "Primary state" refers to the last part of the ID for an `ioBroker` state object. It is used to identify the appropriate devices that can be available in the Auto Telegram Menu (ATM). In order for a device to be available in the ATM, it must be assigned the appropriate `function` and `destination`, and it must have the "Primary state" assigned to it.
+* "Index": The current index in the list of all available `functions`.
+* "Previous" - the name of the previous `function` in the list.
+* "Next" - the name of the next `function` in the list.
+* "Holder" - if the current `function` has a "parent" function, its name will be shown.
+* "Can be deleted" - an indicator of zero associated `devices` and `states`.
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
+##### Function buttons and submenus
+* "Switch on/off" - button to enable or disable the appropriate `function`. Disabled `function` will not be shown in a menu.
+* "👆/👇" - buttons to move current item up and down in a list.
+* "Primary state" - button to edit the current "Primary state".
+* "Device availability state" - if devices has such type of state, it can be defined there.
+* "Icon" - button to change the icon of the current `function`.
+* "Rename" - button to change the name of the current `function`.
+* "Reread name" - button to reread the name of the current `function` from the `ioBroker` enumeration.
+* "Naming declensions" - button to change the naming declination of the current `function`.
+* "Group" - button to assign the current `function` to a group. Used to organize the menu.
+* "Devices, buttons, attributes" - a submenu to manage the extensions, devices, buttons, and attributes of the current `function`.
+* "Simple menu mode with one device" - a button to switch the current `function` to a simple mode when it is only one device assigned to the function and appropriate `destination`.
+* "Show destinations in simple mode" - a button to switch mode to use or not use destinations as device names in simple mode.
+* "States in folders" - the switch to identify, if devices has two level of states, i.e. states are in folders inside device.
+* "Icon "On"" - button to change the icon of the current `function` in the "On" state.
+* "Icon "Off"" - button to change the icon of the current `function` in the "Off" state.
+* "Delete item" - button to delete the current `function`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `function` from the ATM.
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
+######  Function - submenu to manage extensions devices, buttons, attributes
+This submenu is used to manage the extensions, devices, buttons, and attributes of the current function.
+
+[<img src="images/function_edit_window_devices_buttons_attributes.png" width="200"/>](images/function_edit_window_devices_buttons_attributes.png)
+* "Associated extensions" - submnenu to manage the extensions associated with the current `function`.
+* "Device names" - submenu to manage the names of the devices associated with the current `function`.
+* "Device attributes" - submenu to manage the attributes of the devices associated with the current `function`.
+* "Device attributes values translation" - submenu to manage the translation of the values of the attributes of the devices associated with the current `function`.
+* "Device buttons" - submenu to manage the buttons of the devices associated with the current `function`.
+* "Device buttons values translation" - submenu to manage the translation of the values of the buttons of the devices associated with the current `function`.
 
 
 <sub>[Table of contents](#table-of-contents)</sub>
