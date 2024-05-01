@@ -1,9 +1,6 @@
 Auto Telegram Menu Script(i.e. ATM script) for [ioBroker](https://www.iobroker.net/)
 
-Auto generated telegram bot with inline menu for the [ioBroker](https://www.iobroker.net/).
-
-# Table of Contents
-- [Table of Contents](#table-of-contents)
+# Table of Contents<!-- omit from toc -->
 - [The main idea](#the-main-idea)
 - [Features](#features)
 - [Auto Telegram Menu Main Script](#auto-telegram-menu-main-script)
