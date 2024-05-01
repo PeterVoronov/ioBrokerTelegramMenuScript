@@ -1,4 +1,4 @@
-Auto Telegram Menu Script(i.e. ATM script) for [ioBroker](https://www.iobroker.net/)
+# Auto Telegram Menu Script (i.e. ATM script) for [ioBroker](https://www.iobroker.net/)<!-- omit from toc -->
 
 # Table of Contents<!-- omit from toc -->
 - [The main idea](#the-main-idea)
@@ -34,6 +34,7 @@ Auto Telegram Menu Script(i.e. ATM script) for [ioBroker](https://www.iobroker.n
 # The main idea
 The main idea of this script is to automatically generate a menu for a Telegram bot. The menu is generated based on the object structure in [ioBroker](https://www.iobroker.net/). By assigning objects to appropriate [enums](https://www.iobroker.net/#en/documentation/admin/enums.md), the script can generate the upper and second levels of the menu. The script processes two types of enums for this generation: `Functions` and `Destinations`. The `Function` enum type by default, i.e. initially, is equivalent to the default `Function` enums in `ioBroker`, while the internal `Destination` enum is equivalent to the `Rooms`. In fact, any `enums` can be assigned to the internal `Functions` or `Destination`.
 
+<sub>[Table of contents](#table-of-contents)</sub>
 # Features
 As an experienced programmer and document writer, I would suggest modifying the selected text as follows:
 
@@ -49,6 +50,7 @@ Additionally, the script supports multi-user mode, where each user can have thei
 
 Finally, the script supports `extensions`, which are separate scripts used to generate as single top-level menu items with corresponding submenus as add new buttons or menu attributes to the existing ones. Several extensions are included in the distributive, such as the [ATM Extension AccuWeather](#atm-extension-accuweather), [ATM Extension Scheduler](#atm-extension-scheduler), [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya) and [ATM Extension ZigBee](#atm-extension-zigbee). Each extension is based on a specific ioBroker adapter and provides additional functionality.
 
+<sub>[Table of contents](#table-of-contents)</sub>
 
 # Auto Telegram Menu Main Script
 There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all functionality.
@@ -57,6 +59,9 @@ To draw the menu, open your Telegram client and send an initial request in a cha
 ```
 /menu
 ```
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ## Installation
 All installation and initial configuration is done via [ATM installer script](#atm-installer), please see appropriate part of this file. There is only two prerequisites:
  - [ioBroker Javascript Script Engine](https://github.com/ioBroker/ioBroker.javascript) has to be installed and operational;
@@ -70,11 +75,16 @@ If everything is working correctly, you will see the main menu of the script in 
 
 The menu will be displayed in the language currently set in your Telegram client. If the language is not available, the menu will be shown in English.
 
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ## Configuration
 ### Initial setup
  - The first step of configuration is can be a language change, if you not satisfied with the current: `Setup` -> [Translations](#translations) -> `Language`.
  - Next, if you only one user of a `Auto Telegram Menu` you can skip configuration of [Users](#users) and [Roles](#roles). Otherwise I can recommend to leave only one user with assigned `admin` role.
  - The core thing for the `Auto Telegram Menu` is a [Functions](#functions) and [Destinations](#destinations), thats why it has to be configured next after [Translation](#translations) and [Users](#users) and [Roles](#roles).
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Functions
 By default, the `functions` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the same ID, specifically the `function` enum. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a function and will be displayed in the menu under the appropriate submenu, provided it has also been assigned to the appropriate destination.
 
@@ -86,24 +96,65 @@ When you enter the Functions menu, you will see a list of all available function
 
 Each function is represented as a button, and when you press on it, you will enter the [function edit menu](#function-edit-menu).
 
+<sub>[Table of contents](#table-of-contents)</sub>
+
 #### Function Edit Menu
 There is an example of `function` edit menu for the "standard" function window.
 
 [<img src="images/function_edit_window.png" width="200"/>](images/function_edit_window.png)
 
 
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 #### Edit enums
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Destinations
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Reports
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Translations
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Users
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Roles
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Updates
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Extensions
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Backup
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Triggers management
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ### Alerts
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ## Usage
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 # ATM Installer
 Installation and updates of the [Auto Telegram Menu Script](#auto-telegram-menu-main-script) is done via [ATM Installer script](ATMInstaller.js).
 So, if you want to install the ATM Script, you have to do next steps:
@@ -119,18 +170,32 @@ So, if you want to install the ATM Script, you have to do next steps:
   As result it has to download an appropriate version of the [Auto Telegram Menu Script](#auto-telegram-menu-main-script), initialize them to work with appropriate instance of the ioBroker telegram adapter and start it.
 After completing the installation process using the [ATM Installer](#atm-installer), your Telegram bot will be ready to respond to user requests. To draw the menu, open your Telegram client and send an [initial request](#how-to-call-the-menu).
 
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 # Extensions
+
 ## ATM Extension AccuWeather
 ATM Extension AccuWeather based on [ioBroker.accuweather adapter](https://github.com/iobroker-community-adapters/ioBroker.accuweather)
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ## ATM Extension Scheduler
 ATM Extension Scheduler, based on [ioBroker.scheduler adapter](https://github.com/ioBroker/ioBroker.scheduler)
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ## ATM Extension Pet Feeder Tuya
 ATM Extension Pet Feeder Tuya, based on [ioBroker.tuya adapter](https://github.com/Apollon77/ioBroker.tuya) and specific devices.
+
+<sub>[Table of contents](#table-of-contents)</sub>
+
 ## ATM Extension ZigBee
 ATM Extension ZigBee, based on  [ioBroker.zigbee adapter](https://github.com/ioBroker/ioBroker.zigbee) with only one function - `pairing`.
 
-If you not plan to use the `Extensions`, you can use only one file - [AutoTelegramMenuMainScript.js](/AutoTelegramMenuMainScript.js). Otherwise I will recommend to install additional one - [autoTelegramMenuDefaults.js](/global/autoTelegramMenuDefaults.js), and put it to the [global](https://github.com/ioBroker/ioBroker.javascript/blob/master/docs/en/javascript.md#global-functions) folder of the scripts tree in ioBroker. And, for sure, it have to be installed and run before the main ATM script.
-
+<sub>[Table of contents](#table-of-contents)</sub>
 
 # Credits
 This script is initially inspired by the Telegram menu script from Vladimir Vilisov aka [instalator](https://github.com/instalator) .
+
+<sub>[Table of contents](#table-of-contents)</sub>
