@@ -6,8 +6,9 @@
 - [Auto Telegram Menu Main Script](#auto-telegram-menu-main-script)
   - [How to call the Menu](#how-to-call-the-menu)
   - [Installation](#installation)
-  - [Configuration](#configuration)
+  - [Setup](#setup)
     - [Initial setup](#initial-setup)
+    - [Configuration](#configuration)
     - [Functions](#functions)
       - [Function Edit Menu](#function-edit-menu)
         - [Function Attributes](#function-attributes)
@@ -75,19 +76,29 @@ After completing the installation process using the [ATM Installer](#atm-install
 Now you can [call](#how-to-call-the-menu) it.
 If everything is working correctly, you will see the main menu of the script in the appropriate chat.
 
-[<img src="images/main_menu_initial.png" width="200"/>](images/main_menu_initial.png)
+[<img src="images/menu_main_initial.png" width="200"/>](images/menu_main_initial.png)
 
 The menu will be displayed in the language currently set in your Telegram client. If the language is not available, the menu will be shown in English.
 
 <sub>[Table of contents](#table-of-contents)</sub>
 
-## Configuration
+## Setup
+The configuration of the Auto Telegram Menu (ATM) script is done via the menu of the script itself. The configuration is divided into several parts, such as [Configuration](#configuration), [Functions](#functions), [Destinations](#destinations), [Reports](#reports), [Translations](#translations), [Users](#users), [Roles](#roles), [Updates](#updates), [Extensions](#extensions), [Backup](#backup), [Triggers management](#triggers-management), and [Alerts](#alerts).
+
+[<img src="images/menu_setup.png" width="200"/>](images/menu_setup.png)
 ### Initial setup
  - The first step of configuration is can be a language change, if you not satisfied with the current: `Setup` -> [Translations](#translations) -> `Language`.
  - Next, if you only one user of a `Auto Telegram Menu` you can skip configuration of [Users](#users) and [Roles](#roles). Otherwise I can recommend to leave only one user with assigned `admin` role.
  - The core thing for the `Auto Telegram Menu` is a [Functions](#functions) and [Destinations](#destinations), thats why it has to be configured next after [Translation](#translations) and [Users](#users) and [Roles](#roles).
 
 <sub>[Table of contents](#table-of-contents)</sub>
+
+### Configuration
+[<img src="images/menu_configuration.png" width="200"/>](images/menu_configuration.png)
+
+[<img src="images/menu_configuration_system_level.png" width="200"/>](images/menu_configuration_system_level.png)
+
+[<img src="images/menu_configuration_user_level.png" width="200"/>](images/menu_configuration_user_level.png)
 
 ### Functions
 By default, the `functions` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the same ID, specifically the `function` enum. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a function and will be displayed in the menu under the appropriate submenu, provided it has also been assigned to the appropriate destination.
@@ -96,7 +107,7 @@ Important note: Currently, the assignment of functions and destinations can only
 
 When you enter the Functions menu, you will see a list of all available function enums in your system, initially in a disabled status. There is also an additional menu option called "Edit enums".
 
-[<img src="images/functions_initial.png" width="200"/>](images/functions_initial.png)
+[<img src="images/functions_list_initial.png" width="200"/>](images/functions_list_initial.png)
 
 Each function is represented as a button, and when you press on it, you will enter the [function edit menu](#function-edit-menu).
 
@@ -160,41 +171,77 @@ This submenu is used to manage the extensions, devices, buttons, and attributes 
 
 ### Destinations
 
+[<img src="images/destinations_list_initial.png" width="200"/>](images/destinations_list_initial.png)
+
+[<img src="images/destination_edit_window.png" width="200"/>](images/destination_edit_window.png)
+
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Reports
+[<img src="images/reports_list_initial.png" width="200"/>](images/reports_list_initial.png)
 
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Translations
 
+[<img src="images/menu_translations.png" width="200"/>](images/menu_translations.png)
+
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Users
+
+[<img src="images/menu_users_list.png" width="200"/>](images/menu_users_list.png)
+
+[<img src="images/user_edit.png" width="200"/>](images/user_edit.png)
 
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Roles
 
+[<img src="images/menu_roles_list.png" width="200"/>](images/menu_roles_list.png)
+
+[<img src="images/roles_edit_default_admin.png" width="200"/>](images/roles_edit_default_admin.png)
+[<img src="images/roles_edit_default_user.png" width="200"/>](images/roles_edit_default_user.png)
+
+
+
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Updates
+
+[<img src="images/menu_updates.png" width="200"/>](images/menu_updates.png)
+
+[<img src="images/menu_updates_available_versions_list.png" width="200"/>](images/menu_updates_available_versions_list.png)
 
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Extensions
 
+[<img src="images/menu_extensions.png" width="200"/>](images/menu_extensions.png)
+
+[<img src="images/menu_extensions_list.png" width="200"/>](images/menu_extensions_list.png)
+
+[<img src="images/menu_extension_info.png" width="200"/>](images/menu_extension_info.png)
+
+[<img src="images/extension_available_versions_list.png" width="200"/>](images/extension_available_versions_list.png)
+
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Backup
+
+[<img src="images/menu_backup.png" width="200"/>](images/menu_backup.png)
 
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Triggers management
 
+[<img src="images/menu_manage_triggers.png" width="200"/>](images/menu_manage_triggers.png)
+
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Alerts
+
+[<img src="images/menu_alerts.png" width="200"/>](images/menu_alerts.png)
 
 <sub>[Table of contents](#table-of-contents)</sub>
 
