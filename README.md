@@ -9,6 +9,7 @@
   - [Setup](#setup)
     - [Initial setup](#initial-setup)
     - [Configuration](#configuration)
+      - [System level options](#system-level-options)
     - [Functions](#functions)
       - [Function Edit Menu](#function-edit-menu)
         - [Function Attributes](#function-attributes)
@@ -94,9 +95,29 @@ The configuration of the Auto Telegram Menu (ATM) script is done via the menu of
 <sub>[Table of contents](#table-of-contents)</sub>
 
 ### Configuration
+The configuration menu is used to manage the basic settings of the Auto Telegram Menu (ATM) script. Configurations options are divided into two levels: system and user.
+
 [<img src="images/menu_configuration.png" width="200"/>](images/menu_configuration.png)
 
+#### System level options
 [<img src="images/menu_configuration_system_level.png" width="200"/>](images/menu_configuration_system_level.png)
+
+* "List of command to call the menu" - a list of commands that can be used to call the menu. By default, the command is `/menu`.
+* "Maximum buttons count for one screen" - the maximum number of buttons that can be displayed on one screen. By default, it is set to 24.
+* "Menu full refresh interval, sec" - the interval in seconds for a full menu refresh. By default, it is set to 0 seconds, i.e. disabled.
+* "ID and Instance of history adapter" - the ID and instance of the history adapter used to get historical data for the graph. By default, it is set to `history.0`.
+* "Graphs templates folder in eCharts" - the folder in the eCharts adapter where the templates for the graphs are stored. By default, it is set to `AutoTelegramMenu`.
+* "Use original object attributes values for aliases" - a switch to use the original object attributes values for aliases. When set to `true`, ATM will get "common" attributes of states from the original states, on which aliases are pointing. By default, it is set to `true`.
+* "Don't show attributes without data" - a switch to hide attributes without data. When set to `true`, ATM will not show attributes without data. By default, it is set to `true`.
+* "Allow to delete an empty Enums" - a switch to allow deleting empty Enums. When set to `true`, ATM will allow deleting empty Enums. By default, it is set to `true`.
+* "Amount of backup copies" - the amount of backup copies of configuration to keep. By default, it is set to 7.
+* "Alert messages default template for triggers" - the default template for alert messages. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue}`.
+* "Check for possible alert states on startup" - a switch to check for possible alert states on startup. When set to `true`, ATM will check for possible alert states on startup, by comparing last stored value with current one for each monitored states. By default, it is set to `false`.
+* "Allow thresholds for a \"numeric\" string" - a switch to allow thresholds for a "numeric" string. When set to `true`, ATM will be available for a states with 'string' type which is in a fact a `numeric` value. By default, it is set to `false`.
+* "Max. count of log records per trigger" - the maximum count of log records per trigger. By default, it is set to 50.
+* "Debug mode" - a switch to enable debug mode. When set to `true`, ATM will put a debug messages in the `ioBroker` log. By default, it is set to `false`.
+* "Show \"functions\" on the first level of menu" - a switch to show "functions" on the first level of menu. When set to `true`, ATM will show `functions` on the first level of menu, otherwise `destinations` will be used. By default, it is set to `true`.
+* "Fast menu generation logic" - a switch to use fast menu generation logic. When set to `true`, ATM will use fast menu generation logic, otherwise the full logic will be used. By default, it is set to `true`.
 
 [<img src="images/menu_configuration_user_level.png" width="200"/>](images/menu_configuration_user_level.png)
 
