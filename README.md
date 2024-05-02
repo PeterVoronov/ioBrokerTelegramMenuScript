@@ -10,15 +10,29 @@
     - [Initial setup](#initial-setup)
     - [Configuration](#configuration)
       - [System level options](#system-level-options)
+      - [User level options](#user-level-options)
     - [Functions](#functions)
       - [Function Edit Menu](#function-edit-menu)
         - [Function Attributes](#function-attributes)
         - [Function buttons and submenus](#function-buttons-and-submenus)
           - [Function - submenu to manage extensions devices, buttons, attributes](#function---submenu-to-manage-extensions-devices-buttons-attributes)
-      - [Edit enums](#edit-enums)
     - [Destinations](#destinations)
+        - [Destination Edit Menu](#destination-edit-menu)
+          - [Destination Attributes](#destination-attributes)
+          - [Destination buttons and submenus](#destination-buttons-and-submenus)
     - [Reports](#reports)
+    - [Edit enums for Functions and Destinations and Reports](#edit-enums-for-functions-and-destinations-and-reports)
     - [Translations](#translations)
+      - [Language](#language)
+      - [Menu items translations](#menu-items-translations)
+      - [Commands translations](#commands-translations)
+      - [Text items translations](#text-items-translations)
+      - ["Common" translations](#common-translations)
+      - [Translations download](#translations-download)
+      - [Translations upload](#translations-upload)
+        - [Upload directly](#upload-directly)
+        - [Upload from repository](#upload-from-repository)
+        - [Process uploaded translations](#process-uploaded-translations)
     - [Users](#users)
     - [Roles](#roles)
     - [Updates](#updates)
@@ -37,9 +51,9 @@
 
 
 # The main idea
-The main idea of this script is to automatically generate a menu for a Telegram bot. The menu is generated based on the object structure in [ioBroker](https://www.iobroker.net/). By assigning objects to appropriate [enums](https://www.iobroker.net/#en/documentation/admin/enums.md), the script can generate the upper and second levels of the menu. The script processes two types of enums for this generation: `Functions` and `Destinations`. The `Function` enum type by default, i.e. initially, is equivalent to the default `Function` enums in `ioBroker`, while the internal `Destination` enum is equivalent to the `Rooms`. In fact, any `enums` can be assigned to the internal `Functions` or `Destination`.
+The main idea of this script is to automatically generate a menu for a Telegram bot. The menu is generated based on the object structure in [ioBroker](https://www.iobroker.net/). By assigning objects to appropriate [enums](https://www.iobroker.net/#en/documentation/admin/enums.md), the script can generate the upper and second levels of the menu. The script processes two types of enums for this generation: `Functions` and `Destinations`. The `Function` enum type by default, i.e. initially, is equivalent to the default `Function` enums in `ioBroker`, while the internal `Destination` enum is equivalent to the `Rooms` and `People`. In fact, any `enums` can be assigned to the internal `Functions` or `Destination`.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 # Features
 As an experienced programmer and document writer, I would suggest modifying the selected text as follows:
 
@@ -56,7 +70,7 @@ Additionally, the script supports multi-user mode, where each user can have thei
 
 Finally, the script supports `extensions`, which are separate scripts used to generate as single top-level menu items with corresponding submenus as add new buttons or menu attributes to the existing ones. Several extensions are included in the distributive, such as the [ATM Extension AccuWeather](#atm-extension-accuweather), [ATM Extension Scheduler](#atm-extension-scheduler), [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya) and [ATM Extension ZigBee](#atm-extension-zigbee). Each extension is based on a specific ioBroker adapter and provides additional functionality.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 # Auto Telegram Menu Main Script
 There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all functionality.
@@ -66,7 +80,7 @@ To draw the menu, open your Telegram client and send an initial request in a cha
 /menu
 ```
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Installation
 All installation and initial configuration is done via [ATM installer script](#atm-installer), please see appropriate part of this file. There is only two prerequisites:
@@ -81,7 +95,7 @@ If everything is working correctly, you will see the main menu of the script in 
 
 The menu will be displayed in the language currently set in your Telegram client. If the language is not available, the menu will be shown in English.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Setup
 The configuration of the Auto Telegram Menu (ATM) script is done via the menu of the script itself. The configuration is divided into several parts, such as [Configuration](#configuration), [Functions](#functions), [Destinations](#destinations), [Reports](#reports), [Translations](#translations), [Users](#users), [Roles](#roles), [Updates](#updates), [Extensions](#extensions), [Backup](#backup), [Triggers management](#triggers-management), and [Alerts](#alerts).
@@ -92,12 +106,14 @@ The configuration of the Auto Telegram Menu (ATM) script is done via the menu of
  - Next, if you only one user of a `Auto Telegram Menu` you can skip configuration of [Users](#users) and [Roles](#roles). Otherwise I can recommend to leave only one user with assigned `admin` role.
  - The core thing for the `Auto Telegram Menu` is a [Functions](#functions) and [Destinations](#destinations), thats why it has to be configured next after [Translation](#translations) and [Users](#users) and [Roles](#roles).
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Configuration
-The configuration menu is used to manage the basic settings of the Auto Telegram Menu (ATM) script. Configurations options are divided into two levels: system and user.
+The configuration menu is used to manage the basic settings of the Auto Telegram Menu (ATM) script. Configurations options are divided into two types: system level and user level.
 
 [<img src="images/menu_configuration.png" width="200"/>](images/menu_configuration.png)
+
+The point of difference between this two types is that the system level options are not only applied to all users, but also can be changed only by users with the `admin` role. The user level options ha a two levels of applicability - "global" and "local". The "global" level is applied to all users, while the "local" level is applied only to the current user.  The "global" level can be changed by users with the `admin` role, while the "local" level can be changed by any user and applied only to the current user.
 
 #### System level options
 [<img src="images/menu_configuration_system_level.png" width="200"/>](images/menu_configuration_system_level.png)
@@ -111,7 +127,7 @@ The configuration menu is used to manage the basic settings of the Auto Telegram
 * "Don't show attributes without data" - a switch to hide attributes without data. When set to `true`, ATM will not show attributes without data. By default, it is set to `true`.
 * "Allow to delete an empty Enums" - a switch to allow deleting empty Enums. When set to `true`, ATM will allow deleting empty Enums. By default, it is set to `true`.
 * "Amount of backup copies" - the amount of backup copies of configuration to keep. By default, it is set to 7.
-* "Alert messages default template for triggers" - the default template for alert messages. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue}`.
+* "Alert messages default template for triggers" - the default template for alert messages. By default, it is set to `${targetFunctionName} "${targetDeviceName} ${translations(In).toLowerCase} ${targetDestinationName} ${targetStateName} ${translations(HasChangedTo).toLowerCase} "${targetStateValue}" ${translations(IsTriggeredBy).toLowerCase} ${translations(TriggerWithId).toLowerCase} "${triggerId}" ${translations(Because).toLowerCase} ${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName} ${translations(HasChangedTo).toLowerCase} "${alertStateValue}"`.
 * "Check for possible alert states on startup" - a switch to check for possible alert states on startup. When set to `true`, ATM will check for possible alert states on startup, by comparing last stored value with current one for each monitored states. By default, it is set to `false`.
 * "Allow thresholds for a \"numeric\" string" - a switch to allow thresholds for a "numeric" string. When set to `true`, ATM will be available for a states with 'string' type which is in a fact a `numeric` value. By default, it is set to `false`.
 * "Max. count of log records per trigger" - the maximum count of log records per trigger. By default, it is set to 50.
@@ -119,10 +135,29 @@ The configuration menu is used to manage the basic settings of the Auto Telegram
 * "Show \"functions\" on the first level of menu" - a switch to show "functions" on the first level of menu. When set to `true`, ATM will show `functions` on the first level of menu, otherwise `destinations` will be used. By default, it is set to `true`.
 * "Fast menu generation logic" - a switch to use fast menu generation logic. When set to `true`, ATM will use fast menu generation logic, otherwise the full logic will be used. By default, it is set to `true`.
 
+#### User level options
 [<img src="images/menu_configuration_user_level.png" width="200"/>](images/menu_configuration_user_level.png)
 
+* "Alert messages default template" - the default template for alert messages. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue}`.
+* "Alert messages default template for thresholds" - the default template for alert messages for thresholds. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue} [${alertThresholdIcon}${alertThresholdValue}]`.
+* "Max text length in one line" - the maximum text length in one line. By default, it is set to 30.
+* "Max length modifier for the group chats" - the maximum length modifier for the group chats. Usually the size of message shape is smaller in a group chats. By default, it is set to -4.
+* "Clear menu call user message" - a switch to clear menu call user message. When set to `true`, ATM will clear menu call user message, otherwise it will not be cleared. By default, it is set to `true`.
+* "Multiline hierarchical captions for menu" - a switch to use multiline hierarchical captions for menu. When set to `true`, ATM will use multiline hierarchical captions for menu, otherwise it will not be used. By default, it is set to `false`.
+* "Show \"Home\" button in the menu" - a switch to show "Home" button in the menu. When set to `true`, ATM will show "Home" button in a bottom part of "the menu, otherwise it will not be shown. By default, it is set to `true`.
+* "Show \"Horizontal\" navigation buttons" - a switch to show "Horizontal" navigation buttons, i.e. to fast move to the menu item on the same level as current, instead of bo "Back" and select new item. When set to `true`, ATM will show "Horizontal" navigation buttons, otherwise it will not be shown. By default, it is set to `false`.
+* "Show command executions result messages" - a switch to show command executions result messages. When set to `true`, ATM will show command executions result pop-up messages, otherwise it will not be shown. By default, it is set to `true`.
+* "Graph scales coefficient" - the graph scales coefficient. By default, it is set to 1.
+* "Graphs time line intervals" - the graph time line intervals. By default, it is a set of values: ["Two hours", "Six hours", "12 hours", "One day", "Three days", "One week", "Two weeks", "One month", "Three months", "Six months", "One year"].
+* "Default \"On\" icon" - the default "On" icon. By default, it is set to `✅`.
+* "Default \"Off\" icon" - the default "Off" icon. By default, it is set to `❌`.
+* "Alert messages history depth" - the alert messages history depth. By default, it is set to 48 hours.
+* "Update the menu message at, HH:MM" - the time to update the menu message. By default, it is set to `12:05`. Messages from a bot in Telegram has limited time to live - 48 hours. To prevent the menu message can't be changed during interaction with user, and not create a new message each time, the script can update the message at the specified time. The time has to be in the format `HH:MM`.
+* "Update the menu message on script start, with delay(min)" - the delay in minutes to update the menu message on script start. By default, it is set to 5 minutes. If set to 0, the message will not be updated on script start.
+* "Date+Time template" - menu has a time stamp at the beginning of header. Additionally each alert message has a time stamp. This option is used to set a template for the time stamp. By default, it is set to `MM.DD HH:mm:ss`.
+
 ### Functions
-By default, the `functions` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the same ID, specifically the `function` enum. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a function and will be displayed in the menu under the appropriate submenu, provided it has also been assigned to the appropriate destination.
+By default, the `functions` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the same ID, specifically the `function` enum. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `function` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate destination.
 
 Important note: Currently, the assignment of functions and destinations can only be done outside of the Auto Telegram Menu interface, such as through the `ioBroker` web interface or your own/third-party scripts.
 
@@ -132,10 +167,10 @@ When you enter the Functions menu, you will see a list of all available function
 
 Each function is represented as a button, and when you press on it, you will enter the [function edit menu](#function-edit-menu).
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### Function Edit Menu
-There is an example of `function` edit menu for the "standard" function window.
+There is an example of `function` edit menu for the "standard" function "Window".
 
 [<img src="images/function_edit_window.png" width="200"/>](images/function_edit_window.png)
 
@@ -150,7 +185,7 @@ There is an example of `function` edit menu for the "standard" function window.
 * "Holder" - if the current `function` has a "parent" function, its name will be shown.
 * "Can be deleted" - an indicator of zero associated `devices` and `states`.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ##### Function buttons and submenus
 * "Switch on/off" - button to enable or disable the appropriate `function`. Disabled `function` will not be shown in a menu.
@@ -170,7 +205,7 @@ There is an example of `function` edit menu for the "standard" function window.
 * "Icon "Off"" - button to change the icon of the current `function` in the "Off" state.
 * "Delete item" - button to delete the current `function`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `function` from the ATM.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ######  Function - submenu to manage extensions devices, buttons, attributes
 This submenu is used to manage the extensions, devices, buttons, and attributes of the current function.
@@ -184,49 +219,168 @@ This submenu is used to manage the extensions, devices, buttons, and attributes 
 * "Device buttons values translation" - submenu to manage the translation of the values of the buttons of the devices associated with the current `function`.
 
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-#### Edit enums
-
-<sub>[Table of contents](#table-of-contents)</sub>
 
 ### Destinations
+By default, the `destinations` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums `room` and `people`. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `destination` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate `function`.
+Important note: Currently, the assignment of functions and destinations can only be done outside of the Auto Telegram Menu interface, such as through the `ioBroker` web interface or your own/third-party scripts.
+
+When you enter the Destinations menu, you will see a list of all available destination enums in your system, initially in a disabled status. There is also an additional menu option called "Edit enums".
 
 [<img src="images/destinations_list_initial.png" width="200"/>](images/destinations_list_initial.png)
 
+##### Destination Edit Menu
+There is an example of `destination` edit menu for the "standard" destination "Boxroom"".
+
 [<img src="images/destination_edit_window.png" width="200"/>](images/destination_edit_window.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+###### Destination Attributes
+* "Is available" - This attribute indicates the availability of the `destination`. By default, it means that the corresponding enumeration item in `ioBroker` exists. In the case of `extensions`, it indicates that the appropriate extension is loaded.
+* "ID": the id of related enumeration.
+* "Name": Name of `ioBroker` enumeration, can be changed for internal usage.
+* "Index": The current index in the list of all available `destinations`.
+* "Previous" - the name of the previous `destination` in the list.
+* "Next" - the name of the next `destination` in the list.
+* "Holder" - if the current `destination` has a "parent" destination, its name will be shown.
+* "Can be deleted" - an indicator of zero associated `devices` and `states`.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Destination buttons and submenus
+* "Switch on/off" - button to enable or disable the appropriate `destination`. Disabled `destination` will not be shown in a menu.
+* "👆/👇" - buttons to move current item up and down in a list.
+* "Icon" - button to change the icon of the current `destination`.
+* "Rename" - button to change the name of the current `destination`.
+* "Reread name" - button to reread the name of the current `destination` from the `ioBroker` enumeration.
+* "Naming declensions" - button to change the naming declination of the current `destination`.
+* "Group" - button to assign the current `destination` to a group. Used to organize the menu.
+* "Delete item" - button to delete the current `destination`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `destination` from the ATM.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Reports
 [<img src="images/reports_list_initial.png" width="200"/>](images/reports_list_initial.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Edit enums for Functions and Destinations and Reports
+[<img src="images/menu_enums_list.png" width="200"/>](images/menu_enums_list.png)
+
+The `Edit enums` menu is used to manage the `enums` for the appropriate category of enumerations for the Auto Telegram Menu (ATM) script. It is an equal for all three of them: `functions`, `destinations` and `reports`. Each item has to be associated with the internal enum type in the `ioBroker`. The `functions` and `destinations` are used to generate the menu, while the `reports` are used to generate the reports.
+
+[<img src="images/enum_edit.png" width="200"/>](images/enum_edit.png)
+
+You can assign an icon to the enum, or delete it. Delete doesn't mean a deleting enums from an `ioBroker`. It will be deleted only from a list of appropriate "type", used to generate the menu by ATM.
+
+[<img src="images/enums_list_add_item.png" width="200"/>](images/enums_list_add_item.png)
+
+When you adding a new enum item the list of available `ioBroker` enums will be shown. You can select one of them and assign to the appropriate "type".
+
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Translations
+The Auto Telegram Menu (ATM) script supports multi-language mode. The language can be changed in the `Setup` -> `Translations` -> `Language` menu. The script has a set of predefined translations for the main menu items, commands, and text items. The translations can be downloaded, edited, and uploaded back to the script.
 
 [<img src="images/menu_translations.png" width="200"/>](images/menu_translations.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Language
+
+Language can be changed in this submenu.
+
+[<img src="images/language.png" width="200"/>](images/language.png)
+
+Depending on a level of access the user can change the language for all users or only for himself.
+
+[<img src="images/language_select.png" width="200"/>](images/language_select.png)
+
+Non admin users can change the language only for themselves and from the predefined list of available languages.
+Admin users can change the language for all users and much more - add new language identifiers and then fill all appropriate translations.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Menu items translations
+
+[<img src="images/translations_menu_items_list.png" width="200"/>](images/translations_menu_items_list.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Commands translations
+
+[<img src="images/translations_commands_list.png" width="200"/>](images/translations_commands_list.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Text items translations
+
+[<img src="images/translations_text_items_list.png" width="200"/>](images/translations_text_items_list.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### "Common" translations
+
+[<img src="images/translations_common_items_list.png" width="200"/>](images/translations_common_items_list.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Translations download
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Translations upload
+
+[<img src="images/translations_upload_menu.png" width="200"/>](images/translations_upload_menu.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Upload directly
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Upload from repository
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Process uploaded translations
+
+[<img src="images/translation_process_part_select.png" width="200"/>](images/translation_process_part_select.png)
+
+[<img src="images/translation_process_mode_select.png" width="200"/>](images/translation_process_mode_select.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Users
+As it stated before, the Auto Telegram Menu (ATM) script supports multi-user mode. Each user can have their own alerts and configuration parameters. Access to menu items can be managed by assigning appropriate roles to users. Each role can have a set of access masks to control access to specific "Functions" and "Destinations".
 
 [<img src="images/menu_users_list.png" width="200"/>](images/menu_users_list.png)
 
+Users can't be added thru the ATM interface. It has to be done in the `ioBroker` web interface for appropriate instance of the `ioBroker.telegram` adapter.
+
 [<img src="images/user_edit.png" width="200"/>](images/user_edit.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+Via this menu you can only assign the appropriate role to the user. The role can be assigned only by the user with the `admin` role.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Roles
+Auto Telegram Menu (ATM) by default has two predefined `roles` - "defaultAdmin" and "defaultUser". The access to menu items can be managed by assigning appropriate roles to users.
 
 [<img src="images/menu_roles_list.png" width="200"/>](images/menu_roles_list.png)
 
+Each role can have a set of access masks to control access to specific "Functions" and "Destinations".
+
 [<img src="images/roles_edit_default_admin.png" width="200"/>](images/roles_edit_default_admin.png)
+
+ The "defaultAdmin" role has full access to all menu items
+
 [<img src="images/roles_edit_default_user.png" width="200"/>](images/roles_edit_default_user.png)
 
+The "defaultUser" role has an a "user" access to all menu items, generated by ATM, and a limited access to the "Setup" menu: only to [Configuration](#configuration) options [Translation](#translations) and [Alerts](#alerts) submenus.
 
-
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Updates
 
@@ -234,7 +388,7 @@ This submenu is used to manage the extensions, devices, buttons, and attributes 
 
 [<img src="images/menu_updates_available_versions_list.png" width="200"/>](images/menu_updates_available_versions_list.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Extensions
 
@@ -246,29 +400,29 @@ This submenu is used to manage the extensions, devices, buttons, and attributes 
 
 [<img src="images/extension_available_versions_list.png" width="200"/>](images/extension_available_versions_list.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Backup
 
 [<img src="images/menu_backup.png" width="200"/>](images/menu_backup.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Triggers management
 
 [<img src="images/menu_manage_triggers.png" width="200"/>](images/menu_manage_triggers.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Alerts
 
 [<img src="images/menu_alerts.png" width="200"/>](images/menu_alerts.png)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Usage
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 # ATM Installer
 Installation and updates of the [Auto Telegram Menu Script](#auto-telegram-menu-main-script) is done via [ATM Installer script](ATMInstaller.js).
@@ -286,31 +440,31 @@ So, if you want to install the ATM Script, you have to do next steps:
 After completing the installation process using the [ATM Installer](#atm-installer), your Telegram bot will be ready to respond to user requests. To draw the menu, open your Telegram client and send an [initial request](#how-to-call-the-menu).
 
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 # Extensions
 
 ## ATM Extension AccuWeather
 ATM Extension AccuWeather based on [ioBroker.accuweather adapter](https://github.com/iobroker-community-adapters/ioBroker.accuweather)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## ATM Extension Scheduler
 ATM Extension Scheduler, based on [ioBroker.scheduler adapter](https://github.com/ioBroker/ioBroker.scheduler)
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## ATM Extension Pet Feeder Tuya
 ATM Extension Pet Feeder Tuya, based on [ioBroker.tuya adapter](https://github.com/Apollon77/ioBroker.tuya) and specific devices.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## ATM Extension ZigBee
 ATM Extension ZigBee, based on  [ioBroker.zigbee adapter](https://github.com/ioBroker/ioBroker.zigbee) with only one function - `pairing`.
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 # Credits
 This script is initially inspired by the Telegram menu script from Vladimir Vilisov aka [instalator](https://github.com/instalator) .
 
-<sub>[Table of contents](#table-of-contents)</sub>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
