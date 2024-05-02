@@ -118,43 +118,43 @@ The point of difference between this two types is that the system level options 
 #### System level options
 [<img src="images/menu_configuration_system_level.png" width="200"/>](images/menu_configuration_system_level.png)
 
-* "List of command to call the menu" - a list of commands that can be used to call the menu. By default, the command is `/menu`.
-* "Maximum buttons count for one screen" - the maximum number of buttons that can be displayed on one screen. By default, it is set to 24.
-* "Menu full refresh interval, sec" - the interval in seconds for a full menu refresh. By default, it is set to 0 seconds, i.e. disabled.
-* "ID and Instance of history adapter" - the ID and instance of the history adapter used to get historical data for the graph. By default, it is set to `history.0`.
-* "Graphs templates folder in eCharts" - the folder in the eCharts adapter where the templates for the graphs are stored. By default, it is set to `AutoTelegramMenu`.
-* "Use original object attributes values for aliases" - a switch to use the original object attributes values for aliases. When set to `true`, ATM will get "common" attributes of states from the original states, on which aliases are pointing. By default, it is set to `true`.
-* "Don't show attributes without data" - a switch to hide attributes without data. When set to `true`, ATM will not show attributes without data. By default, it is set to `true`.
-* "Allow to delete an empty Enums" - a switch to allow deleting empty Enums. When set to `true`, ATM will allow deleting empty Enums. By default, it is set to `true`.
-* "Amount of backup copies" - the amount of backup copies of configuration to keep. By default, it is set to 7.
-* "Alert messages default template for triggers" - the default template for alert messages. By default, it is set to `${targetFunctionName} "${targetDeviceName} ${translations(In).toLowerCase} ${targetDestinationName} ${targetStateName} ${translations(HasChangedTo).toLowerCase} "${targetStateValue}" ${translations(IsTriggeredBy).toLowerCase} ${translations(TriggerWithId).toLowerCase} "${triggerId}" ${translations(Because).toLowerCase} ${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName} ${translations(HasChangedTo).toLowerCase} "${alertStateValue}"`.
-* "Check for possible alert states on startup" - a switch to check for possible alert states on startup. When set to `true`, ATM will check for possible alert states on startup, by comparing last stored value with current one for each monitored states. By default, it is set to `false`.
-* "Allow thresholds for a \"numeric\" string" - a switch to allow thresholds for a "numeric" string. When set to `true`, ATM will be available for a states with 'string' type which is in a fact a `numeric` value. By default, it is set to `false`.
-* "Max. count of log records per trigger" - the maximum count of log records per trigger. By default, it is set to 50.
-* "Debug mode" - a switch to enable debug mode. When set to `true`, ATM will put a debug messages in the `ioBroker` log. By default, it is set to `false`.
-* "Show \"functions\" on the first level of menu" - a switch to show "functions" on the first level of menu. When set to `true`, ATM will show `functions` on the first level of menu, otherwise `destinations` will be used. By default, it is set to `true`.
-* "Fast menu generation logic" - a switch to use fast menu generation logic. When set to `true`, ATM will use fast menu generation logic, otherwise the full logic will be used. By default, it is set to `true`.
+* <ins>List of command to call the menu</ins> - a list of commands that can be used to call the menu. By default, the command is `/menu`.
+* <ins>Maximum buttons count for one screen</ins> - the maximum number of buttons that can be displayed on one screen. By default, it is set to 24.
+* <ins>Menu full refresh interval, sec</ins> - the interval in seconds for a full menu refresh. By default, it is set to 0 seconds, i.e. disabled.
+* <ins>ID and Instance of history adapter</ins> - the ID and instance of the history adapter used to get historical data for the graph. By default, it is set to `history.0`.
+* <ins>Graphs templates folder in eCharts</ins> - the folder in the eCharts adapter where the templates for the graphs are stored. By default, it is set to `AutoTelegramMenu`.
+* <ins>Use original object attributes values for aliases</ins> - a switch to use the original object attributes values for aliases. When set to `true`, ATM will get "common" attributes of states from the original states, on which aliases are pointing. By default, it is set to `true`.
+* <ins>Don't show attributes without data</ins> - a switch to hide attributes without data. When set to `true`, ATM will not show attributes without data. By default, it is set to `true`.
+* <ins>Allow to delete an empty Enums</ins> - a switch to allow deleting empty Enums. When set to `true`, ATM will allow deleting empty Enums. By default, it is set to `true`.
+* <ins>Amount of backup copies</ins> - the amount of backup copies of configuration to keep. By default, it is set to 7.
+* <ins>Alert messages default template for triggers</ins> - the default template for alert messages. By default, it is set to `${targetFunctionName} "${targetDeviceName} ${translations(In).toLowerCase} ${targetDestinationName} ${targetStateName} ${translations(HasChangedTo).toLowerCase} "${targetStateValue}" ${translations(IsTriggeredBy).toLowerCase} ${translations(TriggerWithId).toLowerCase} "${triggerId}" ${translations(Because).toLowerCase} ${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName} ${translations(HasChangedTo).toLowerCase} "${alertStateValue}"`.
+* <ins>Check for possible alert states on startup</ins> - a switch to check for possible alert states on startup. When set to `true`, ATM will check for possible alert states on startup, by comparing last stored value with current one for each monitored states. By default, it is set to `false`.
+* <ins>Allow thresholds for a \"numeric\" string</ins> - a switch to allow thresholds for a "numeric" string. When set to `true`, ATM will be available for a states with 'string' type which is in a fact a `numeric` value. By default, it is set to `false`.
+* <ins>Max. count of log records per trigger</ins> - the maximum count of log records per trigger. By default, it is set to 50.
+* <ins>Debug mode</ins> - a switch to enable debug mode. When set to `true`, ATM will put a debug messages in the `ioBroker` log. By default, it is set to `false`.
+* <ins>Show \"functions\" on the first level of menu</ins> - a switch to show "functions" on the first level of menu. When set to `true`, ATM will show `functions` on the first level of menu, otherwise `destinations` will be used. By default, it is set to `true`.
+* <ins>Fast menu generation logic</ins> - a switch to use fast menu generation logic. When set to `true`, ATM will use fast menu generation logic, otherwise the full logic will be used. By default, it is set to `true`.
 
 #### User level options
 [<img src="images/menu_configuration_user_level.png" width="200"/>](images/menu_configuration_user_level.png)
 
-* "Alert messages default template" - the default template for alert messages. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue}`.
-* "Alert messages default template for thresholds" - the default template for alert messages for thresholds. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue} [${alertThresholdIcon}${alertThresholdValue}]`.
-* "Max text length in one line" - the maximum text length in one line. By default, it is set to 30.
-* "Max length modifier for the group chats" - the maximum length modifier for the group chats. Usually the size of message shape is smaller in a group chats. By default, it is set to -4.
-* "Clear menu call user message" - a switch to clear menu call user message. When set to `true`, ATM will clear menu call user message, otherwise it will not be cleared. By default, it is set to `true`.
-* "Multiline hierarchical captions for menu" - a switch to use multiline hierarchical captions for menu. When set to `true`, ATM will use multiline hierarchical captions for menu, otherwise it will not be used. By default, it is set to `false`.
-* "Show \"Home\" button in the menu" - a switch to show "Home" button in the menu. When set to `true`, ATM will show "Home" button in a bottom part of "the menu, otherwise it will not be shown. By default, it is set to `true`.
-* "Show \"Horizontal\" navigation buttons" - a switch to show "Horizontal" navigation buttons, i.e. to fast move to the menu item on the same level as current, instead of bo "Back" and select new item. When set to `true`, ATM will show "Horizontal" navigation buttons, otherwise it will not be shown. By default, it is set to `false`.
-* "Show command executions result messages" - a switch to show command executions result messages. When set to `true`, ATM will show command executions result pop-up messages, otherwise it will not be shown. By default, it is set to `true`.
-* "Graph scales coefficient" - the graph scales coefficient. By default, it is set to 1.
-* "Graphs time line intervals" - the graph time line intervals. By default, it is a set of values: ["Two hours", "Six hours", "12 hours", "One day", "Three days", "One week", "Two weeks", "One month", "Three months", "Six months", "One year"].
-* "Default \"On\" icon" - the default "On" icon. By default, it is set to `✅`.
-* "Default \"Off\" icon" - the default "Off" icon. By default, it is set to `❌`.
-* "Alert messages history depth" - the alert messages history depth. By default, it is set to 48 hours.
-* "Update the menu message at, HH:MM" - the time to update the menu message. By default, it is set to `12:05`. Messages from a bot in Telegram has limited time to live - 48 hours. To prevent the menu message can't be changed during interaction with user, and not create a new message each time, the script can update the message at the specified time. The time has to be in the format `HH:MM`.
-* "Update the menu message on script start, with delay(min)" - the delay in minutes to update the menu message on script start. By default, it is set to 5 minutes. If set to 0, the message will not be updated on script start.
-* "Date+Time template" - menu has a time stamp at the beginning of header. Additionally each alert message has a time stamp. This option is used to set a template for the time stamp. By default, it is set to `MM.DD HH:mm:ss`.
+* <ins>Alert messages default template</ins> - the default template for alert messages. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue}`.
+* <ins>Alert messages default template for thresholds</ins> - the default template for alert messages for thresholds. By default, it is set to `${alertFunctionName} "${alertDeviceName} ${translations(In).toLowerCase} ${alertDestinationName}" ${alertStateName? $value: -} ${alertStateValue} [${alertThresholdIcon}${alertThresholdValue}]`.
+* <ins>Max text length in one line</ins> - the maximum text length in one line. By default, it is set to 30.
+* <ins>Max length modifier for the group chats</ins> - the maximum length modifier for the group chats. Usually the size of message shape is smaller in a group chats. By default, it is set to -4.
+* <ins>Clear menu call user message</ins> - a switch to clear menu call user message. When set to `true`, ATM will clear menu call user message, otherwise it will not be cleared. By default, it is set to `true`.
+* <ins>Multiline hierarchical captions for menu</ins> - a switch to use multiline hierarchical captions for menu. When set to `true`, ATM will use multiline hierarchical captions for menu, otherwise it will not be used. By default, it is set to `false`.
+* <ins>Show \"Home\" button in the menu</ins> - a switch to show "Home" button in the menu. When set to `true`, ATM will show "Home" button in a bottom part of "the menu, otherwise it will not be shown. By default, it is set to `true`.
+* <ins>Show \"Horizontal\" navigation buttons</ins> - a switch to show "Horizontal" navigation buttons, i.e. to fast move to the menu item on the same level as current, instead of bo "Back" and select new item. When set to `true`, ATM will show "Horizontal" navigation buttons, otherwise it will not be shown. By default, it is set to `false`.
+* <ins>Show command executions result messages</ins> - a switch to show command executions result messages. When set to `true`, ATM will show command executions result pop-up messages, otherwise it will not be shown. By default, it is set to `true`.
+* <ins>Graph scales coefficient</ins> - the graph scales coefficient. By default, it is set to 1.
+* <ins>Graphs time line intervals</ins> - the graph time line intervals. By default, it is a set of values: ["Two hours", "Six hours", "12 hours", "One day", "Three days", "One week", "Two weeks", "One month", "Three months", "Six months", "One year"].
+* <ins>Default \"On\" icon</ins> - the default "On" icon. By default, it is set to `✅`.
+* <ins>Default \"Off\" icon</ins> - the default "Off" icon. By default, it is set to `❌`.
+* <ins>Alert messages history depth</ins> - the alert messages history depth. By default, it is set to 48 hours.
+* <ins>Update the menu message at, HH:MM</ins> - the time to update the menu message. By default, it is set to `12:05`. Messages from a bot in Telegram has limited time to live - 48 hours. To prevent the menu message can't be changed during interaction with user, and not create a new message each time, the script can update the message at the specified time. The time has to be in the format `HH:MM`.
+* <ins>Update the menu message on script start, with delay(min)</ins> - the delay in minutes to update the menu message on script start. By default, it is set to 5 minutes. If set to 0, the message will not be updated on script start.
+* <ins>Date+Time template</ins> - menu has a time stamp at the beginning of header. Additionally each alert message has a time stamp. This option is used to set a template for the time stamp. By default, it is set to `MM.DD HH:mm:ss`.
 
 ### Functions
 By default, the `functions` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the same ID, specifically the `function` enum. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `function` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate destination.
@@ -175,35 +175,35 @@ There is an example of `function` edit menu for the "standard" function "Window"
 [<img src="images/function_edit_window.png" width="200"/>](images/function_edit_window.png)
 
 ##### Function Attributes
-* "Is available" - This attribute indicates the availability of the `function`. By default, it means that the corresponding enumeration item in `ioBroker` exists. In the case of `extensions`, it indicates that the appropriate extension is loaded.
-* "ID": the id of related enumeration.
-* "Name": Name of `ioBroker` enumeration, can be changed for internal usage.
-* "Primary state" - The "Primary state" refers to the last part of the ID for an `ioBroker` state object. It is used to identify the appropriate devices that can be available in the Auto Telegram Menu (ATM). In order for a device to be available in the ATM, it must be assigned the appropriate `function` and `destination`, and it must have the "Primary state" assigned to it.
-* "Index": The current index in the list of all available `functions`.
-* "Previous" - the name of the previous `function` in the list.
-* "Next" - the name of the next `function` in the list.
-* "Holder" - if the current `function` has a "parent" function, its name will be shown.
-* "Can be deleted" - an indicator of zero associated `devices` and `states`.
+* <ins>Is available</ins> - This attribute indicates the availability of the `function`. By default, it means that the corresponding enumeration item in `ioBroker` exists. In the case of `extensions`, it indicates that the appropriate extension is loaded.
+* <ins>ID</ins> - the id of related enumeration.
+* <ins>Name</ins> - Name of `ioBroker` enumeration, can be changed for internal usage.
+* <ins>Primary state</ins> - The "Primary state" refers to the last part of the ID for an `ioBroker` state object. It is used to identify the appropriate devices that can be available in the Auto Telegram Menu (ATM). In order for a device to be available in the ATM, it must be assigned the appropriate `function` and `destination`, and it must have the "Primary state" assigned to it.
+* <ins>Index</ins> - The current index in the list of all available `functions`.
+* <ins>Previous</ins> - the name of the previous `function` in the list.
+* <ins>Next</ins> - the name of the next `function` in the list.
+* <ins>Holder</ins> - if the current `function` has a "parent" function, its name will be shown.
+* <ins>Can be deleted</ins> - an indicator of zero associated `devices` and `states`.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ##### Function buttons and submenus
-* "Switch on/off" - button to enable or disable the appropriate `function`. Disabled `function` will not be shown in a menu.
-* "👆/👇" - buttons to move current item up and down in a list.
-* "Primary state" - button to edit the current "Primary state".
-* "Device availability state" - if devices has such type of state, it can be defined there.
-* "Icon" - button to change the icon of the current `function`.
-* "Rename" - button to change the name of the current `function`.
-* "Reread name" - button to reread the name of the current `function` from the `ioBroker` enumeration.
-* "Naming declensions" - button to change the naming declination of the current `function`.
-* "Group" - button to assign the current `function` to a group. Used to organize the menu.
-* "Devices, buttons, attributes" - a submenu to manage the extensions, devices, buttons, and attributes of the current `function`.
-* "Simple menu mode with one device" - a button to switch the current `function` to a simple mode when it is only one device assigned to the function and appropriate `destination`.
-* "Show destinations in simple mode" - a button to switch mode to use or not use destinations as device names in simple mode.
-* "States in folders" - the switch to identify, if devices has two level of states, i.e. states are in folders inside device.
-* "Icon "On"" - button to change the icon of the current `function` in the "On" state.
-* "Icon "Off"" - button to change the icon of the current `function` in the "Off" state.
-* "Delete item" - button to delete the current `function`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `function` from the ATM.
+* <ins>Switch on/off</ins> - button to enable or disable the appropriate `function`. Disabled `function` will not be shown in a menu.
+* <ins>👆/👇</ins> - buttons to move current item up and down in a list.
+* <ins>Primary state</ins> - button to edit the current "Primary state".
+* <ins>Device availability state</ins> - if devices has such type of state, it can be defined there.
+* <ins>Icon</ins> - button to change the icon of the current `function`.
+* <ins>Rename</ins> - button to change the name of the current `function`.
+* <ins>Reread name</ins> - button to reread the name of the current `function` from the `ioBroker` enumeration.
+* <ins>Naming declensions</ins> - button to change the naming declination of the current `function`.
+* <ins>Group</ins> - button to assign the current `function` to a group. Used to organize the menu.
+* <ins>Devices, buttons, attributes</ins> - a submenu to manage the extensions, devices, buttons, and attributes of the current `function`.
+* <ins>Simple menu mode with one device</ins> - a button to switch the current `function` to a simple mode when it is only one device assigned to the function and appropriate `destination`.
+* <ins>Show destinations in simple mode</ins> - a button to switch mode to use or not use destinations as device names in simple mode.
+* <ins>States in folders</ins> - the switch to identify, if devices has two level of states, i.e. states are in folders inside device.
+* <ins>Icon "On"</ins> - button to change the icon of the current `function` in the "On" state.
+* <ins>Icon "Off"</ins> - button to change the icon of the current `function` in the "Off" state.
+* <ins>Delete item</ins> - button to delete the current `function`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `function` from the ATM.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
@@ -211,12 +211,12 @@ There is an example of `function` edit menu for the "standard" function "Window"
 This submenu is used to manage the extensions, devices, buttons, and attributes of the current function.
 
 [<img src="images/function_edit_window_devices_buttons_attributes.png" width="200"/>](images/function_edit_window_devices_buttons_attributes.png)
-* "Associated extensions" - submnenu to manage the extensions associated with the current `function`.
-* "Device names" - submenu to manage the names of the devices associated with the current `function`.
-* "Device attributes" - submenu to manage the attributes of the devices associated with the current `function`.
-* "Device attributes values translation" - submenu to manage the translation of the values of the attributes of the devices associated with the current `function`.
-* "Device buttons" - submenu to manage the buttons of the devices associated with the current `function`.
-* "Device buttons values translation" - submenu to manage the translation of the values of the buttons of the devices associated with the current `function`.
+* <ins>Associated extensions</ins> - submnenu to manage the extensions associated with the current `function`.
+* <ins>Device names</ins> - submenu to manage the names of the devices associated with the current `function`.
+* <ins>Device attributes</ins> - submenu to manage the attributes of the devices associated with the current `function`.
+* <ins>Device attributes values translation</ins> - submenu to manage the translation of the values of the attributes of the devices associated with the current `function`.
+* <ins>Device buttons</ins> - submenu to manage the buttons of the devices associated with the current `function`.
+* <ins>Device buttons values translation</ins> - submenu to manage the translation of the values of the buttons of the devices associated with the current `function`.
 
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
@@ -236,26 +236,26 @@ There is an example of `destination` edit menu for the "standard" destination "B
 [<img src="images/destination_edit_window.png" width="200"/>](images/destination_edit_window.png)
 
 ###### Destination Attributes
-* "Is available" - This attribute indicates the availability of the `destination`. By default, it means that the corresponding enumeration item in `ioBroker` exists. In the case of `extensions`, it indicates that the appropriate extension is loaded.
-* "ID": the id of related enumeration.
-* "Name": Name of `ioBroker` enumeration, can be changed for internal usage.
-* "Index": The current index in the list of all available `destinations`.
-* "Previous" - the name of the previous `destination` in the list.
-* "Next" - the name of the next `destination` in the list.
-* "Holder" - if the current `destination` has a "parent" destination, its name will be shown.
-* "Can be deleted" - an indicator of zero associated `devices` and `states`.
+* <ins>Is available</ins> - This attribute indicates the availability of the `destination`. By default, it means that the corresponding enumeration item in `ioBroker` exists. In the case of `extensions`, it indicates that the appropriate extension is loaded.
+* <ins>ID</ins> - the id of related enumeration.
+* <ins>Name</ins> - Name of `ioBroker` enumeration, can be changed for internal usage.
+* <ins>Index</ins> - The current index in the list of all available `destinations`.
+* <ins>Previous</ins> - the name of the previous `destination` in the list.
+* <ins>Next</ins> - the name of the next `destination` in the list.
+* <ins>Holder</ins> - if the current `destination` has a "parent" destination, its name will be shown.
+* <ins>Can be deleted</ins> - an indicator of zero associated `devices` and `states`.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ###### Destination buttons and submenus
-* "Switch on/off" - button to enable or disable the appropriate `destination`. Disabled `destination` will not be shown in a menu.
-* "👆/👇" - buttons to move current item up and down in a list.
-* "Icon" - button to change the icon of the current `destination`.
-* "Rename" - button to change the name of the current `destination`.
-* "Reread name" - button to reread the name of the current `destination` from the `ioBroker` enumeration.
-* "Naming declensions" - button to change the naming declination of the current `destination`.
-* "Group" - button to assign the current `destination` to a group. Used to organize the menu.
-* "Delete item" - button to delete the current `destination`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `destination` from the ATM.
+* <ins>Switch on/off</ins> - button to enable or disable the appropriate `destination`. Disabled `destination` will not be shown in a menu.
+* <ins>👆/👇</ins> - buttons to move current item up and down in a list.
+* <ins>Icon</ins> - button to change the icon of the current `destination`.
+* <ins>Rename</ins> - button to change the name of the current `destination`.
+* <ins>Reread name</ins> - button to reread the name of the current `destination` from the `ioBroker` enumeration.
+* <ins>Naming declensions</ins> - button to change the naming declination of the current `destination`.
+* <ins>Group</ins> - button to assign the current `destination` to a group. Used to organize the menu.
+* <ins>Delete item</ins> - button to delete the current `destination`. It will not delete the `ioBroker` enumeration item, but it will remove all data related to this `destination` from the ATM.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
