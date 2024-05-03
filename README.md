@@ -3,46 +3,52 @@
 # Table of Contents<!-- omit from toc -->
 - [The main idea](#the-main-idea)
 - [Features](#features)
-- [Auto Telegram Menu Main Script](#auto-telegram-menu-main-script)
+- [Usage](#usage)
   - [How to call the Menu](#how-to-call-the-menu)
-  - [Installation](#installation)
-  - [Setup](#setup)
-    - [Initial setup](#initial-setup)
-    - [Configuration](#configuration)
+  - [Setup Menu](#setup-menu)
+    - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
       - [User level options](#user-level-options)
-    - [Functions](#functions)
+    - [Functions Menu](#functions-menu)
       - [Function Edit Menu](#function-edit-menu)
         - [Function Attributes](#function-attributes)
         - [Function buttons and submenus](#function-buttons-and-submenus)
           - [Function - submenu to manage extensions devices, buttons, attributes](#function---submenu-to-manage-extensions-devices-buttons-attributes)
-    - [Destinations](#destinations)
+    - [Destinations Menu](#destinations-menu)
         - [Destination Edit Menu](#destination-edit-menu)
           - [Destination Attributes](#destination-attributes)
           - [Destination buttons and submenus](#destination-buttons-and-submenus)
-    - [Reports](#reports)
-    - [Edit enums for Functions and Destinations and Reports](#edit-enums-for-functions-and-destinations-and-reports)
-    - [Translations](#translations)
+    - [Reports Menu](#reports-menu)
+    - [Edit Enums Menu for Functions and Destinations and Reports](#edit-enums-menu-for-functions-and-destinations-and-reports)
+    - [Translations Menu](#translations-menu)
       - [Language](#language)
       - [Menu items translations](#menu-items-translations)
       - [Commands translations](#commands-translations)
       - [Text items translations](#text-items-translations)
       - ["Common" translations](#common-translations)
       - [Translations download](#translations-download)
-      - [Translations upload](#translations-upload)
+      - [Translations upload Menu](#translations-upload-menu)
         - [Upload directly](#upload-directly)
         - [Upload from repository](#upload-from-repository)
         - [Process uploaded translations](#process-uploaded-translations)
-    - [Users](#users)
-    - [Roles](#roles)
-    - [Updates](#updates)
-    - [Extensions](#extensions)
-    - [Backup](#backup)
-    - [Triggers management](#triggers-management)
-    - [Alerts](#alerts)
-  - [Usage](#usage)
+    - [Users Menu](#users-menu)
+    - [Roles Menu](#roles-menu)
+    - [Updates Menu](#updates-menu)
+    - [Extensions Menu](#extensions-menu)
+      - [Extensions list](#extensions-list)
+        - [Extension info](#extension-info)
+          - [Extension attributes](#extension-attributes)
+        - [Extension buttons and submenus](#extension-buttons-and-submenus)
+    - [Backup Menu](#backup-menu)
+      - [Restore from backup](#restore-from-backup)
+        - [Backup manage](#backup-manage)
+    - [Triggers management Menu](#triggers-management-menu)
+    - [Alerts Menu](#alerts-menu)
+- [Auto Telegram Menu Main Script](#auto-telegram-menu-main-script)
+  - [Installation](#installation)
+  - [Initial setup](#initial-setup)
 - [ATM Installer](#atm-installer)
-- [Extensions](#extensions-1)
+- [Extensions for ATM](#extensions-for-atm)
   - [ATM Extension AccuWeather](#atm-extension-accuweather)
   - [ATM Extension Scheduler](#atm-extension-scheduler)
   - [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya)
@@ -72,8 +78,8 @@ Finally, the script supports `extensions`, which are separate scripts used to ge
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-# Auto Telegram Menu Main Script
-There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all functionality.
+# Usage
+
 ## How to call the Menu
 To draw the menu, open your Telegram client and send an initial request in a chat window with your Telegram bot.
 ```
@@ -82,33 +88,12 @@ To draw the menu, open your Telegram client and send an initial request in a cha
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-## Installation
-All installation and initial configuration is done via [ATM installer script](#atm-installer), please see appropriate part of this file. There is only two prerequisites:
- - [ioBroker Javascript Script Engine](https://github.com/ioBroker/ioBroker.javascript) has to be installed and operational;
- - [ioBroker telegram adapter](https://github.com/iobroker-community-adapters/ioBroker.telegram/) has to be installed and operational, i.e. bot is configured and at leas one user has to be configured to work with this adapter.
-
-After completing the installation process using the [ATM Installer](#atm-installer), your Telegram bot will be ready to respond to user requests.
-Now you can [call](#how-to-call-the-menu) it.
-If everything is working correctly, you will see the main menu of the script in the appropriate chat.
-
-[<img src="images/menu_main_initial.png" width="200"/>](images/menu_main_initial.png)
-
-The menu will be displayed in the language currently set in your Telegram client. If the language is not available, the menu will be shown in English.
-
-<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
-
-## Setup
-The configuration of the Auto Telegram Menu (ATM) script is done via the menu of the script itself. The configuration is divided into several parts, such as [Configuration](#configuration), [Functions](#functions), [Destinations](#destinations), [Reports](#reports), [Translations](#translations), [Users](#users), [Roles](#roles), [Updates](#updates), [Extensions](#extensions), [Backup](#backup), [Triggers management](#triggers-management), and [Alerts](#alerts).
+## Setup Menu
+The configuration of the Auto Telegram Menu (ATM) script is done via the menu of the script itself. The configuration is divided into several parts, such as [Configuration](#configuration-menu), [Functions](#functions-menu), [Destinations](#destinations-menu), [Reports](#reports-menu), [Translations](#translations-menu), [Users](#users-menu), [Roles](#roles-menu), [Updates](#updates-menu), [Extensions](#extensions-menu), [Backup](#backup-menu), [Triggers management](#triggers-management-menu), and [Alerts](#alerts-menu).
 
 [<img src="images/menu_setup.png" width="200"/>](images/menu_setup.png)
-### Initial setup
- - The first step of configuration is can be a language change, if you not satisfied with the current: `Setup` -> [Translations](#translations) -> `Language`.
- - Next, if you only one user of a `Auto Telegram Menu` you can skip configuration of [Users](#users) and [Roles](#roles). Otherwise I can recommend to leave only one user with assigned `admin` role.
- - The core thing for the `Auto Telegram Menu` is a [Functions](#functions) and [Destinations](#destinations), thats why it has to be configured next after [Translation](#translations) and [Users](#users) and [Roles](#roles).
 
-<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
-
-### Configuration
+### Configuration Menu
 The configuration menu is used to manage the basic settings of the Auto Telegram Menu (ATM) script. Configurations options are divided into two types: system level and user level.
 
 [<img src="images/menu_configuration.png" width="200"/>](images/menu_configuration.png)
@@ -156,7 +141,7 @@ The point of difference between this two types is that the system level options 
 * <ins>Update the menu message on script start, with delay(min)</ins> - the delay in minutes to update the menu message on script start. By default, it is set to 5 minutes. If set to 0, the message will not be updated on script start.
 * <ins>Date+Time template</ins> - menu has a time stamp at the beginning of header. Additionally each alert message has a time stamp. This option is used to set a template for the time stamp. By default, it is set to `MM.DD HH:mm:ss`.
 
-### Functions
+### Functions Menu
 By default, the `functions` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the same ID, specifically the `function` enum. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `function` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate destination.
 
 Important note: Currently, the assignment of functions and destinations can only be done outside of the Auto Telegram Menu interface, such as through the `ioBroker` web interface or your own/third-party scripts.
@@ -197,7 +182,7 @@ There is an example of `function` edit menu for the "standard" function "Window"
 * <ins>Reread name</ins> - button to reread the name of the current `function` from the `ioBroker` enumeration.
 * <ins>Naming declensions</ins> - button to change the naming declination of the current `function`.
 * <ins>Group</ins> - button to assign the current `function` to a group. Used to organize the menu.
-* <ins>Devices, buttons, attributes</ins> - a submenu to manage the extensions, devices, buttons, and attributes of the current `function`.
+* <ins>[Devices, buttons, attributes](#function---submenu-to-manage-extensions-devices-buttons-attributes)</ins> - a submenu to manage the extensions, devices, buttons, and attributes of the current `function`.
 * <ins>Simple menu mode with one device</ins> - a button to switch the current `function` to a simple mode when it is only one device assigned to the function and appropriate `destination`.
 * <ins>Show destinations in simple mode</ins> - a button to switch mode to use or not use destinations as device names in simple mode.
 * <ins>States in folders</ins> - the switch to identify, if devices has two level of states, i.e. states are in folders inside device.
@@ -222,7 +207,7 @@ This submenu is used to manage the extensions, devices, buttons, and attributes 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 
-### Destinations
+### Destinations Menu
 By default, the `destinations` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums `room` and `people`. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `destination` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate `function`.
 Important note: Currently, the assignment of functions and destinations can only be done outside of the Auto Telegram Menu interface, such as through the `ioBroker` web interface or your own/third-party scripts.
 
@@ -259,12 +244,12 @@ There is an example of `destination` edit menu for the "standard" destination "B
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Reports
+### Reports Menu
 [<img src="images/reports_list_initial.png" width="200"/>](images/reports_list_initial.png)
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Edit enums for Functions and Destinations and Reports
+### Edit Enums Menu for Functions and Destinations and Reports
 [<img src="images/menu_enums_list.png" width="200"/>](images/menu_enums_list.png)
 
 The `Edit enums` menu is used to manage the `enums` for the appropriate category of enumerations for the Auto Telegram Menu (ATM) script. It is an equal for all three of them: `functions`, `destinations` and `reports`. Each item has to be associated with the internal enum type in the `ioBroker`. The `functions` and `destinations` are used to generate the menu, while the `reports` are used to generate the reports.
@@ -280,7 +265,7 @@ When you adding a new enum item the list of available `ioBroker` enums will be s
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Translations
+### Translations Menu
 The Auto Telegram Menu (ATM) script supports multi-language mode. The language can be changed in the `Setup` -> `Translations` -> `Language` menu. The script has a set of predefined translations for the main menu items, commands, and text items. The translations can be downloaded, edited, and uploaded back to the script.
 
 [<img src="images/menu_translations.png" width="200"/>](images/menu_translations.png)
@@ -330,7 +315,7 @@ Admin users can change the language for all users and much more - add new langua
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-#### Translations upload
+#### Translations upload Menu
 
 [<img src="images/translations_upload_menu.png" width="200"/>](images/translations_upload_menu.png)
 
@@ -352,7 +337,7 @@ Admin users can change the language for all users and much more - add new langua
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Users
+### Users Menu
 As it stated before, the Auto Telegram Menu (ATM) script supports multi-user mode. Each user can have their own alerts and configuration parameters. Access to menu items can be managed by assigning appropriate roles to users. Each role can have a set of access masks to control access to specific "Functions" and "Destinations".
 
 [<img src="images/menu_users_list.png" width="200"/>](images/menu_users_list.png)
@@ -365,7 +350,7 @@ Via this menu you can only assign the appropriate role to the user. The role can
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Roles
+### Roles Menu
 Auto Telegram Menu (ATM) by default has two predefined `roles` - "defaultAdmin" and "defaultUser". The access to menu items can be managed by assigning appropriate roles to users.
 
 [<img src="images/menu_roles_list.png" width="200"/>](images/menu_roles_list.png)
@@ -378,49 +363,146 @@ Each role can have a set of access masks to control access to specific "Function
 
 [<img src="images/roles_edit_default_user.png" width="200"/>](images/roles_edit_default_user.png)
 
-The "defaultUser" role has an a "user" access to all menu items, generated by ATM, and a limited access to the "Setup" menu: only to [Configuration](#configuration) options [Translation](#translations) and [Alerts](#alerts) submenus.
+The "defaultUser" role has an a "user" access to all menu items, generated by ATM, and a limited access to the "Setup" menu: only to [Configuration](#configuration-menu) options [Translation](#translations-menu) and [Alerts](#alerts-menu) submenus.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Updates
+### Updates Menu
+
+In this menu you can check for updates of the ATM script from the repository and install them.
 
 [<img src="images/menu_updates.png" width="200"/>](images/menu_updates.png)
 
+* <ins>Check for updates</ins> - button to set the time, when check for updates of the ATM script from the repository has to be performed. By default, it is set to `24:00`, i.e. - check is disabled. If you want to do check on midnight, you have to set it to `00:00`.
+* <ins>Available versions</ins> - submenu to show the list of available versions of the ATM script in the repository.
+
 [<img src="images/menu_updates_available_versions_list.png" width="200"/>](images/menu_updates_available_versions_list.png)
+
+Each available version has a button to install it. The installation process is done via the [ATM Installer](#atm-installer) (without additional user involvement).
+Currently naming convention for the versions is `vX.Y.Z(a.b.c)`, where `vX.Y.Z` is a `tag` name and `a.b.c` is a version of script itself.
+`X` or `a` is a major version, `Y` or `b` is a minor version and `Z` or `c` is a patch version.
+
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Extensions
+### Extensions Menu
+
+This submenu is used to install and manage the extensions of the Auto Telegram Menu (ATM) script. The extensions are used to extend the functionality of the ATM script.
+There are two types of extensions:
+* `function` - when the extension provided a new `function` to the ATM script. It can be used to provide new submenu in the menu. As example - `AccuWeather` and `ZigBee` extensions. Such type of extensions should not only installed and enabled, but also provided by them `function` has to be enabled in appropriate [Functions menu](#functions-menu).
+* `attributes` - when the extension provided a new `attributes` for the existing `function`. It can be used to provide new `Buttons` or `Attributes` or `AttributesProperties` for the existing `Devices` or `States`. As example - `Pet Feeder` and `Scheduler` extensions. These extensions, after installing and enabling, has to be associated with appropriate `functions` in the [Function Edit Menu](#function-edit-menu) -> [Devices, buttons, attributes](#function---submenu-to-manage-extensions-devices-buttons-attributes).
 
 [<img src="images/menu_extensions.png" width="200"/>](images/menu_extensions.png)
+* <ins>Respond timeout for Extensions, ms</ins> - the timeout in milliseconds for the response from the `extension`. By default, it is set to 500 ms. Used for the `extensions` initialization and interaction, if it is not redefined via extension properties.
+* <ins>Extensions info refresh interval, h</ins> - the interval in hours for the refresh of the `extensions` info from already installed `extensions`. By default, it is set to 6 hours.
+* <ins>[Extensions list](#extensions-list)</ins> submenu displayed the list of `extensions` known by current instance of ATM script. It can be as `extensions` in repository, as already installed `extensions`.
 
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Extensions list
 [<img src="images/menu_extensions_list.png" width="200"/>](images/menu_extensions_list.png)
 
+* <ins>Refresh</ins> - button is used to refresh the info from the currently executed `extensions` and all related data from the repository.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Extension info
+Each extension has a set of properties and actions, which can be used to manage the extension. The properties can be changed only by the user with the `admin` role.
+
 [<img src="images/menu_extension_info.png" width="200"/>](images/menu_extension_info.png)
+[<img src="images/menu_extension_info_installed.png" width="200"/>](images/menu_extension_info_installed.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Extension attributes
+* <ins>Is available</ins> - This attribute indicates the availability of the `extension`. It means that the corresponding `extension` is installed, started and `ATM` can interact with it.
+* <ins>Type</ins> - the type of the `extension`. It can be `function` or `attributes`. Details see above.
+* <ins>Script</ins> - the name of the script of the `extension`.
+
+Additionally this part of menu can consists ome additional information, related to the type of extensions and their properties.
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Extension buttons and submenus
+* <ins>Enabled</ins> - button to enable or disable the appropriate `extension`. Disabled `extension` will not be used by ATM.
+* <ins>Start/Stop</ins> - button to start or stop the appropriate `extension`. Only started `extensions` can be used by ATM.
+* <ins>Uninstall</ins> - button to uninstall the appropriate `extension`. Will be available only for installed and not executed `extensions`. Will remove a script of the `extension` from the `ioBroker` and all related data from ATM.
+* <ins>Delete item</ins> - button to delete the information about current `extension` from the ATM. Available only for not installed `extensions`.
+* <ins>Respond timeout for Extensions, ms</ins> - the timeout in milliseconds for the response from the `extension`. Used for exact `extension` after it's initialization.
+* <ins>Translations</ins> - submenu to manage the translations of the `extension`. Similar to the [[Translations menu](#translations-menu)].
+* <ins>Available versions</ins> - submenu to show the list of available versions of the `extension` in the repository. Similar to the [[Updates](#updates-menu)] -> [<ins>Available versions</ins>] submenu.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 [<img src="images/extension_available_versions_list.png" width="200"/>](images/extension_available_versions_list.png)
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Backup
-
+### Backup Menu
+This menu is used to manage the backup of the ATM configuration. The backup is done in the form of a JSON file, which can be used to restore the configuration of the ATM script. The destination - is "data" folder of the ioBroker instance, where ATM script is installed.
 [<img src="images/menu_backup.png" width="200"/>](images/menu_backup.png)
+* <ins>Create backup</ins> - button to create a "manual" backup of the ATM configuration.
+* <ins>[Restore from backup](#restore-from-backup)</ins> - submenu to process the existing backups.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Triggers management
+#### Restore from backup
+Consists of the list of available backups, which can be used to restore the ATM configuration. There are two types of backups:
+* `manual` - created by the user.
+* `auto` - created by the ATM script automatically.
+The type of content of the backup is the same, the separation is made only for the user convenience.
+
+[<img src="images/menu_backup_restore_list.png" width="200"/>](images/menu_backup_restore_list.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Backup manage
+[<img src="images/backup_restore_from_backup.png" width="200"/>](images/backup_restore_from_backup.png)
+* <ins>Restore all</ins> - button to restore all data from the selected backup. Will overwrite all current ATM data.
+* <ins>Restore configuration</ins> - button to restore only configuration data from the selected backup. Will overwrite all current ATM [Configuration](#configuration) options data.
+* <ins>Restore "functions", "destinations" and reports</ins> - button to restore only "functions", "destinations" and reports data from the selected backup. Will overwrite all current ATM [Functions](#functions-menu), [Destinations](#destinations-menu) and [Reports](#reports-menu) data.
+* <ins>Restore alerts</ins> - button to restore only alerts and triggers data from the selected backup. Will overwrite all current ATM [Alerts](#alerts-menu) and [Triggers](#triggers-management-menu) data.
+* <ins>Delete item</ins> - button to delete the selected backup.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Triggers management Menu
 
 [<img src="images/menu_manage_triggers.png" width="200"/>](images/menu_manage_triggers.png)
+* <ins>Triggers logs</ins> - submenu to show the list of all triggers logs. It has hierarchical structure similar to the main menu of ATM down to a single `state` level.
+* <ins>Configured triggers</ins> - submenu to show the list of all configured triggers. It has hierarchical structure similar to the main menu of ATM down to a single `state` level.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Alerts
+### Alerts Menu
 
 [<img src="images/menu_alerts.png" width="200"/>](images/menu_alerts.png)
+* <ins>Alerts history</ins> - submenu to show the list of history of all alerts for the current user.
+* <ins>Subscribed alerts</ins> - submenu to show the list of all configured alerts for the current user. It has hierarchical structure similar to the main menu of ATM down to a single `state` level.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-## Usage
+# Auto Telegram Menu Main Script
+There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all functionality.
+
+## Installation
+All installation and initial configuration is done via [ATM installer script](#atm-installer), please see appropriate part of this file. There is only two prerequisites:
+ - [ioBroker Javascript Script Engine](https://github.com/ioBroker/ioBroker.javascript) has to be installed and operational;
+ - [ioBroker telegram adapter](https://github.com/iobroker-community-adapters/ioBroker.telegram/) has to be installed and operational, i.e. bot is configured and at leas one user has to be configured to work with this adapter.
+
+After completing the installation process using the [ATM Installer](#atm-installer), your Telegram bot will be ready to respond to user requests.
+Now you can [call](#how-to-call-the-menu) it.
+If everything is working correctly, you will see the main menu of the script in the appropriate chat.
+
+[<img src="images/menu_main_initial.png" width="200"/>](images/menu_main_initial.png)
+
+The menu will be displayed in the language currently set in your Telegram client. If the language is not available, the menu will be shown in English.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+## Initial setup
+ - The first step of configuration is can be a language change, if you not satisfied with the current: `Setup` -> [Translations](#translations-menu) -> `Language`.
+ - Next, if you only one user of a `Auto Telegram Menu` you can skip configuration of [Users](#users-menu) and [Roles](#roles-menu). Otherwise I can recommend to leave only one user with assigned `admin` role.
+ - The core thing for the `Auto Telegram Menu` is a [Functions](#functions-menu) and [Destinations](#destinations-menu), thats why it has to be configured next after [Translation](#translations-menu) and [Users](#users-menu) and [Roles](#roles-menu).
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
@@ -442,7 +524,7 @@ After completing the installation process using the [ATM Installer](#atm-install
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-# Extensions
+# Extensions for ATM
 
 ## ATM Extension AccuWeather
 ATM Extension AccuWeather based on [ioBroker.accuweather adapter](https://github.com/iobroker-community-adapters/ioBroker.accuweather)
