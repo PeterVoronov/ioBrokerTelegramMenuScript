@@ -30,7 +30,8 @@
       - [Translations upload Menu](#translations-upload-menu)
         - [Upload directly](#upload-directly)
         - [Upload from repository](#upload-from-repository)
-        - [Process uploaded translations](#process-uploaded-translations)
+        - [Process uploaded translations: part selection](#process-uploaded-translations-part-selection)
+        - [Process uploaded translations: mode selection](#process-uploaded-translations-mode-selection)
     - [Users Menu](#users-menu)
     - [Roles Menu](#roles-menu)
     - [Updates Menu](#updates-menu)
@@ -44,10 +45,11 @@
         - [Backup manage](#backup-manage)
     - [Triggers management Menu](#triggers-management-menu)
     - [Alerts Menu](#alerts-menu)
-- [Auto Telegram Menu Main Script](#auto-telegram-menu-main-script)
-  - [Installation](#installation)
-  - [Initial setup](#initial-setup)
-- [ATM Installer](#atm-installer)
+- [Core scripts](#core-scripts)
+  - [Auto Telegram Menu Main Script](#auto-telegram-menu-main-script)
+    - [Installation](#installation)
+    - [Initial setup](#initial-setup)
+  - [ATM Installer](#atm-installer)
 - [Extensions for ATM](#extensions-for-atm)
   - [ATM Extension AccuWeather](#atm-extension-accuweather)
   - [ATM Extension Scheduler](#atm-extension-scheduler)
@@ -289,11 +291,15 @@ Admin users can change the language for all users and much more - add new langua
 
 #### Menu items translations
 
+Translations are separated on several categories. One of them is a menu items, which corresponds to the menu items (buttons) text.
+
 [<img src="images/translations_menu_items_list.png" width="200"/>](images/translations_menu_items_list.png)
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### Commands translations
+
+This part consists of another type of buttons text - text related to the internal commands.
 
 [<img src="images/translations_commands_list.png" width="200"/>](images/translations_commands_list.png)
 
@@ -301,11 +307,15 @@ Admin users can change the language for all users and much more - add new langua
 
 #### Text items translations
 
+All other items are covered by this category.
+
 [<img src="images/translations_text_items_list.png" width="200"/>](images/translations_text_items_list.png)
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### "Common" translations
+
+There is special category - "common" translations can be used by translations of `Buttons` and `Attributes` names in `Functions`. For example - "Battery percentage" can be translated once and reused in all appropriate `functions`.
 
 [<img src="images/translations_common_items_list.png" width="200"/>](images/translations_common_items_list.png)
 
@@ -313,27 +323,55 @@ Admin users can change the language for all users and much more - add new langua
 
 #### Translations download
 
+You can download the translations from the ATM script to the local file via Telegram in json format.
+
+[<img src="images/translations_download.png" width="200"/>](images/translations_download.png)
+
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### Translations upload Menu
 
 [<img src="images/translations_upload_menu.png" width="200"/>](images/translations_upload_menu.png)
 
+* <ins>[Upload directly](#upload-directly)</ins> - button to upload the translations directly from the local file. You have to use standard Telegram file upload procedure.
+* <ins>[Upload from repository](#upload-from-repository)</ins> - button to upload the translations from the repository. You have to select the appropriate version of the ATM script from the list of available versions.
+
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ##### Upload directly
+
+Please use standard Telegram file upload procedure. After uploading the file, the ATM script will show the appropriate menu to [process the uploaded translations](#process-uploaded-translations).
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ##### Upload from repository
 
+File with appropriate language will be uploaded from the repository to the ATM script with appropriate tag, equal to the currently installed ATM script. After taking the file from repository, the ATM script will show the appropriate menu to [process the uploaded translations](#process-uploaded-translations-part-selection).
+
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-##### Process uploaded translations
+##### Process uploaded translations: part selection
 
 [<img src="images/translation_process_part_select.png" width="200"/>](images/translation_process_part_select.png)
 
+* <ins>Process all</ins> - button to process all translations from the uploaded file. Please be aware, if you will select an <ins>Overwrite</inc> on a next step, all your locally made translations for `Function` `Devices', `Buttons`, `Attributes` and `Attributes Values` will be lost.
+* <ins>Core</ins> - button to process only core translations from the uploaded file.
+* <ins>Extension</ins> - will be shown instead of `Core` for the `extensions` translations.
+
+After the selection of the `Translations` part, the ATM script will show the appropriate menu to [select mode of processing](#process-uploaded-translations-mode-selection).
+
+[<img src="images/translation_process_part_select.png" width="200"/>](images/translation_process_part_select.png)
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Process uploaded translations: mode selection
+
 [<img src="images/translation_process_mode_select.png" width="200"/>](images/translation_process_mode_select.png)
+
+* <ins>Replace</ins> - mode to fully replace all translations in the current part by the data from the uploaded file.
+* <ins>Overwrite</ins> - mode to overwrite only the existing translations in the current part by the data from the uploaded file.
+* <ins>Enrich</ins> - mode to enrich the existing translations in the current part by the data from the uploaded file.
+* <ins>Template</ins> - mode to use the uploaded file as a template for items in the existing translations in the current part.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
@@ -481,10 +519,12 @@ The type of content of the backup is the same, the separation is made only for t
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-# Auto Telegram Menu Main Script
+# Core scripts
+
+## Auto Telegram Menu Main Script
 There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all [functionality](#usage).
 
-## Installation
+### Installation
 All installation and initial configuration is done via [ATM installer script](#atm-installer), please see appropriate part of this file. There is only two prerequisites:
  - [ioBroker Javascript Script Engine](https://github.com/ioBroker/ioBroker.javascript) has to be installed and operational;
  - [ioBroker telegram adapter](https://github.com/iobroker-community-adapters/ioBroker.telegram/) has to be installed and operational, i.e. bot is configured and at leas one user has to be configured to work with this adapter.
@@ -499,14 +539,14 @@ The menu will be displayed in the language currently set in your Telegram client
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-## Initial setup
+### Initial setup
  - The first step of configuration is can be a language change, if you not satisfied with the current: `Setup` -> [Translations](#translations-menu) -> `Language`.
  - Next, if you only one user of a `Auto Telegram Menu` you can skip configuration of [Users](#users-menu) and [Roles](#roles-menu). Otherwise I can recommend to leave only one user with assigned `admin` role.
  - The core thing for the `Auto Telegram Menu` is a [Functions](#functions-menu) and [Destinations](#destinations-menu), thats why it has to be configured next after [Translation](#translations-menu) and [Users](#users-menu) and [Roles](#roles-menu).
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-# ATM Installer
+## ATM Installer
 Installation and updates of the [Auto Telegram Menu Script](#auto-telegram-menu-main-script) is done via [ATM Installer script](ATMInstaller.js).
 So, if you want to install the ATM Script, you have to do next steps:
  - Copy and pase the source code of the [ATMInstaller.js](ATMInstaller.js) to ioBroker script editor. Please take in account, ATM Script can work only if it installed into any `Folder`. From one side it looks like increasing complexity, but it give you possibility to have a different instances of a script per instance of the [ioBroker telegram adapter](https://github.com/iobroker-community-adapters/ioBroker.telegram/).
