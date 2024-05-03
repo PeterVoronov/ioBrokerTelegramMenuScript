@@ -482,7 +482,7 @@ The type of content of the backup is the same, the separation is made only for t
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 # Auto Telegram Menu Main Script
-There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all functionality.
+There is a [AutoTelegramMenuMainScript.js](AutoTelegramMenuMainScript.js) script, which holds all [functionality](#usage).
 
 ## Installation
 All installation and initial configuration is done via [ATM installer script](#atm-installer), please see appropriate part of this file. There is only two prerequisites:
