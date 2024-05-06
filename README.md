@@ -7,7 +7,11 @@
   - [How to call the Menu](#how-to-call-the-menu)
   - [First steps](#first-steps)
     - [Assign the objects to the appropriate enums](#assign-the-objects-to-the-appropriate-enums)
-    - [Configure function](#configure-function)
+    - [Configure the function](#configure-the-function)
+    - [Configure the destination](#configure-the-destination)
+      - [Destination declensions](#destination-declensions)
+    - [Result of the first steps](#result-of-the-first-steps)
+    - [Devices, buttons and attributes](#devices-buttons-and-attributes)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -97,36 +101,77 @@ To draw the menu, open your Telegram client and send an initial request in a cha
 ## First steps
 After the installation of the Auto Telegram Menu (ATM) script, you have to do some initial steps to configure the script for your needs. The initial steps are:
 1. [Assign the objects to the appropriate enums](#assign-the-objects-to-the-appropriate-enums)
-3. [Configure function](#destinations-menu)
-4. [Configure the translations](#translations-menu)
-5. [Configure the users and roles](#users-menu)
-6. [Configure the extensions](#extensions-menu)
-7. [Configure the alerts](#alerts-menu)
-8. [Configure the triggers](#triggers-management-menu)
-9. [Configure the reports](#reports-menu)
+2. [Configure the function](#configure-the-function)
+3. [Configure the destination](#configure-the-destination)
+4. [Configure the users and roles](#users-menu)
+5. [Configure the extensions](#extensions-menu)
+6. [Configure the alerts](#alerts-menu)
+7. [Configure the triggers](#triggers-management-menu)
+8. [Configure the reports](#reports-menu)
 
 ### Assign the objects to the appropriate enums
 The Auto Telegram Menu (ATM) script generates the menu based on the `functions` and `destinations` enums. The `functions` enum is used to generate the first level of the menu, while the `destinations` enum is used to generate the second level of the menu. The `functions` and `destinations` enums are equivalent to the `ioBroker` enums with the ID `function` for `functions` and `room` and `people` - for `destinations`. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `function` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate `destination`.
 
 The basic documentation related to the `enums` in the `ioBroker` can be found [here](https://www.iobroker.net/#en/documentation/admin/enums.md).
 
-### Configure function
-[<img src="images/configure_function_plug_configured.png" width="200" align="right"/>](images/configure_function_plug_configured.png)
+### Configure the function
 [<img src="images/configure_function_plug_unconfigured.png" width="200" align="left"/>](images/configure_function_plug_unconfigured.png)
+[<img src="images/configure_function_plug_configured.png" width="200" align="right"/>](images/configure_function_plug_configured.png)
 As example the plug `function` will be configured. You can use any function you want. De facto, in my case these is a power sockets, but due to absence the basic icons for sockets the plug is used instead.
 By default any not configured function will be shown in the menu as a disabled item.
 Next steps has to be done to configure the function:
+* <ins>Switch on the function</ins> - the switch to enable the function. When it is enabled, the function will be shown in the menu. But only if it has at least one device assigned to it.
 * <ins>Change the index of the function</ins> - the index of the function in the list of all available functions. I.e. move it on appropriate place in the list using the `👆` and `👇` buttons. In our case it will be 0 - i.e. `plug` will be moved on a first place.
 * <ins>Set a Primary state</ins> - the "Primary state" refers to the last part of the ID for an `ioBroker` state object. It is used to identify the appropriate devices that can be available in the Auto Telegram Menu (ATM). In our case it will not be changed, as the `state` is used for the ZigBee managed smart plugs(sockets).
 * <ins>Set the availability state</ins> - For a ZigBee (at least) devices in ioBroker it is an `available` state.
-* <ins>Set the icon</ins> - the icon of the function. In our example it will be a plug icon '🔌'.
+* <ins>Set the icon</ins> - the icon of the function. In this example it will be a plug icon '🔌'.
 * <ins>Set the name of `function`</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
 * <ins>Define the "declensions"</ins> - for the `functions` it is only multiple form of the name. In our case it is `plugs`.
 * <ins>Set the group</ins> - the group of the function. It is used to organize the menu. In our case it will be `electricity`.
-* <ins>Extensions, devices, attributes</ins> - will now be skipped. It will be described later, after the first `destination` will be configured.
+* <ins>[Devices, buttons and attributes](#devices-buttons-and-attributes)</ins> - will be described later, after the first `destination` will be configured.
 * <ins>Other options</ins> - will now be changed in this case.
-
 <br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Configure the destination
+[<img src="images/configure_destination_home-office_unconfigured.png" width="200" align="left"/>](images/configure_destination_home-office_unconfigured.png)
+[<img src="images/configure_destination_home-office_configured.png" width="200" align="right"/>](images/configure_destination_home-office_configured.png)
+As example the `home-office` destination will be configured. You can use any destination you want.
+By default any not configured destination will be shown in the menu as a disabled item.
+Next steps has to be done to configure the destination:
+* <ins>Switch on the destination</ins> - the switch to enable the destination. When it is enabled, the destination will be shown in the menu. But only if it has at least one device assigned to it.
+* <ins>Change the index of the destination</ins> - the index of the destination in the list of all available destinations. I.e. move it on appropriate place in the list using the `👆` and `👇` buttons. In our case it will be 0 - i.e. `home-office` will be moved on a first place.
+* <ins>Set the icon</ins> - the icon of the destination. In this example it will be a house icon '🏬'.
+* <ins>Set the name of `destination`</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
+* <ins>Define the "declensions"</ins> - for the `destinations` there are several items, see below.
+* <ins>Set the group</ins> - the group of the destination. It is used to organize the menu. In our case it will be `Home`.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Destination declensions
+[<img src="images/configure_destination_home-office_declensions.png" width="200" align="left"/>](images/configure_destination_home-office_declensions.png)
+The declensions of the destination are used to define the multiple forms of the name of the destination. It's mostly not useful for the `English`, but can be effective for the other language.
+The list of declensions are:
+* <ins>"Inside ..."</ins> - the inside form of the destination name. In our case it is "Inside `home-office`".
+* <ins>"Enter to ..."</ins> - the to form of the destination name. In our case it is "Enter to `home-office`".
+* <ins>"Exit from ..."</ins> - the from form of the destination name. In our case it is "Exit from `home-office`".
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Result of the first steps
+After the first steps, the menu will be generated and will look like the following:
+[<img src="images/home-office_plug_menu_functions_level.png" width="200" align="left"/>](images/home-office_plug_menu_functions_level.png)
+[<img src="images/home-office_plug_menu_destinations_level.png" width="200" align="left"/>](images/home-office_plug_menu_destinations_level.png)
+[<img src="images/home-office_plug_menu_devices_level.png" width="200" align="left"/>](images/home-office_plug_menu_devices_level.png)
+[<img src="images/home-office_plug_device_info.png" width="200" align="left"/>](images/home-office_plug_device_info.png)
+The device info submenu has a limited amount of attributes, due to the `attributes` and `buttons` fot that function is still not configured.
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Devices, buttons and attributes
+
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Setup Menu
 [<img src="images/menu_setup.png" width="200" align="left"/>](images/menu_setup.png)
