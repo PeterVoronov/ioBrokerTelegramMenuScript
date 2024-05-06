@@ -5,6 +5,9 @@
 - [Features](#features)
 - [Usage](#usage)
   - [How to call the Menu](#how-to-call-the-menu)
+  - [First steps](#first-steps)
+    - [Assign the objects to the appropriate enums](#assign-the-objects-to-the-appropriate-enums)
+    - [Configure function](#configure-function)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -91,10 +94,45 @@ To draw the menu, open your Telegram client and send an initial request in a cha
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-## Setup Menu
-The configuration of the Auto Telegram Menu (ATM) script is done via the menu of the script itself. The configuration is divided into several parts, such as [Configuration](#configuration-menu), [Functions](#functions-menu), [Destinations](#destinations-menu), [Reports](#reports-menu), [Translations](#translations-menu), [Users](#users-menu), [Roles](#roles-menu), [Updates](#updates-menu), [Extensions](#extensions-menu), [Backup](#backup-menu), [Triggers management](#triggers-management-menu), and [Alerts](#alerts-menu).
+## First steps
+After the installation of the Auto Telegram Menu (ATM) script, you have to do some initial steps to configure the script for your needs. The initial steps are:
+1. [Assign the objects to the appropriate enums](#assign-the-objects-to-the-appropriate-enums)
+3. [Configure function](#destinations-menu)
+4. [Configure the translations](#translations-menu)
+5. [Configure the users and roles](#users-menu)
+6. [Configure the extensions](#extensions-menu)
+7. [Configure the alerts](#alerts-menu)
+8. [Configure the triggers](#triggers-management-menu)
+9. [Configure the reports](#reports-menu)
 
-[<img src="images/menu_setup.png" width="200"/>](images/menu_setup.png)
+### Assign the objects to the appropriate enums
+The Auto Telegram Menu (ATM) script generates the menu based on the `functions` and `destinations` enums. The `functions` enum is used to generate the first level of the menu, while the `destinations` enum is used to generate the second level of the menu. The `functions` and `destinations` enums are equivalent to the `ioBroker` enums with the ID `function` for `functions` and `room` and `people` - for `destinations`. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `function` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate `destination`.
+
+The basic documentation related to the `enums` in the `ioBroker` can be found [here](https://www.iobroker.net/#en/documentation/admin/enums.md).
+
+### Configure function
+[<img src="images/configure_function_plug_configured.png" width="200" align="right"/>](images/configure_function_plug_configured.png)
+[<img src="images/configure_function_plug_unconfigured.png" width="200" align="left"/>](images/configure_function_plug_unconfigured.png)
+As example the plug `function` will be configured. You can use any function you want. De facto, in my case these is a power sockets, but due to absence the basic icons for sockets the plug is used instead.
+By default any not configured function will be shown in the menu as a disabled item.
+Next steps has to be done to configure the function:
+* <ins>Change the index of the function</ins> - the index of the function in the list of all available functions. I.e. move it on appropriate place in the list using the `👆` and `👇` buttons. In our case it will be 0 - i.e. `plug` will be moved on a first place.
+* <ins>Set a Primary state</ins> - the "Primary state" refers to the last part of the ID for an `ioBroker` state object. It is used to identify the appropriate devices that can be available in the Auto Telegram Menu (ATM). In our case it will not be changed, as the `state` is used for the ZigBee managed smart plugs(sockets).
+* <ins>Set the availability state</ins> - For a ZigBee (at least) devices in ioBroker it is an `available` state.
+* <ins>Set the icon</ins> - the icon of the function. In our example it will be a plug icon '🔌'.
+* <ins>Set the name of `function`</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
+* <ins>Define the "declensions"</ins> - for the `functions` it is only multiple form of the name. In our case it is `plugs`.
+* <ins>Set the group</ins> - the group of the function. It is used to organize the menu. In our case it will be `electricity`.
+* <ins>Extensions, devices, attributes</ins> - will now be skipped. It will be described later, after the first `destination` will be configured.
+* <ins>Other options</ins> - will now be changed in this case.
+
+<br clear="left"/><br clear="right"/>
+
+## Setup Menu
+[<img src="images/menu_setup.png" width="200" align="left"/>](images/menu_setup.png)
+The configuration of the Auto Telegram Menu (ATM) script is done via the menu of the script itself. The configuration is divided into several parts, such as [Configuration](#configuration-menu), [Functions](#functions-menu), [Destinations](#destinations-menu), [Reports](#reports-menu), [Translations](#translations-menu), [Users](#users-menu), [Roles](#roles-menu), [Updates](#updates-menu), [Extensions](#extensions-menu), [Backup](#backup-menu), [Triggers management](#triggers-management-menu), and [Alerts](#alerts-menu).
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Configuration Menu
 The configuration menu is used to manage the basic settings of the Auto Telegram Menu (ATM) script. Configurations options are divided into two types: system level and user level.
@@ -103,6 +141,7 @@ The configuration menu is used to manage the basic settings of the Auto Telegram
 
 The point of difference between this two types is that the system level options are not only applied to all users, but also can be changed only by users with the `admin` role. The user level options ha a two levels of applicability - "global" and "local". The "global" level is applied to all users, while the "local" level is applied only to the current user.  The "global" level can be changed by users with the `admin` role, while the "local" level can be changed by any user and applied only to the current user.
 <br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### System level options
 [<img src="images/menu_configuration_system_level.png" width="200" align="left"/>](images/menu_configuration_system_level.png)
@@ -124,6 +163,7 @@ The point of difference between this two types is that the system level options 
 * <ins>Show \"functions\" on the first level of menu</ins> - a switch to show "functions" on the first level of menu. When set to `true`, ATM will show `functions` on the first level of menu, otherwise `destinations` will be used. By default, it is set to `true`.
 * <ins>Fast menu generation logic</ins> - a switch to use fast menu generation logic. When set to `true`, ATM will use fast menu generation logic, otherwise the full logic will be used. By default, it is set to `true`.
 <br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### User level options
 [<img src="images/menu_configuration_user_level.png" width="200" align="left"/>](images/menu_configuration_user_level.png)
@@ -146,6 +186,7 @@ The point of difference between this two types is that the system level options 
 * <ins>Update the menu message on script start, with delay(min)</ins> - the delay in minutes to update the menu message on script start. By default, it is set to 5 minutes. If set to 0, the message will not be updated on script start.
 * <ins>Date+Time template</ins> - menu has a time stamp at the beginning of header. Additionally each alert message has a time stamp. This option is used to set a template for the time stamp. By default, it is set to `MM.DD HH:mm:ss`.
 <br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Functions Menu
 [<img src="images/functions_list_initial.png" width="200" align="left"/>](images/functions_list_initial.png)
@@ -243,8 +284,9 @@ There is an example of `destination` edit menu for the "standard" destination "B
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Reports Menu
-[<img src="images/reports_list_initial.png" width="200"/>](images/reports_list_initial.png)
-
+[<img src="images/reports_list_initial.png" width="200" align="left"/>](images/reports_list_initial.png)
+By default the `reports` in the Auto Telegram Menu (ATM) script are equivalent to the `ioBroker` enums with the `simpleReports` ID. And it is doesn't exits in the `ioBroker` by default. Another difference of the `report` - it can be created and managed directly thru the ATM interface.
+<br clear="left"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Edit Enums Menu for Functions and Destinations and Reports
