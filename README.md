@@ -10,7 +10,7 @@
     - [Configure the function](#configure-the-function)
     - [Configure the destination](#configure-the-destination)
       - [Destination declensions](#destination-declensions)
-    - [Result of the first steps](#result-of-the-first-steps)
+    - [Interim result of the first steps](#interim-result-of-the-first-steps)
     - [Devices, buttons and attributes](#devices-buttons-and-attributes)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
@@ -158,14 +158,15 @@ The list of declensions are:
 <br clear="left"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-### Result of the first steps
-After the first steps, the menu will be generated and will look like the following:
-[<img src="images/home-office_plug_menu_functions_level.png" width="200" align="left"/>](images/home-office_plug_menu_functions_level.png)
-[<img src="images/home-office_plug_menu_destinations_level.png" width="200" align="left"/>](images/home-office_plug_menu_destinations_level.png)
-[<img src="images/home-office_plug_menu_devices_level.png" width="200" align="left"/>](images/home-office_plug_menu_devices_level.png)
-[<img src="images/home-office_plug_device_info.png" width="200" align="left"/>](images/home-office_plug_device_info.png)
-The device info submenu has a limited amount of attributes, due to the `attributes` and `buttons` fot that function is still not configured.
-<br clear="left"/>
+### Interim result of the first steps
+After the first steps, the menu will be generated and will look like the following (see below)
+* [<img src="images/home-office_plug_menu_functions_level.png" width="200"/>](images/home-office_plug_menu_functions_level.png) - The main menu(`functions`) level.
+* [<img src="images/home-office_plug_menu_destinations_level.png" width="200"/>](images/home-office_plug_menu_destinations_level.png) - The `destinations` submenu level.
+* [<img src="images/home-office_plug_menu_devices_level.png" width="200"/>](images/home-office_plug_menu_devices_level.png) - The `devices` submenu level.
+* [<img src="images/home-office_plug_device_info.png" width="200"/>](images/home-office_plug_device_info.png) - The `device` info submenu.
+
+The device info submenu has a limited amount of attributes, due to the `Attributes` and `Buttons` fot that function is still not configured.
+
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Devices, buttons and attributes
