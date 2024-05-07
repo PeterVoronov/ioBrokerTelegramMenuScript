@@ -12,6 +12,8 @@
       - [Destination declensions](#destination-declensions)
     - [Interim result of the first steps](#interim-result-of-the-first-steps)
     - [Devices, buttons and attributes](#devices-buttons-and-attributes)
+      - [Attributes of the Devices](#attributes-of-the-devices)
+      - [Buttons of the Devices](#buttons-of-the-devices)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -129,7 +131,7 @@ Next steps has to be done to configure the function:
 * <ins>Define the "declensions"</ins> - for the `functions` it is only multiple form of the name. In our case it is `plugs`.
 * <ins>Set the group</ins> - the group of the function. It is used to organize the menu. In our case it will be `electricity`.
 * <ins>[Devices, buttons and attributes](#devices-buttons-and-attributes)</ins> - will be described later, after the first `destination` will be configured.
-* <ins>Other options</ins> - will now be changed in this case.
+* <ins>Other options</ins> - will not be changed in this case.
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
@@ -170,8 +172,25 @@ The device info submenu has a limited amount of attributes, due to the `Attribut
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Devices, buttons and attributes
+The main difference between `attributes` and `buttons` of the `devices` is a possibility to change the value of it by user. So, all states of the `device` with `write` access are shown as `buttons`, while all other states are shown as `attributes`. There is only one exclusion - the `Primary state` of the `device` is always added to the `attributes` too, and has a 0 index.
+#### Attributes of the Devices
+[<img src="images/home-office_plug_device_attributes_initial.png" width="200" align="left"/>](images/home-office_plug_device_attributes_initial.png)
+[<img src="images/home-office_plug_device_attributes_after_rereading.png" width="200" align="right"/>](images/home-office_plug_device_attributes_after_rereading.png)
+Initially not all possible attributes are shown. Then press the `Reread` button to get all available attributes.
+After the `Reread` button is pressed, all available `attributes` are shown.
 
-<br clear="left"/>
+**Please take in account:** if different `devices` with different sets of `attributes` are assigned to the same `function`, in this menu `attributes` will be shown as a combined set.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Buttons of the Devices
+[<img src="images/home-office_plug_device_buttons_initial.png" width="200" align="left"/>](images/home-office_plug_device_buttons_initial.png)
+[<img src="images/home-office_plug_device_buttons_after_rereading.png" width="200" align="right"/>](images/home-office_plug_device_buttons_after_rereading.png)
+Similarly to the `attributes`, initially not all possible `buttons` are shown. Then press the `Reread` button to get all available `buttons`.
+After the `Reread` button is pressed, all available `buttons` are shown.
+
+**Please take in account:** if different `devices` with different sets of `buttons` are assigned to the same `function`, in this menu `buttons` will be shown as a combined set.
+<br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Setup Menu
