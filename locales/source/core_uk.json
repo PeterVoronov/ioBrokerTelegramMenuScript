@@ -315,5 +315,13 @@
     "textWinter": "Зима",
     "textWinterShort": "З",
     "textWrongValue": "Помилкове значення!"
+  },
+  "common": {
+    "ack": "",
+    "from": "",
+    "lc": "",
+    "q": "",
+    "ts": "",
+    "user": ""
   }
 }

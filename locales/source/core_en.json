@@ -315,5 +315,13 @@
     "textWinter": "Winter",
     "textWinterShort": "W",
     "textWrongValue": "Wrong value!"
+  },
+  "common": {
+    "ack": "",
+    "from": "",
+    "lc": "",
+    "q": "",
+    "ts": "",
+    "user": ""
   }
 }

@@ -3,6 +3,14 @@
   "language": "ru",
   "version": "1.0",
   "translation": {
+    "common": {
+      "ack": "common.ack",
+      "from": "common.from",
+      "lc": "common.lc",
+      "q": "common.q",
+      "ts": "common.ts",
+      "user": "common.user"
+    },
     "core": {
       "cfgAlertMessageTemplateMain": "Шаблон уведомлений",
       "cfgAlertMessageTemplateThreshold": "Шаблон уведомления для границ",
