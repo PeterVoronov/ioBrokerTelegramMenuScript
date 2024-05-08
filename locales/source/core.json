@@ -133,6 +133,8 @@
     "menuTranslationAll": "All",
     "menuTranslationCommandItems": "Commands translations",
     "menuTranslationCore": "Core",
+    "menuTranslationCommon": "Common",
+    "menuTranslationReports": "Reports",
     "menuTranslationDownload": "Translation download",
     "menuTranslationEnrich": "Enrich",
     "menuTranslationExtensions": "Translations of Extensions",
