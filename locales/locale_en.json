@@ -3,6 +3,14 @@
   "language": "en",
   "version": "1.0",
   "translation": {
+    "common": {
+      "ack": "Acknowledge",
+      "from": "From",
+      "lc": "Last change",
+      "q": "Quality",
+      "ts": "Timestamp",
+      "user": "User"
+    },
     "core": {
       "cfgAlertMessageTemplateMain": "Alert messages template",
       "cfgAlertMessageTemplateThreshold": "Alert messages template for thresholds",

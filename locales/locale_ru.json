@@ -3,6 +3,14 @@
   "language": "ru",
   "version": "1.0",
   "translation": {
+    "common": {
+      "ack": "Подтверждение",
+      "from": "От",
+      "lc": "Изменено",
+      "q": "Качество",
+      "ts": "Время",
+      "user": "Пользователь"
+    },
     "core": {
       "cfgAlertMessageTemplateMain": "Шаблон уведомлений",
       "cfgAlertMessageTemplateThreshold": "Шаблон уведомления для границ",

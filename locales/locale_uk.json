@@ -3,6 +3,14 @@
   "language": "uk",
   "version": "1.0",
   "translation": {
+    "common": {
+      "ack": "Підтвердження",
+      "from": "Від",
+      "lc": "Змінено",
+      "q": "Якість",
+      "ts": "Час",
+      "user": "Користувач"
+    },
     "core": {
       "cfgAlertMessageTemplateMain": "Шаблон сповіщень",
       "cfgAlertMessageTemplateThreshold": "Шаблон сповіщень для границь",
