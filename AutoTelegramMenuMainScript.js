@@ -3155,7 +3155,7 @@ const /**
  * Global variable to store the localization translations as na object properties.
  */
 const translationsList = {}; // Localization translation
-const translationsCommonFunctionsAttributesPrefix = `${idFunctions}.common`,
+const translationsCommonPrefix = `common`,
   translationsLocalesExtractLanguageIdRegExp = /locale_(\w+).json/,
   translationsVersion = '1.0',
   translationsType = 'telegramMenuTranslation',
@@ -3719,8 +3719,8 @@ function translationsItemGet(user, translationId, defaultTranslation, saveIfNotF
       }
       result = isDefinedDefault ? defaultTranslation : translationId;
     } else if (
-      !translationId.startsWith(translationsCommonFunctionsAttributesPrefix) &&
-      currentTranslation[shortId].startsWith(translationsCommonFunctionsAttributesPrefix)
+      !translationId.startsWith(translationsCommonPrefix) &&
+      currentTranslation[shortId].startsWith(translationsCommonPrefix)
     ) {
       result = translationsItemGet(user, currentTranslation[shortId]);
     } else {
@@ -3888,7 +3888,7 @@ function translationsGetObjectId(object, functionId, destinationId, isCommon = f
             : '';
         if (functionId) functionId = functionId.replace('.', '_');
         translationId = `${
-          isCommon ? translationsCommonFunctionsAttributesPrefix : `${idFunctions}.${currentEnum}.${functionId}`
+          isCommon ? translationsCommonPrefix : `${idFunctions}.${currentEnum}.${functionId}`
         }.${
           destinationId
             ? `${idDestinations}.${destinationId}.${objectId.split('.').join('_')}`
@@ -4262,6 +4262,14 @@ function translationsMenuGenerateMain(user, menuItemToProcess) {
       options: {...options, translationPart: 'text'},
       submenu: translationsMenuGenerateBasicItems,
     });
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: `${translationsItemMenuGet(user, 'commonStatesTranslation')}`,
+      icon: iconItemCommon,
+      accessLevel: currentAccessLevel,
+      options: {translationPrefix: translationsCommonPrefix},
+      submenu: translationsMenuGenerateFunctionStatesItems,
+    });
     if (isCurrentAccessLevelAllowModify) {
       const menuItem = objectDeepClone(menuItemToProcess);
       if (typeof menuItem?.options !== 'object') menuItem.options = {};
@@ -4528,6 +4536,12 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
         : [],
     currentDeviceListKeys =
       currentDataType === dataTypeDeviceAttributes ? deviceAttributesListKeys : deviceButtonsListKeys;
+  if (translationPrefix === translationsCommonPrefix && Object.keys(currentTranslation).length === 0) {
+    enumerationDeviceStateAttributes.forEach(attribute => {
+      currentTranslation[attribute] = `${translationsCommonPrefix}.${attribute}`;
+    });
+    translationsSave(user);
+  }
   let subMenu = [];
   Object.keys(currentTranslation)
     .filter((translationKey) => typeof currentTranslation[translationKey] === 'string')
@@ -4546,10 +4560,10 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
       let currentValue = currentTranslation[translationKey];
       if (currentValue === currentTranslationId) {
         currentValue += ' ' + iconItemNotFound;
-      } else if (currentValue.indexOf(translationsCommonFunctionsAttributesPrefix) === 0) {
+      } else if (currentValue.indexOf(translationsCommonPrefix) === 0) {
         currentValue = `${translationsItemGet(
           user,
-          `${translationsCommonFunctionsAttributesPrefix}.${translationKey}`,
+          `${translationsCommonPrefix}.${translationKey}`,
         )} ${iconItemCommon}`;
       }
       let subSubMenuIndex = 0,
@@ -4557,7 +4571,7 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
           index: `${currentIndex}.${translationKeyIndex}`,
           name: `${currentValue}`,
           text: ` [${currentTranslationId}]`,
-          icon: translationType === translationsCommonFunctionsAttributesPrefix ? iconItemCommon : '',
+          icon: translationType === translationsCommonPrefix ? iconItemCommon : '',
           submenu: new Array(),
         };
       if (isCurrentAccessLevelAllowModify) {
@@ -4570,7 +4584,7 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
             currentCommandOptions,
           ),
         );
-        if (translationPrefix !== translationsCommonFunctionsAttributesPrefix) {
+        if (translationPrefix !== translationsCommonPrefix) {
           subSubMenuIndex = subMenuItem.submenu.push({
             index: `${currentIndex}.${translationKeyIndex}.${subSubMenuIndex}`,
             name: `${translationsItemCoreGet(user, cmdUseCommonTranslation)}`,
@@ -6766,10 +6780,10 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
           let currentValue = currentTranslation[currentTranslationShortId];
           if (!isDefined(currentValue) || itemIdCurrent === currentTranslationId) {
             currentValue = `${currentTranslationId} ${iconItemNotFound}`;
-          } else if (currentValue.indexOf(translationsCommonFunctionsAttributesPrefix) === 0) {
+          } else if (currentValue.indexOf(translationsCommonPrefix) === 0) {
             currentValue = `${translationsItemGet(
               user,
-              `${translationsCommonFunctionsAttributesPrefix}.${itemIdCurrent}`,
+              `${translationsCommonPrefix}.${itemIdCurrent}`,
             )} ${iconItemCommon}`;
           } else {
             currentValue = `${translationsItemCoreGet(user, 'cmdItemRename')}: "${currentValue}"`;
@@ -7227,51 +7241,34 @@ function enumerationsMenuGenerateListOfEnumerationItems(user, menuItemToProcess)
     case dataTypeFunction:
     case dataTypeDestination:
     case dataTypeReport:
-      switch (enumerationType) {
-        case dataTypeFunction: {
-          subMenuIndex = subMenu.push({
-            index: `${currentIndex}.${subMenuIndex}`,
-            name: `${translationsItemMenuGet(user, 'commonStatesTranslation')}`,
-            icon: iconItemCommon,
-            accessLevel: currentAccessLevel,
-            options: {translationPrefix: translationsCommonFunctionsAttributesPrefix},
-            submenu: translationsMenuGenerateFunctionStatesItems,
-          });
-          break;
-        }
-        case dataTypeReport: {
-          if (MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0) {
-            const currentEnumsList = Object.keys(enumerationsList[enumerationType].enums);
-            if (currentEnumsList?.length > 0) {
-              const subMenuItem = {
-                index: `${currentIndex}.${subMenuIndex}`,
-                name: `${translationsItemCoreGet(user, cmdItemAdd)}`,
-                icon: iconItemPlus,
-                group: cmdItemAdd,
-              };
-              if (currentEnumsList.length === 1) {
-                subMenuItem.options = {enumType: currentEnumsList[0], item: ''};
-                subMenuItem.submenu = simpleReportMenuGenerateCreateNewReport;
-              } else {
-                subMenuItem.submenu = new Array();
-                currentEnumsList.forEach((enumId, enumIndex) => {
-                  subMenuItem.submenu.push({
-                    index: `${currentIndex}.${subMenuIndex}.${enumIndex}`,
-                    name: stringCapitalize(translationsGetObjectName(user, `${prefixEnums}.${enumId}`)),
-                    icon: iconItemPlus,
-                    accessLevel: currentAccessLevel,
-                    options: {enumType: enumId, item: ''},
-                    submenu: simpleReportMenuGenerateCreateNewReport,
-                  });
+      if (enumerationType === dataTypeReport) {
+        if (MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0) {
+          const currentEnumsList = Object.keys(enumerationsList[enumerationType].enums);
+          if (currentEnumsList?.length > 0) {
+            const subMenuItem = {
+              index: `${currentIndex}.${subMenuIndex}`,
+              name: `${translationsItemCoreGet(user, cmdItemAdd)}`,
+              icon: iconItemPlus,
+              group: cmdItemAdd,
+            };
+            if (currentEnumsList.length === 1) {
+              subMenuItem.options = {enumType: currentEnumsList[0], item: ''};
+              subMenuItem.submenu = simpleReportMenuGenerateCreateNewReport;
+            } else {
+              subMenuItem.submenu = new Array();
+              currentEnumsList.forEach((enumId, enumIndex) => {
+                subMenuItem.submenu.push({
+                  index: `${currentIndex}.${subMenuIndex}.${enumIndex}`,
+                  name: stringCapitalize(translationsGetObjectName(user, `${prefixEnums}.${enumId}`)),
+                  icon: iconItemPlus,
+                  accessLevel: currentAccessLevel,
+                  options: {enumType: enumId, item: ''},
+                  submenu: simpleReportMenuGenerateCreateNewReport,
                 });
-              }
-              subMenuIndex = subMenu.push(subMenuItem);
+              });
             }
+            subMenuIndex = subMenu.push(subMenuItem);
           }
-          break;
-        }
-        default: {
-          break;
         }
       }
       subMenuIndex = subMenu.push({
@@ -20352,7 +20349,7 @@ async function commandsUserInputProcess(user, userInputValue) {
 
       case cmdUseCommonTranslation: {
         const currentTranslationId = commandOptions.translationId,
-          commonTranslationId = `${translationsCommonFunctionsAttributesPrefix}.${currentTranslationId
+          commonTranslationId = `${translationsCommonPrefix}.${currentTranslationId
             .split('.')
             .pop()}`,
           currentTranslationIdValue = translationsItemGet(user, currentTranslationId);
