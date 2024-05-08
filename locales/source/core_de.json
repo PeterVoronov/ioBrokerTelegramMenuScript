@@ -317,11 +317,11 @@
     "textWrongValue": "Falscher Wert!"
   },
   "common": {
-    "ack": "",
-    "from": "",
-    "lc": "",
-    "q": "",
-    "ts": "",
-    "user": ""
+    "ack": "Anerkennung",
+    "from": "Von",
+    "lc": "Letzte Änderung",
+    "q": "Qualität",
+    "ts": "Zeitstempel",
+    "user": "Nutzer"
   }
 }

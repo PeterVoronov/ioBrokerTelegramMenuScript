@@ -317,11 +317,11 @@
     "textWrongValue": "Wrong value!"
   },
   "common": {
-    "ack": "",
-    "from": "",
-    "lc": "",
-    "q": "",
-    "ts": "",
-    "user": ""
+    "ack": "Acknowledge",
+    "from": "From",
+    "lc": "Last change",
+    "q": "Quality",
+    "ts": "Timestamp",
+    "user": "User"
   }
 }

@@ -4,12 +4,12 @@
   "version": "1.0",
   "translation": {
     "common": {
-      "ack": "common.ack",
-      "from": "common.from",
-      "lc": "common.lc",
-      "q": "common.q",
-      "ts": "common.ts",
-      "user": "common.user"
+      "ack": "Anerkennung",
+      "from": "Von",
+      "lc": "Letzte Änderung",
+      "q": "Qualität",
+      "ts": "Zeitstempel",
+      "user": "Nutzer"
     },
     "core": {
       "cfgAlertMessageTemplateMain": "Vorlage für Alarmmeldungen",

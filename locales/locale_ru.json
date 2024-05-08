@@ -4,12 +4,12 @@
   "version": "1.0",
   "translation": {
     "common": {
-      "ack": "common.ack",
-      "from": "common.from",
-      "lc": "common.lc",
-      "q": "common.q",
-      "ts": "common.ts",
-      "user": "common.user"
+      "ack": "Подтверждение",
+      "from": "От",
+      "lc": "Изменено",
+      "q": "Качество",
+      "ts": "Время",
+      "user": "Пользователь"
     },
     "core": {
       "cfgAlertMessageTemplateMain": "Шаблон уведомлений",
