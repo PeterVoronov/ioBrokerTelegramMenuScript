@@ -13,6 +13,12 @@
     - [Interim result of the first steps](#interim-result-of-the-first-steps)
     - [Devices, buttons and attributes](#devices-buttons-and-attributes)
       - [Attributes of the Devices](#attributes-of-the-devices)
+        - [Configure Attribute](#configure-attribute)
+          - [State attributes](#state-attributes)
+          - [Rename attribute](#rename-attribute)
+          - [Rename "Common" translation](#rename-common-translation)
+        - [Final list of attributes](#final-list-of-attributes)
+      - [Interim result after attributes configuration](#interim-result-after-attributes-configuration)
       - [Buttons of the Devices](#buttons-of-the-devices)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
@@ -129,7 +135,7 @@ Next steps has to be done to configure the function:
 * <ins>Set the icon</ins> - the icon of the function. In this example it will be a plug icon '🔌'.
 * <ins>Set the name of `function`</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
 * <ins>Define the "declensions"</ins> - for the `functions` it is only multiple form of the name. In our case it is `plugs`.
-* <ins>Set the group</ins> - the group of the function. It is used to organize the menu. In our case it will be `electricity`.
+* <ins>Set the group</ins> - the group of the function. It is used to organize the menu. In our case it will be `Electricity`.
 * <ins>[Devices, buttons and attributes](#devices-buttons-and-attributes)</ins> - will be described later, after the first `destination` will be configured.
 * <ins>Other options</ins> - will not be changed in this case.
 <br clear="left"/><br clear="right"/>
@@ -165,7 +171,7 @@ After the first steps, the menu will be generated and will look like the followi
 * [<img src="images/home-office_plug_menu_functions_level.png" width="200"/>](images/home-office_plug_menu_functions_level.png) - The main menu(`functions`) level.
 * [<img src="images/home-office_plug_menu_destinations_level.png" width="200"/>](images/home-office_plug_menu_destinations_level.png) - The `destinations` submenu level.
 * [<img src="images/home-office_plug_menu_devices_level.png" width="200"/>](images/home-office_plug_menu_devices_level.png) - The `devices` submenu level.
-* [<img src="images/home-office_plug_device_info.png" width="200"/>](images/home-office_plug_device_info.png) - The `device` info submenu.
+* [<img src="images/home-office_plug_device_info_interim_first.png" width="200"/>](images/home-office_plug_device_info_interim_first.png) - The `device` info submenu.
 
 The device info submenu has a limited amount of attributes, due to the `Attributes` and `Buttons` fot that function is still not configured.
 
@@ -180,6 +186,73 @@ Initially not all possible attributes are shown. Then press the `Reread` button 
 After the `Reread` button is pressed, all available `attributes` are shown.
 
 **Please take in account:** if different `devices` with different sets of `attributes` are assigned to the same `function`, in this menu `attributes` will be shown as a combined set.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Configure Attribute
+[<img src="images/configure_attribute_available_initial.png" width="200" align="left"/>](images/configure_attribute_available_initial.png)
+[<img src="images/configure_attribute_available_configured.png" width="200" align="right"/>](images/configure_attribute_available_configured.png)
+As example the `available` attribute of the `device` will be configured. You can use any attribute you want.
+* <ins>Switch On/Off</ins> - the switch to enable the attribute. When it is enabled, the attribute will be shown in the menu.
+* <ins>Change the index of the attribute</ins> - the index of the attribute in the list of all available attributes. I.e. move it on appropriate place in the list using the `👆` and `👇` buttons. In our case it will be 1 - i.e. `available` will be shown on second place.
+* <ins>State attributes</ins> - submenu to define which `ioBroker` `state` attributes will be show additionally to the current value of the `state`.
+* <ins>Convert value code</ins> - the code to convert the value of the attribute. By default, it is set to empty value.
+* <ins>Rename "`attribute`"</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### State attributes
+[<img src="images/configure_attribute_available_state_attributes_initial.png" width="200" align="left"/>](images/configure_attribute_available_state_attributes_initial.png)
+[<img src="images/configure_attribute_available_state_attributes_configured.png" width="200" align="right"/>](images/configure_attribute_available_state_attributes_configured.png)
+By default all available `state` attributes are not shown. There are a list of it:
+* <ins>Last change</ins> - i.e. `lc` the last change of the state attribute in `ioBroker`.
+* <ins>Timestamp</ins> - i.e. `ts` the timestamp of the state attribute in `ioBroker`.
+* <ins>Acknowledge</ins> - i.e. `ack` the state attribute in `ioBroker`.
+* <ins>Quality</ins> - i.e. `q` the quality of the state attribute in `ioBroker`.
+* <ins>From</ins> - i.e. `from` the source of change of the state attribute in `ioBroker`.
+* <ins>User</ins> - i.e. `user` of the state attribute in `ioBroker`.
+In example the `Last change` and `Timestamp` will be shown additionally to the current value of the `state`.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Rename attribute
+[<img src="images/configure_attribute_current_rename_initial.png" width="200" align="left"/>](images/configure_attribute_current_rename_initial.png)
+[<img src="images/configure_attribute_current_rename_common.png" width="200" align="right"/>](images/configure_attribute_current_rename_common.png)
+Some attributes has too long names in the `ioBroker` and it is not suitable for the menu. In this case you can rename the attribute.
+For this example the `current` attribute will be used. In the `ioBroker` it has a name `Instantaneous measured electrical consumption`, which will be renamed to `Current` in the menu via "Common" names.
+<ins>Use "Common" translations</ins> button should be pressed. As result - the attribute name will not be changed, as the "common" name is not defined for the `current` attribute.
+<br clear="left"/><br clear="right"/>
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Rename "Common" translation
+
+[<img src="images/common_translations_updated_list.png" width="200" align="left"/>](images/common_translations_updated_list.png)
+[<img src="images/common_translations_current_info.png" width="200" align="right"/>](images/common_translations_current_info.png)
+The list of possible "common" translations is updated and shown in the left image. The `current` attribute is in the list with the old name "Instantaneous measured electrical consumption". The detailed information about the `current` attribute is shown in the right image.
+<ins>Rename</ins> button should be pressed.
+<br clear="left"/><br clear="right"/>
+
+[<img src="images/common_translations_current_edit.png" width="200" align="left"/>](images/common_translations_current_edit.png)
+[<img src="images/common_translations_updated_list_after_current_edit.png" width="200" align="right"/>](images/common_translations_updated_list_after_current_edit.png)
+After the `Rename` button is pressed, the appropriate "form" to edit the property is shown. Enter any new value, in this case - "Current" and press the "Send" button in the Telegram client. The updated list of the "common" translations is shown in the right image.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Final list of attributes
+[<img src="images/home-office_plug_device_attributes_final.png" width="200" align="left"/>](images/home-office_plug_device_attributes_final.png)
+There are all available attributes of the `device` shown in the menu. The `attributes` are shown in the same order as they are configured.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Interim result after attributes configuration
+[<img src="images/home-office_plug_device_info_interim_second.png" width="200" align="left"/>](images/home-office_plug_device_info_interim_second.png) - The `device` info submenu.
+The device info submenu has a full amount of attributes, due to the `Attributes` for that function is configured.
+
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
