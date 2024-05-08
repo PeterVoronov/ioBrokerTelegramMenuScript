@@ -3535,16 +3535,15 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
                 typeof translationCurrentPart[translationKey] === 'string' &&
                 typeof translationInputPart[translationKey] === 'string'
               ) {
-              if (translationUpdateMode === 'overwrite') {
+              if (translationUpdateMode === 'overwrite' ||
+                  translationUpdateMode === 'enrich' &&
+                  (
+                    translationCurrentPart[translationKey].includes(translationKey) ||
+                    translationCurrentPart[translationKey] === ""
+                  )
+              ) {
                 translationCurrentPart[translationKey] = translationInputPart[translationKey];
               }
-            } else if (translationUpdateMode === 'enrich' &&
-              (
-                translationCurrentPart[translationKey].includes(translationKey) ||
-                translationCurrentPart[translationKey] === ""
-              )
-            ) {
-              translationCurrentPart[translationKey] = translationInputPart[translationKey];
             }
           } else {
             translationCurrentPart[translationKey] = translationInputPart[translationKey];
