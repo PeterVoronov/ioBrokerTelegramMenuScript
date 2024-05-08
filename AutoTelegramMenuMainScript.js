@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-04-26
+ * Last Updated: 2024-05-08
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
