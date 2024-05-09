@@ -20,6 +20,8 @@
         - [Final list of attributes](#final-list-of-attributes)
       - [Interim result after attributes configuration](#interim-result-after-attributes-configuration)
       - [Buttons of the Devices](#buttons-of-the-devices)
+        - [Configure Button](#configure-button)
+      - [Interim result after buttons configuration](#interim-result-after-buttons-configuration)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -49,6 +51,7 @@
         - [Process uploaded translations: mode selection](#process-uploaded-translations-mode-selection)
     - [Users Menu](#users-menu)
     - [Roles Menu](#roles-menu)
+      - [Access levels](#access-levels)
     - [Updates Menu](#updates-menu)
     - [Extensions Menu](#extensions-menu)
       - [Extensions list](#extensions-list)
@@ -179,9 +182,18 @@ The device info submenu has a limited amount of attributes, due to the `Attribut
 
 ### Devices, buttons and attributes
 The main difference between `attributes` and `buttons` of the `devices` is a possibility to change the value of it by user. So, all states of the `device` with `write` access are shown as `buttons`, while all other states are shown as `attributes`. There is only one exclusion - the `Primary state` of the `device` is always added to the `attributes` too, and has a 0 index.
+
+[<img src="images/configure_function_plug_devices_buttons_attributes.png" width="200" align="left"/>](images/configure_function_plug_devices_buttons_attributes.png)
+* <ins>Associated extensions</ins> - the list of associated extensions. By default, it is set to empty value.
+* <ins>Device names</ins> - submenu to manage device translations.
+* <ins>Device attributes</ins> - submenu to [manage device attributes](#attributes-of-the-devices).
+* <ins>Device buttons</ins> - submenu to [manage device buttons](#buttons-of-the-devices).
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 #### Attributes of the Devices
-[<img src="images/home-office_plug_device_attributes_initial.png" width="200" align="left"/>](images/home-office_plug_device_attributes_initial.png)
-[<img src="images/home-office_plug_device_attributes_after_rereading.png" width="200" align="right"/>](images/home-office_plug_device_attributes_after_rereading.png)
+[<img src="images/configure_function_plug_device_attributes_initial.png" width="200" align="left"/>](images/configure_function_plug_device_attributes_initial.png)
+[<img src="images/configure_function_plug_device_attributes_after_rereading.png" width="200" align="right"/>](images/configure_function_plug_device_attributes_after_rereading.png)
 Initially not all possible attributes are shown. Then press the `Reread` button to get all available attributes.
 After the `Reread` button is pressed, all available `attributes` are shown.
 
@@ -198,6 +210,7 @@ As example the `available` attribute of the `device` will be configured. You can
 * <ins>State attributes</ins> - submenu to define which `ioBroker` `state` attributes will be show additionally to the current value of the `state`.
 * <ins>Convert value code</ins> - the code to convert the value of the attribute. By default, it is set to empty value.
 * <ins>Rename "`attribute`"</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
+* <ins>Rename attributes values translations</ins> - the list of translations for the values of the attribute. By default, it is set to values defined in `ioBroker` state object.
 
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
@@ -265,6 +278,31 @@ After the `Reread` button is pressed, all available `buttons` are shown.
 **Please take in account:** if different `devices` with different sets of `buttons` are assigned to the same `function`, in this menu `buttons` will be shown as a combined set.
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Configure Button
+[<img src="images/configure_button_on_off.png" width="200" align="left"/>](images/configure_button_on_off.png)
+This menu is equal to the (`attributes` configuration menu)[#configure-attribute], but has two additional items:
+* <ins>Set access level to show</ins> - define a minimal level of access to show the button. By default it is set to <ins>Read-only</ins>.
+* <ins>Access level for "press the button"</ins> - define a minimal level of access to react on button press. By default it is set to <ins>Selective</ins>.
+<br clear="left"/>
+
+[<img src="images/configure_button_on_off_access_level_to_show.png" width="200" align="left"/>](images/configure_button_on_off_access_level_to_show.png)
+The list of access levels as described in [Access levels](#access-levels) section.
+<br clear="left"/>
+
+[<img src="images/configure_button_on_off_access_level_for_press_the_button.png" width="200" align="left"/>](images/configure_button_on_off_access_level_for_press_the_button.png)
+* <ins>Show button as attribute</ins> - a switch to show the button as attribute. When set to `true`, the button will be shown as attribute, otherwise it will be shown as button. By default, it is set to `false`.
+* <ins>The list of access levels</ins> - the list of access levels as described in [Access levels](#access-levels) section.
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Interim result after buttons configuration
+The `device` info submenu has a full amount of `attributes` and `buttons`, i.e. fully functional now.
+
+[<img src="images/home-office_plug_device_info_interim_third.png" width="200" align="left"/>](images/home-office_plug_device_info_interim_third.png)
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 
 ## Setup Menu
 [<img src="images/menu_setup.png" width="200" align="left"/>](images/menu_setup.png)
@@ -591,6 +629,16 @@ The "defaultUser" role has an a "user" access to all menu items, generated by AT
 <br clear="left"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
+#### Access levels
+There are four access levels:
+
+[<img src="images/access_levels.png" width="200" align="left"/>](images/access_levels.png)
+* <ins>Full</ins> - full access to the menu item. For system level configuration options it means that the user can change the global settings.
+* <ins>Selective</ins> - there is an access equal to the "Power user" of "Write" access level in other systems.
+* <ins>Read-only</ins> - there is an access to view the menu item - i.e. devices, but not to change it - i.e. not manage it.
+* <ins>Silent</ins> - there is an access similar to the <ins>Read-only</ins>, but without the possibility to add alerts on state changes.
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 ### Updates Menu
 
 In this menu you can check for updates of the ATM script from the repository and install them.
