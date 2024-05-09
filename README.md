@@ -17,11 +17,15 @@
           - [State attributes](#state-attributes)
           - [Rename attribute](#rename-attribute)
           - [Rename "Common" translation](#rename-common-translation)
+          - [Rename attributes values translations](#rename-attributes-values-translations)
         - [Final list of attributes](#final-list-of-attributes)
       - [Interim result after attributes configuration](#interim-result-after-attributes-configuration)
       - [Buttons of the Devices](#buttons-of-the-devices)
         - [Configure Button](#configure-button)
+          - [Rename buttons values translations](#rename-buttons-values-translations)
       - [Interim result after buttons configuration](#interim-result-after-buttons-configuration)
+      - [Device names](#device-names)
+      - [Final result first function and destination configuration](#final-result-first-function-and-destination-configuration)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -171,10 +175,26 @@ The list of declensions are:
 
 ### Interim result of the first steps
 After the first steps, the menu will be generated and will look like the following (see below)
-* [<img src="images/home-office_plug_menu_functions_level.png" width="200"/>](images/home-office_plug_menu_functions_level.png) - The main menu(`functions`) level.
-* [<img src="images/home-office_plug_menu_destinations_level.png" width="200"/>](images/home-office_plug_menu_destinations_level.png) - The `destinations` submenu level.
-* [<img src="images/home-office_plug_menu_devices_level.png" width="200"/>](images/home-office_plug_menu_devices_level.png) - The `devices` submenu level.
-* [<img src="images/home-office_plug_device_info_interim_first.png" width="200"/>](images/home-office_plug_device_info_interim_first.png) - The `device` info submenu.
+
+The main menu(`functions`) level.
+
+[<img src="images/home-office_plug_menu_functions_level.png" width="200" align="left"/>](images/home-office_plug_menu_functions_level.png)
+<br clear="left"/>
+
+The `destinations` submenu level.
+
+[<img src="images/home-office_plug_menu_destinations_level.png" width="200" align="left"/>](images/home-office_plug_menu_destinations_level.png)
+<br clear="left"/>
+
+The `devices` submenu level.
+
+[<img src="images/home-office_plug_menu_devices_level.png" width="200" align="left"/>](images/home-office_plug_menu_devices_level.png)
+<br clear="left"/>
+
+The `device` info submenu.
+
+[<img src="images/home-office_plug_device_info_interim_first.png" width="200" align="left"/>](images/home-office_plug_device_info_interim_first.png)
+<br clear="left"/>
 
 The device info submenu has a limited amount of attributes, due to the `Attributes` and `Buttons` fot that function is still not configured.
 
@@ -210,7 +230,7 @@ As example the `available` attribute of the `device` will be configured. You can
 * <ins>State attributes</ins> - submenu to define which `ioBroker` `state` attributes will be show additionally to the current value of the `state`.
 * <ins>Convert value code</ins> - the code to convert the value of the attribute. By default, it is set to empty value.
 * <ins>Rename "`attribute`"</ins> - you can leave it as it is, i.e. as it set in ioBroker in your language, or change it for for any other suitable name.
-* <ins>Rename attributes values translations</ins> - the list of translations for the values of the attribute. By default, it is set to values defined in `ioBroker` state object.
+* <ins>Rename attributes values translations</ins> - the [list of translations for the values](#rename-attributes-values-translations) of the attribute. By default, it is set to values defined in `ioBroker` state object.
 
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
@@ -253,6 +273,16 @@ After the `Rename` button is pressed, the appropriate "form" to edit the propert
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
+###### Rename attributes values translations
+[<img src="images/configure_attribute_on_off_rename_values.png" width="200" align="left"/>](images/configure_attribute_on_off_rename_values.png)
+[<img src="images/configure_attribute_voltage_rename_values.png" width="200" align="right"/>](images/configure_attribute_voltage_rename_values.png)
+This submenu is useful for the `boolean` and `enumerable` states.
+In this case for the "On/Off" state the `false` and `true` values of the `state` will be renamed to `❌s` and `✅` respectively.
+For the state "Load voltage" with numeric values this submenu will be empty.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 ##### Final list of attributes
 [<img src="images/home-office_plug_device_attributes_final.png" width="200" align="left"/>](images/home-office_plug_device_attributes_final.png)
 There are all available attributes of the `device` shown in the menu. The `attributes` are shown in the same order as they are configured.
@@ -261,7 +291,9 @@ There are all available attributes of the `device` shown in the menu. The `attri
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### Interim result after attributes configuration
-[<img src="images/home-office_plug_device_info_interim_second.png" width="200" align="left"/>](images/home-office_plug_device_info_interim_second.png) - The `device` info submenu.
+The `device` info submenu.
+
+[<img src="images/home-office_plug_device_info_interim_second.png" width="200" align="left"/>](images/home-office_plug_device_info_interim_second.png)
 The device info submenu has a full amount of attributes, due to the `Attributes` for that function is configured.
 
 <br clear="left"/><br clear="right"/>
@@ -294,6 +326,15 @@ The list of access levels as described in [Access levels](#access-levels) sectio
 <br clear="left"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
+###### Rename buttons values translations
+[<img src="images/configure_button_recover_state_rename_values.png" width="200" align="left"/>](images/configure_button_recover_state_rename_values.png)
+[<img src="images/configure_button_led_mode_rename_values.png" width="200" align="right"/>](images/configure_button_led_mode_rename_values.png)
+Similarly to the `attributes` values, the `buttons` values can be renamed too.
+In this case for the "Recover state" button values `on`, `off`, `restore` has its original names.
+The same for the "LED mode" button values `off`, `off/on` and `on/off` has its original names.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 #### Interim result after buttons configuration
 The `device` info submenu has a full amount of `attributes` and `buttons`, i.e. fully functional now.
 
@@ -301,6 +342,32 @@ The `device` info submenu has a full amount of `attributes` and `buttons`, i.e. 
 <br clear="left"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
+#### Device names
+[<img src="images/configure_function_plug_device_names.png" width="200" align="left"/>](images/configure_function_plug_device_names.png)
+[<img src="images/configure_function_plug_device_names_office.png" width="200" align="right"/>](images/configure_function_plug_device_names_office.png)
+By default all available `device` names are shown hierarchically, under appropriate `destination`.
+If nothing is shown, press the 'Load data` button to get all available `device` names.
+<br clear="left"/><br clear="right"/>
+
+[<img src="images/configure_function_plug_device_names_office_heater_menu.png" width="200" align="left"/>](images/configure_function_plug_device_names_office_heater_menu.png)
+[<img src="images/configure_function_plug_device_names_office_after_rename.png" width="200" align="right"/>](images/configure_function_plug_device_names_office_after_rename.png)
+The current name of device, taken from the appropriate `device` name in `ioBroker`, can be changed on any suitable fro you.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Final result first function and destination configuration
+The `devices` submenu level.
+
+[<img src="images/home-office_plug_menu_devices_level_final.png" width="200" align="left"/>](home-office_plug_menu_devices_level_final.png)
+<br clear="left"/>
+
+The `device` info submenu.
+
+[<img src="images/home-office_plug_device_info_final.png" width="200" align="left"/>](images/home-office_plug_device_info_final.png)
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Setup Menu
 [<img src="images/menu_setup.png" width="200" align="left"/>](images/menu_setup.png)
