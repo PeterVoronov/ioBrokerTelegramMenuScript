@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-08
+ * Last Updated: 2024-05-09
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -171,6 +171,7 @@ const cmdPrefix = 'cmd',
   dataTypeGraph = 'graph',
   dataTypeBackup = 'backup',
   dataTypeGroups = 'groups',
+  dataTypeNone = 'none',
   dataTypeIgnoreInput = '=====',
   //*** Time interval constants ***//
   timeDelta24 = {hours: 23, minutes: 59, seconds: 0},
@@ -3604,7 +3605,7 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
         const translationInput = translationInputFull[idTranslation];
         translationCurrentParts.forEach((translationPartId) => {
           if (translationInput.hasOwnProperty(translationPartId)) {
-            if (translationCurrent.hasOwnProperty(translationPartId)) {
+            if (translationCurrent?.hasOwnProperty(translationPartId)) {
               if (translationPartId === idExternal && translationInput[idExternal]?.hasOwnProperty(extensionId)) {
                 if (translationCurrent[idExternal]?.hasOwnProperty(extensionId)) {
                   translationCurrent[translationPartId][extensionId] = translationsProcessUpdate(
@@ -3647,7 +3648,7 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
  */
 function translationsGetCurrentForUser(user) {
   let languageId = configOptions.getOptionValue(cfgMenuLanguage, user),
-    currentTranslation;
+    currentTranslation = {};
   if (!translationsList[languageId]) {
     warns(`Language ${languageId}, configured for current user is not exists!`);
     languageId = configOptions.getOptionValue(cfgMenuLanguage);
@@ -3700,7 +3701,7 @@ function translationsItemGet(user, translationId, defaultTranslation, saveIfNotF
     translationIdArray = translationId ? translationId.split('.') : [],
     shortId = translationIdArray.pop(),
     isDefinedDefault = typeof defaultTranslation === 'string';
-  let result = isDefinedDefault ? defaultTranslation : 'No translation';
+  let result = isDefinedDefault ? defaultTranslation : translationId;
   if (translationId && shortId && currentTranslation) {
     if (!currentTranslation.hasOwnProperty(shortId)) {
       try {
@@ -3902,7 +3903,6 @@ function translationsGetObjectId(object, functionId, destinationId, isCommon = f
 /**
  * This function retrieve a string with name of the object.
  * @param {object} user - The user object.
- * @param {object|string} object - The ioBroker object or Id of object.
  * @param {object|string} object - The ioBroker object or Id of object.
  * @param {string=} functionId - The function Id string.
  * @param {string=} destinationId - The destination Id string.
@@ -4513,29 +4513,16 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     currentAccessLevel = menuItemToProcess.accessLevel,
     isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
+    options = menuItemToProcess.options || {},
     {
       function: currentFunctionId,
       functionEnum: currentFunctionEnum,
-      dataType: currentDataType,
+      item: stateShortId,
       translationPrefix,
-    } = menuItemToProcess.options,
+    } = options,
     translationType =
       translationPrefix || `${idFunctions}.${currentFunctionEnum}.${currentFunctionId.replace('.', '_')}`,
-    currentTranslation = translationsPointOnItemOwner(user, translationType, true),
-    deviceAttributesListKeys =
-      currentFunctionId && enumerationsList[dataTypeFunction].list.hasOwnProperty(currentFunctionId)
-        ? Object.keys(enumerationsList[dataTypeFunction].list[currentFunctionId].deviceAttributes).map((key) =>
-            key.split('.').join('_'),
-          )
-        : [],
-    deviceButtonsListKeys =
-      currentFunctionId && enumerationsList[dataTypeFunction].list.hasOwnProperty(currentFunctionId)
-        ? Object.keys(enumerationsList[dataTypeFunction].list[currentFunctionId].deviceButtons).map((key) =>
-            key.split('.').join('_'),
-          )
-        : [],
-    currentDeviceListKeys =
-      currentDataType === dataTypeDeviceAttributes ? deviceAttributesListKeys : deviceButtonsListKeys;
+    currentTranslation = translationsPointOnItemOwner(user, translationType, true);
   if (translationPrefix === translationsCommonId && Object.keys(currentTranslation).length === 0) {
     enumerationDeviceStateAttributes.forEach(attribute => {
       currentTranslation[attribute] = `${translationsCommonId}.${attribute}`;
@@ -4543,21 +4530,14 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
     translationsSave(user);
   }
   let subMenu = [];
+  const statePrefix = `${stateShortId}_`;
   Object.keys(currentTranslation)
     .filter((translationKey) => typeof currentTranslation[translationKey] === 'string')
-    .filter(
-      (translationKey) => !currentFunctionId || !deviceAttributesListKeys.find((attrId) => attrId === translationKey),
-    )
-    .filter(
-      (translationKey) => !currentFunctionId || !deviceButtonsListKeys.find((attrId) => attrId === translationKey),
-    )
-    .filter(
-      (translationKey) =>
-        !currentFunctionId || currentDeviceListKeys.find((attrId) => translationKey.startsWith(attrId)),
-    )
+    .filter((translationKey) => !currentFunctionId || translationKey.startsWith(statePrefix))
     .forEach((translationKey, translationKeyIndex) => {
       const currentTranslationId = `${translationType}.${translationKey}`;
-      let currentValue = currentTranslation[translationKey];
+      let subSubMenuIndex = 0,
+        currentValue = currentTranslation[translationKey];
       if (currentValue === currentTranslationId) {
         currentValue += ' ' + iconItemNotFound;
       } else if (currentValue.indexOf(translationsCommonId) === 0) {
@@ -4566,8 +4546,9 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
           `${translationsCommonId}.${translationKey}`,
         )} ${iconItemCommon}`;
       }
-      let subSubMenuIndex = 0,
-        subMenuItem = {
+      currentValue +=
+        ` [${translationPrefix !== translationsCommonId ? translationKey.replace(statePrefix, '') : translationKey}]`;
+      const subMenuItem = {
           index: `${currentIndex}.${translationKeyIndex}`,
           name: `${currentValue}`,
           text: ` [${currentTranslationId}]`,
@@ -4621,22 +4602,24 @@ function translationsMenuGenerateFunctionDeviceItems(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
     currentAccessLevel = menuItemToProcess.accessLevel,
     isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
-    {function: currentFunction, functionEnum: currentFunctionEnum} = menuItemToProcess.options,
-    translationType = `${idFunctions}.${currentFunctionEnum}.${currentFunction.replace('.', '_')}`,
+    {function: functionId, functionEnum: currentFunctionEnum} = menuItemToProcess.options,
+    translationType = `${idFunctions}.${currentFunctionEnum}.${functionId.replace('.', '_')}`,
     currentTranslation = translationsPointOnItemOwner(user, `${translationType}.destinations`, true),
+    functionIcon = enumerationsList[dataTypeFunction]?.list?.[functionId].icon,
     destinationItems = enumerationsList[dataTypeDestination].list;
-  let subMenu = [];
+  let subMenu = [],
+    subMenuIndex = 0;
   Object.keys(currentTranslation)
     .filter(
       (translationKey) =>
         typeof currentTranslation[translationKey] === 'object' && destinationItems.hasOwnProperty(translationKey),
     )
-    .forEach((translationKey, translationKeyIndex) => {
+    .forEach((translationKey) => {
       const subMenuItem = {
-          index: `${currentIndex}.${translationKeyIndex}`,
+          index: `${currentIndex}.${subMenuIndex}`,
           name: `${translationsGetEnumName(user, dataTypeDestination, translationKey, enumerationsNamesMain)}`,
           // text: ` [${currentTranslationId}]`,
-          // icon: currentIcon,\
+          icon: destinationItems[translationKey].icon,
           submenu: new Array(),
         },
         currentDevices = currentTranslation[translationKey];
@@ -4648,23 +4631,23 @@ function translationsMenuGenerateFunctionDeviceItems(user, menuItemToProcess) {
           currentValue = `${currentValue.split('.').pop().split('_').slice(-4).join('.')} ${iconItemNotFound}`;
         }
         const subSubMenuItem = {
-          index: `${currentIndex}.${translationKeyIndex}.${translationDeviceKeyIndex}`,
+          index: `${currentIndex}.${subMenuIndex}.${translationDeviceKeyIndex}`,
           name: `${currentValue}`,
           text: ` [${currentTranslationId}]`,
-          // icon: currentIcon,
+          icon: functionIcon,
           submenu: new Array(),
         };
         if (isCurrentAccessLevelAllowModify) {
           const currentCommandOptions = {
             dataType: dataTypeTranslation,
             translationType: translationType,
-            item: translationKeyIndex,
+            item: subMenuIndex,
             index: translationDeviceKeyIndex,
           };
           subSubMenuIndex = subSubMenuItem.submenu.push(
             menuMenuItemGenerateRenameItem(
               user,
-              `${currentIndex}.${translationKeyIndex}.${translationDeviceKeyIndex}`,
+              `${currentIndex}.${subMenuIndex}.${translationDeviceKeyIndex}`,
               subSubMenuIndex,
               currentCommandOptions,
             ),
@@ -4672,7 +4655,7 @@ function translationsMenuGenerateFunctionDeviceItems(user, menuItemToProcess) {
           subSubMenuItem.submenu.push(
             menuMenuItemGenerateDeleteItem(
               user,
-              `${currentIndex}.${translationKeyIndex}.${translationDeviceKeyIndex}`,
+              `${currentIndex}.${subMenuIndex}.${translationDeviceKeyIndex}`,
               subSubMenuIndex,
               currentCommandOptions,
             ),
@@ -4682,7 +4665,16 @@ function translationsMenuGenerateFunctionDeviceItems(user, menuItemToProcess) {
         }
         subMenuItem.submenu.push(subSubMenuItem);
       });
-      subMenu.push(subMenuItem);
+      subMenuIndex = subMenu.push(subMenuItem);
+    });
+    subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: `${translationsItemCoreGet(user, 'cmdItemsLoad')}`,
+      icon: iconItemRefresh,
+      group: cmdItemsProcess,
+      command: cmdItemsProcess,
+      options: {dataType: dataTypeNone, dataTypeExtraId: functionId},
+      submenu: [],
     });
   return subMenu;
 }
@@ -6021,7 +6013,7 @@ function enumerationsInit(enumerationType, isFirstRun = false) {
             }
           }
           const newItem = {
-            ...enumerationsDefaultObjects[enumerationType],
+            ...objectDeepClone(enumerationsDefaultObjects[enumerationType]),
             order: currentItemPosition,
             holder: holderItemId,
             enum: enumType,
@@ -6260,16 +6252,6 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
         if (!enumerationItemAttrs.includes('associatedExtensions')) {
           enumerationItemAttrs.splice(enumerationItemAttrs.indexOf('devicesTranslation'), 0, 'associatedExtensions');
         }
-        enumerationItemAttrs.splice(
-          enumerationItemAttrs.indexOf('deviceAttributes') + 1,
-          0,
-          'deviceAttributesValuesTranslation',
-        );
-        enumerationItemAttrs.splice(
-          enumerationItemAttrs.indexOf('deviceButtons') + 1,
-          0,
-          'deviceButtonsValuesTranslation',
-        );
       }
       break;
 
@@ -6326,9 +6308,7 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
       case 'associatedExtensions':
       case 'devicesTranslation':
       case 'deviceAttributes':
-      case 'deviceAttributesValuesTranslation':
-      case 'deviceButtons':
-      case 'deviceButtonsValuesTranslation': {
+      case 'deviceButtons': {
         if (!devicesMenuItem) {
           devicesMenuIndex = subMenuIndex;
           devicesMenuItem = {
@@ -6364,8 +6344,6 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
             });
             break;
           }
-          case 'deviceAttributesValuesTranslation':
-          case 'deviceButtonsValuesTranslation':
           case 'devicesTranslation': {
             devicesMenuItem.submenu.push({
               index: `${currentIndex}.${devicesMenuIndex}.${devicesMenuItem.submenu.length}`,
@@ -6374,14 +6352,9 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
               options: {
                 function: itemIdCurrent,
                 functionEnum: currentEnumerationItemEnum,
-                dataType: enumerationItemAttr.replace('ValuesTranslation', ''),
               },
               icon: iconItemTranslation,
-              submenu: ['deviceAttributesValuesTranslation', 'deviceButtonsValuesTranslation'].includes(
-                enumerationItemAttr,
-              )
-                ? translationsMenuGenerateFunctionStatesItems
-                : translationsMenuGenerateFunctionDeviceItems,
+              submenu: translationsMenuGenerateFunctionDeviceItems,
             });
             break;
           }
@@ -6825,6 +6798,19 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
             ),
           );
           subMenuIndex = subMenu.push(subMenuItem);
+          subMenuIndex = subMenu.push({
+            index: `${currentIndex}.${subMenuIndex}`,
+            name: `${translationsItemMenuGet(user, enumerationType, 'ValuesTranslation')}`,
+            accessLevel: currentAccessLevel,
+            options: {
+              function: enumerationTypeExtraId,
+              functionEnum: primaryEnumItem.enum,
+              item: itemIdCurrent,
+              dataType: enumerationType,
+            },
+            icon: iconItemTranslation,
+            submenu: translationsMenuGenerateFunctionStatesItems,
+          });
         }
         break;
       }
@@ -8309,15 +8295,17 @@ function enumerationsProcessDeviceStatesList(user, currentAccessLevel, options, 
  * states and fills their unique id's in appropriate list(`Object`) of `Attributes` or `Devices` for this `functionId`.
  * @param {object} user - The user object.
  * @param {string} functionId - The enum Id (enumerationItem.Id).
- * @param {string} typeOfDeviceStates - The one of the possible values:
+ * @param {string=} typeOfDeviceStates - The one of the possible values:
  * - `dataTypeDeviceAttributes` - the states with RO access to the value,
  * - `dataTypeDeviceButtons` - the states with RW access to the value,
  * @returns {boolean} True if new states are found.
  */
-function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceStates) {
+function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceStates = 'none') {
   if (
     enumerationsList[dataTypeFunction].list.hasOwnProperty(functionId) &&
-    enumerationsDeviceStatesTypes.includes(typeOfDeviceStates)
+    (enumerationsDeviceStatesTypes.includes(typeOfDeviceStates) ||
+      typeOfDeviceStates === dataTypeNone
+    )
   ) {
     const currentFunction = enumerationsList[dataTypeFunction].list[functionId],
       currentDeviceStatesList =
@@ -8327,8 +8315,7 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
       currentDeviceStatesListCount = Object.keys(currentDeviceStatesList).length,
       destinationsList = enumerationsList[dataTypeDestination].list,
       destinationsListKeys = Object.keys(destinationsList)
-        .filter((destId) => destinationsList[destId].isEnabled && destinationsList[destId].isAvailable)
-        .sort((a, b) => destinationsList[a].order - destinationsList[b].order);
+        .filter((destId) => destinationsList[destId].isEnabled && destinationsList[destId].isAvailable);
     $(`state[id=*${currentFunction.state}](${currentFunction.enum}=${functionId})`).each((mainId) => {
       if (existsObject(mainId)) {
         const mainObject = getObjectEnriched(mainId, '*'),
@@ -8382,19 +8369,23 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
                         /**
                          * Small overhead, to store all possible values to translation keys
                          */
-                        if (currentObjectCommon.hasOwnProperty('type') && currentObjectCommon.type) {
+                        const currentDeviceAttrType = triggersGetStateCommonType(stateId, currentObject);
+                        if (['boolean', 'list'].includes(currentDeviceAttrType)) {
                           const currentDeviceAttrTranslationId = currentDeviceStatesList[deviceAttr].nameTranslationId;
                           if (currentDeviceAttrTranslationId) {
-                            const currentObjectType = currentObjectCommon.type;
-                            if (currentObjectType === 'boolean') {
-                              translationsItemGet(user, [currentDeviceAttrTranslationId, 'true'].join('_'));
-                              translationsItemGet(user, [currentDeviceAttrTranslationId, 'false'].join('_'));
-                            } else if (
-                              currentObjectCommon?.states &&
-                              typeof currentObjectCommon.states === 'object' &&
-                              !Array.isArray(currentObjectCommon.states)
-                            ) {
-                              Object.entries(currentObjectCommon.states).forEach(([possibleValue, possibleName]) => {
+                            if (currentDeviceAttrType === 'boolean') {
+                              ['true', 'false'].forEach((possibleValue) => {
+                                const currentPossibleStateTranslationId =
+                                  [currentDeviceAttrTranslationId, possibleValue].join('_');
+                                if (translationsItemGet(user,
+                                    currentPossibleStateTranslationId) === currentPossibleStateTranslationId) {
+                                  translationsItemStore(user, currentPossibleStateTranslationId,
+                                    possibleValue  === 'true' ? currentFunction.iconOn : currentFunction.iconOff);
+                                }
+                              });
+                            } else {
+                              const valuesMap = enumerationsExtractPossibleValueStates(user, currentObject);
+                              valuesMap.forEach((possibleName, possibleValue) => {
                                 const currentPossibleStateTranslationId = [
                                   currentDeviceAttrTranslationId,
                                   possibleValue,
@@ -8414,6 +8405,16 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
                   }
                 }
               });
+              const currentDeviceTranslationId = translationsGetObjectId(
+                idPrefix,
+                functionId,
+                destId,
+              );
+              if (currentDeviceTranslationId && translationsItemGet(user,
+                currentDeviceTranslationId) === currentDeviceTranslationId) {
+                translationsItemStore(user, currentDeviceTranslationId,
+                  translationsGetObjectName(user, idPrefix));
+              }
               break;
             }
           }
@@ -10788,11 +10789,8 @@ function triggersMenuGenerateManageTrigger(user, menuItemToProcess) {
           },
         ),
       );
-      const targetObjectCommon = targetObject?.common;
-      if (
-        targetObjectCommon?.type === 'boolean' ||
-        (['number', 'string'].includes(targetObjectCommon?.type) && typeof targetObjectCommon.states === 'string')
-      ) {
+      const targetCommonType = triggersGetStateCommonType(targetStateId, targetObject);
+      if (['boolean', 'list'].includes(targetCommonType)) {
         subMenuIndex = subMenu.push(
           menuMenuItemGenerateBooleanItem(
             user,
@@ -12107,11 +12105,8 @@ function triggersMenuGenerateManageConditionOrTarget(user, menuItemToProcess) {
         );
         if (valueItem) subMenuIndex = subMenu.push(valueItem);
         if (isCondition === false) {
-          const targetObjectCommon = stateObject?.common;
-          if (
-            targetObjectCommon?.type === 'boolean' ||
-            (['number', 'string'].includes(targetObjectCommon?.type) && typeof targetObjectCommon.states === 'string')
-          ) {
+          const targetCommonType = triggersGetStateCommonType(stateId, stateObject);
+          if (['boolean', 'list'].includes(targetCommonType)) {
             subMenuIndex = subMenu.push(
               menuMenuItemGenerateBooleanItem(
                 user,
@@ -19669,7 +19664,8 @@ async function commandsUserInputProcess(user, userInputValue) {
           }
 
           case dataTypeDeviceAttributes:
-          case dataTypeDeviceButtons: {
+          case dataTypeDeviceButtons:
+          case dataTypeNone: {
             if (
               enumerationsRefreshFunctionDeviceStates(user, commandOptions.dataTypeExtraId, commandOptions.dataType)
             ) {
