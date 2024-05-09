@@ -241,13 +241,11 @@ For this example the `current` attribute will be used. In the `ioBroker` it has 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ###### Rename "Common" translation
-
 [<img src="images/common_translations_updated_list.png" width="200" align="left"/>](images/common_translations_updated_list.png)
 [<img src="images/common_translations_current_info.png" width="200" align="right"/>](images/common_translations_current_info.png)
 The list of possible "common" translations is updated and shown in the left image. The `current` attribute is in the list with the old name "Instantaneous measured electrical consumption". The detailed information about the `current` attribute is shown in the right image.
 <ins>Rename</ins> button should be pressed.
 <br clear="left"/><br clear="right"/>
-
 [<img src="images/common_translations_current_edit.png" width="200" align="left"/>](images/common_translations_current_edit.png)
 [<img src="images/common_translations_updated_list_after_current_edit.png" width="200" align="right"/>](images/common_translations_updated_list_after_current_edit.png)
 After the `Rename` button is pressed, the appropriate "form" to edit the property is shown. Enter any new value, in this case - "Current" and press the "Send" button in the Telegram client. The updated list of the "common" translations is shown in the right image.
