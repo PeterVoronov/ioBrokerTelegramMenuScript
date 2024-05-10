@@ -13379,21 +13379,29 @@ function simpleReportMenuGenerateReportItemsAddNewItems(user, menuItemToProcess)
 function simpleReportMenuGenerateEditReportItems(user, menuItemToProcess) {
   let newMenu = [];
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
-    {item: reportId} = menuItemToProcess.options;
+    {item: reportId} = menuItemToProcess.options,
+    reports = enumerationsList[dataTypeReport],
+    reportCurrent = reports.list[reportId];
   if (reportId) {
-    const reportObjectId = `${prefixEnums}.${enumerationsList[dataTypeReport].list[reportId].enum}.${reportId}`,
+    const reportObjectId = `${prefixEnums}.${reportCurrent.enum}.${reportId}`,
       reportObject = getObject(reportObjectId);
     let memberId = 0;
     /** show list of states, already assigned to report */
     if (reportObject.common.hasOwnProperty('members')) {
+      const reportIcon = reportCurrent.icon !== reports.icon ? reportCurrent.icon : '';
       reportObject.common.members.forEach((member) => {
         if (member) {
-          const memberTopObjectName = translationsGetObjectName(user, member.split('.').slice(0, -1).join('.'));
+          const {[dataTypeFunction]: functionId, [dataTypeDestination]: destinationId} =
+              getObjectEnums(member, true, true),
+            deviceFunction = enumerationsList[dataTypeFunction]?.list[functionId],
+            sectionsCount = deviceFunction?.statesSectionsCount || 1,
+            deviceId = member.split('.').slice(0, -sectionsCount).join('.'),
+            deviceName = translationsGetObjectName(user, deviceId, functionId, destinationId);
           memberId = newMenu.push({
             index: `${currentIndex}.${memberId}`,
-            name: `${memberTopObjectName} (${member.split('.').pop()})`,
-            icon: enumerationsList[dataTypeReport].icon,
-            text: (_user, _menuItemToProcess) => `${memberTopObjectName} (${member})`,
+            name: `${deviceName} (${member.split('.').pop()})`,
+            icon: reportIcon || deviceFunction?.icon,
+            text: (_user, _menuItemToProcess) => `${deviceName} (${member})`,
             submenu: [
               menuMenuItemGenerateDeleteItem(user, `${currentIndex}.${memberId}`, 0, {
                 dataType: dataTypeReportMember,
@@ -13423,67 +13431,27 @@ function simpleReportMenuGenerateEditReportItems(user, menuItemToProcess) {
  * @returns {object} The SimpleReport structure.
  */
 function simpleReportPrepareStructure(reportStatesList) {
-  const funcsList = enumerationsList[dataTypeFunction].list;
-  let reportStatesStructure = {},
-    objectToFunctionList = {};
+  const functions = enumerationsList[dataTypeFunction].list;
+  let reportStatesStructure = {};
   reportStatesList.forEach((stateId) => {
     if (existsObject(stateId)) {
-      const currentObject = getObjectEnriched(stateId, '*');
-      if (currentObject.hasOwnProperty('enumIds')) {
-        const topStateId = stateId.split('.').slice(0, -1).join('.'),
-          destsEnums = Object.keys(enumerationsList[dataTypeDestination].enums),
-          funcsEnums = Object.keys(enumerationsList[dataTypeFunction].enums),
-          functionsList = enumerationsList[dataTypeFunction].list,
-          stateDests = currentObject.enumIds
-            .filter((key) => {
-              for (let enumType of destsEnums) {
-                if (key.indexOf(`${prefixEnums}.${enumType}`) === 0) return true;
-              }
-              return false;
-            })
-            .map((key) => key.split('.').pop());
-        let stateFuncs = currentObject.enumIds
-          .filter((key) => funcsEnums.find((enumId) => key.indexOf(`${prefixEnums}.${enumId}`) === 0))
-          .map((key) => key.split('.').pop());
-        stateDests.forEach((stateDest) => {
-          if (!stateFuncs.length) {
-            stateFuncs.push(enumerationsFunctionNotFound);
-          } else if (stateFuncs.length > 1) {
-            if (!Object.keys(objectToFunctionList).length) {
-              Object.keys(funcsList).forEach((functionId) => {
-                const fullId = `${prefixEnums}.${functionsList[functionId].enum}.${functionId}`;
-                if (existsObject(fullId)) {
-                  const functionObject = getObject(fullId);
-                  if (functionObject.hasOwnProperty('common') && functionObject.common.hasOwnProperty('members')) {
-                    functionObject.common.members.forEach((item) => {
-                      objectToFunctionList[item] = functionId;
-                    });
-                  }
-                }
-              });
-            }
-            let currentStateId = stateId;
-            while (currentStateId.includes('.')) {
-              if (objectToFunctionList.hasOwnProperty(currentStateId)) {
-                stateFuncs = [objectToFunctionList[currentStateId]];
-                break;
-              }
-              currentStateId = currentStateId.split('.').slice(0, -1).join('.');
-            }
-          }
-          stateFuncs.forEach((stateFunc) => {
-            if (!reportStatesStructure.hasOwnProperty(stateDest)) {
-              reportStatesStructure[stateDest] = {};
-            }
-            if (!reportStatesStructure[stateDest].hasOwnProperty(stateFunc)) {
-              reportStatesStructure[stateDest][stateFunc] = {};
-            }
-            if (!reportStatesStructure[stateDest][stateFunc].hasOwnProperty(topStateId)) {
-              reportStatesStructure[stateDest][stateFunc][topStateId] = new Array();
-            }
-            reportStatesStructure[stateDest][stateFunc][topStateId].push(currentObject);
-          });
-        });
+      let {[dataTypeFunction]: functionId, [dataTypeDestination]: destinationId, object} =
+              getObjectEnums(stateId, true, true, true, true);
+      functionId = functionId || enumerationsFunctionNotFound;
+      if (typeof functionId === 'string' && typeof destinationId === 'string') {
+        const deviceFunction = functions[functionId],
+        sectionsCount = deviceFunction?.statesSectionsCount || 1,
+        deviceId = stateId.split('.').slice(0, -sectionsCount).join('.');
+        if (!reportStatesStructure.hasOwnProperty(destinationId)) {
+          reportStatesStructure[destinationId] = {};
+        }
+        if (!reportStatesStructure[destinationId].hasOwnProperty(functionId)) {
+          reportStatesStructure[destinationId][functionId] = {};
+        }
+        if (!reportStatesStructure[destinationId][functionId].hasOwnProperty(deviceId)) {
+          reportStatesStructure[destinationId][functionId][deviceId] = new Array();
+        }
+        reportStatesStructure[destinationId][functionId][deviceId].push(object);
       }
     }
   });
@@ -13512,7 +13480,7 @@ function simpleReportGenerate(user, menuItemToProcess) {
       const reportStatesList = reportObject.common.members,
         isAlwaysExpanded = reportsList.list[reportId].alwaysExpanded;
       reportStatesList.sort((a, b) => a.localeCompare(b));
-      let reportStatesStructure = simpleReportPrepareStructure(reportStatesList);
+      const reportStatesStructure = simpleReportPrepareStructure(reportStatesList);
       const reportLines = new Array();
       const currentSort = (a, b) => enumerationsCompareOrderOfItems(a, b, dataTypeFunction);
       Object.keys(reportStatesStructure)
@@ -13539,7 +13507,8 @@ function simpleReportGenerate(user, menuItemToProcess) {
             const currentDeviceObjects = Object.keys(reportStatesStructure[currentDestId][currentFuncId]);
             currentDeviceObjects.forEach((currentDeviceObject) => {
               if (isAlwaysExpanded || currentDeviceObjects.length > 1) {
-                reportLines.push({label: `  ${linePrefix}${translationsGetObjectName(user, currentDeviceObject)}`});
+                const deviceName = translationsGetObjectName(user, currentDeviceObject, currentFuncId, currentDestId);
+                reportLines.push({label: `  ${linePrefix}${deviceName}`});
               }
               const currentStateObjects = reportStatesStructure[currentDestId][currentFuncId][currentDeviceObject];
               currentStateObjects.forEach((currentStateObject) => {
@@ -19810,7 +19779,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             const queryParams = cachedValueGet(user, cachedSimpleReportNewQuery),
               queryStates =
                 commandOptions.mode === doAll
-                  ? queryParams.queryPossibleStates.maps((item) => item.stateId)
+                  ? queryParams.queryPossibleStates.map((item) => item.stateId)
                   : queryParams.queryStates;
             if (queryStates.length) {
               const currentReportId = `${prefixEnums}.${
@@ -22391,6 +22360,47 @@ function getObjectEnriched(id, enumId) {
   } else {
     return undefined;
   }
+}
+
+/**
+ * This function extracts enums related to the `object` id, and search it in known `functions` and `destinations`.
+ * @param {string} id - The object id.
+ * @param {boolean=} getFunction - The flag to get the function enum.
+ * @param {boolean=} getDestination - The flag to get the destination enum.
+ * @param {boolean=} withObject - The flag to get the object itself.
+ * @param {boolean=} getEnriched - The flag to get the enriched object.
+ * @returns {object} The result object with enums with it's id's.
+ **/
+function getObjectEnums(id, getFunction = false, getDestination = false, withObject = false, getEnriched = false) {
+  const result = {};
+  if (existsObject(id) && (getFunction || getDestination)) {
+    const object = getEnriched === true ?  getObjectEnriched(id, '*') : getObject(id, '*');
+    if (object && Array.isArray(object.enumIds)) {
+      if (withObject) result['object'] = object;
+      const objectEnums = object.enumIds;
+      if (objectEnums && Array.isArray(objectEnums) && objectEnums.length > 0) {
+        const toProcess = {[dataTypeFunction] : getFunction, [dataTypeDestination] : getDestination};
+        Object.keys(toProcess).forEach(dataType => {
+          if (toProcess[dataType]) {
+            const enumsAll = enumerationsList[dataType].list,
+              enumsList = {};
+            Object.keys(enumsAll).forEach((enumId) => {
+                const enumItem = enumsAll[enumId],
+                  enumFullId = [prefixEnums, enumItem.enum, enumId].join('.');
+                  if ((!enumItem.isExternal) && enumItem.isAvailable && enumItem.isEnabled) {
+                    enumsList[enumFullId] = enumId;
+                  }
+              });
+              const objectEnumsFiltered = objectEnums.filter((enumId) => typeof enumsList[enumId] === 'string');
+              if (objectEnumsFiltered.length > 0) {
+                result[dataType] = enumsList[objectEnumsFiltered.shift()];
+              }
+          }
+        });
+      }
+    }
+  }
+  return result;
 }
 
 /**
