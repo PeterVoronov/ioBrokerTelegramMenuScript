@@ -35,6 +35,13 @@
       - [Acknowledge alert](#acknowledge-alert)
       - [Alerts history](#alerts-history)
     - [Configure the reports](#configure-the-reports)
+      - [Additional function "Environment"](#additional-function-environment)
+      - [Additional destinations "Hall" and "Bathroom"](#additional-destinations-hall-and-bathroom)
+      - [How the menu is changed](#how-the-menu-is-changed)
+      - [Configure the Temperature report](#configure-the-temperature-report)
+        - [Will create the report itself](#will-create-the-report-itself)
+          - [Set new report Id](#set-new-report-id)
+          - [Confirm creation of the report](#confirm-creation-of-the-report)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -441,7 +448,66 @@ And now the alerts history is not empty. It has two alert messages, which are al
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Configure the reports
+To show the procedure of `report` configuration will add one more `function` and two more `destinations` to the menu.  and the `destinations` will be `Hall` and `Bathroom`.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
+#### Additional function "Environment"
+The `function` will be `Environment` to work with environmental sensors.
+
+[<img src="images/function_environment_configuration.png" width="200" align="left"/>](images/function_environment_configuration.png)
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Additional destinations "Hall" and "Bathroom"
+[<img src="images/destination_hall_configuration.png" width="200" align="left"/>](images/destination_hall_configuration.png)
+[<img src="images/destination_bathroom_configuration.png" width="200" align="right"/>](images/destination_bathroom_configuration.png)
+The `destinations` will be `Hall` and `Bathroom` has the appropriate sensors installed.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### How the menu is changed
+
+The main menu(`functions`) level.
+
+[<img src="images/menu_with_environment_main_menu_level.png" width="200" align="left"/>](images/menu_with_environment_main_menu_level.png)
+<br clear="left"/>
+
+The `destinations` submenu level.
+
+[<img src="images/menu_with_environment_function_menu_level.png" width="200" align="left"/>](images/menu_with_environment_function_menu_level.png)
+<br clear="left"/>
+
+The `device` info submenu.
+
+[<img src="images/menu_with_environment_bathroom_device.png" width="200" align="left"/>](images/menu_with_environment_bathroom_device.png)
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Configure the Temperature report
+**Please be aware:** as the `simpleReports` is not standard `ioBroker` enumeration, it has to be created by you manually.
+
+[<img src="images/reports_menu.png" width="200" align="left"/>](images/reports_menu.png)
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Will create the report itself
+Press the <ins>Add item</ins> `button`.
+
+###### Set new report Id
+[<img src="images/report_temperature_set_id.png" width="200" align="left"/>](images/report_temperature_set_id.png)
+[<img src="images/report_temperature_set_id_input.png" width="200" align="right"/>](images/report_temperature_set_id_input.png)
+The `Id` of the report has to be unique. In this case it will be `Temperature`.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Confirm creation of the report
+[<img src="images/report_temperature_confirm_creation.png" width="200" align="left"/>](images/report_temperature_confirm_creation.png)
+[<img src="images/report_temperature_created.png" width="200" align="right"/>](images/report_temperature_created.png)
+After the `Id` is set, the report is created and shown in current menu.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ## Setup Menu
 [<img src="images/menu_setup.png" width="200" align="left"/>](images/menu_setup.png)
