@@ -138,7 +138,7 @@ The Auto Telegram Menu (ATM) script generates the menu based on the `functions` 
 The basic documentation related to the `enums` in the `ioBroker` can be found [here](https://www.iobroker.net/#en/documentation/admin/enums.md).
 
 ### Configure the function
-[<img src="images/configure_function_plug_unconfigured.png" width="200" align="left"/>](images/configure_function_plug_unconfigured.png)
+[<img src="images/configure_function_plug_non_configured.png" width="200" align="left"/>](images/configure_function_plug_non_configured.png)
 [<img src="images/configure_function_plug_configured.png" width="200" align="right"/>](images/configure_function_plug_configured.png)
 As example the plug `function` will be configured. You can use any function you want. De facto, in my case these is a power sockets, but due to absence the basic icons for sockets the plug is used instead.
 By default any not configured function will be shown in the menu as a disabled item.
