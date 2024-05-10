@@ -3533,15 +3533,14 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
                 translationUpdateMode,
               );
             } else if (
-                typeof translationCurrentPart[translationKey] === 'string' &&
-                typeof translationInputPart[translationKey] === 'string'
-              ) {
-              if (translationUpdateMode === 'overwrite' ||
-                  translationUpdateMode === 'enrich' &&
-                  (
-                    translationCurrentPart[translationKey].includes(translationKey) ||
-                    translationCurrentPart[translationKey] === ""
-                  )
+              typeof translationCurrentPart[translationKey] === 'string' &&
+              typeof translationInputPart[translationKey] === 'string'
+            ) {
+              if (
+                translationUpdateMode === 'overwrite' ||
+                (translationUpdateMode === 'enrich' &&
+                  (translationCurrentPart[translationKey].includes(translationKey) ||
+                    translationCurrentPart[translationKey] === ''))
               ) {
                 translationCurrentPart[translationKey] = translationInputPart[translationKey];
               }
@@ -3887,9 +3886,7 @@ function translationsGetObjectId(object, functionId, destinationId, isCommon = f
             ? objectId.split('.').slice(0, -currentFunction.statesSectionsCount).join('.')
             : '';
         if (functionId) functionId = functionId.replace('.', '_');
-        translationId = `${
-          isCommon ? translationsCommonId : `${idFunctions}.${currentEnum}.${functionId}`
-        }.${
+        translationId = `${isCommon ? translationsCommonId : `${idFunctions}.${currentEnum}.${functionId}`}.${
           destinationId
             ? `${idDestinations}.${destinationId}.${objectId.split('.').join('_')}`
             : objectId.replace(`${prefixId}.`, '').split('.').join('_')
@@ -4015,10 +4012,11 @@ function translationsGetEnumName(user, enumerationType, enumId, enumNameDeclinat
  * @returns {string} The related name in current language.
  */
 function translationsGetPartName(user, translationPartId) {
-  const translationPartPrefix =
-    [translationsCoreId, translationsCommonId, doAll, idExtensions].includes(translationPartId)
-      ? idTranslation
-      : 'menu';
+  const translationPartPrefix = [translationsCoreId, translationsCommonId, doAll, idExtensions].includes(
+    translationPartId,
+  )
+    ? idTranslation
+    : 'menu';
   return translationsItemMenuGet(user, translationPartPrefix, translationPartId);
 }
 
@@ -4514,17 +4512,12 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
     currentAccessLevel = menuItemToProcess.accessLevel,
     isCurrentAccessLevelAllowModify = MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0,
     options = menuItemToProcess.options || {},
-    {
-      function: currentFunctionId,
-      functionEnum: currentFunctionEnum,
-      item: stateShortId,
-      translationPrefix,
-    } = options,
+    {function: currentFunctionId, functionEnum: currentFunctionEnum, item: stateShortId, translationPrefix} = options,
     translationType =
       translationPrefix || `${idFunctions}.${currentFunctionEnum}.${currentFunctionId.replace('.', '_')}`,
     currentTranslation = translationsPointOnItemOwner(user, translationType, true);
   if (translationPrefix === translationsCommonId && Object.keys(currentTranslation).length === 0) {
-    enumerationDeviceStateAttributes.forEach(attribute => {
+    enumerationDeviceStateAttributes.forEach((attribute) => {
       currentTranslation[attribute] = `${translationsCommonId}.${attribute}`;
     });
     translationsSave(user);
@@ -4541,20 +4534,18 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
       if (currentValue === currentTranslationId) {
         currentValue += ' ' + iconItemNotFound;
       } else if (currentValue.indexOf(translationsCommonId) === 0) {
-        currentValue = `${translationsItemGet(
-          user,
-          `${translationsCommonId}.${translationKey}`,
-        )} ${iconItemCommon}`;
+        currentValue = `${translationsItemGet(user, `${translationsCommonId}.${translationKey}`)} ${iconItemCommon}`;
       }
-      currentValue +=
-        ` [${translationPrefix !== translationsCommonId ? translationKey.replace(statePrefix, '') : translationKey}]`;
+      currentValue += ` [${
+        translationPrefix !== translationsCommonId ? translationKey.replace(statePrefix, '') : translationKey
+      }]`;
       const subMenuItem = {
-          index: `${currentIndex}.${translationKeyIndex}`,
-          name: `${currentValue}`,
-          text: ` [${currentTranslationId}]`,
-          icon: translationType === translationsCommonId ? iconItemCommon : '',
-          submenu: new Array(),
-        };
+        index: `${currentIndex}.${translationKeyIndex}`,
+        name: `${currentValue}`,
+        text: ` [${currentTranslationId}]`,
+        icon: translationType === translationsCommonId ? iconItemCommon : '',
+        submenu: new Array(),
+      };
       if (isCurrentAccessLevelAllowModify) {
         const currentCommandOptions = {dataType: dataTypeTranslation, translationId: currentTranslationId};
         subSubMenuIndex = subMenuItem.submenu.push(
@@ -4667,15 +4658,15 @@ function translationsMenuGenerateFunctionDeviceItems(user, menuItemToProcess) {
       });
       subMenuIndex = subMenu.push(subMenuItem);
     });
-    subMenu.push({
-      index: `${currentIndex}.${subMenuIndex}`,
-      name: `${translationsItemCoreGet(user, 'cmdItemsLoad')}`,
-      icon: iconItemRefresh,
-      group: cmdItemsProcess,
-      command: cmdItemsProcess,
-      options: {dataType: dataTypeNone, dataTypeExtraId: functionId},
-      submenu: [],
-    });
+  subMenu.push({
+    index: `${currentIndex}.${subMenuIndex}`,
+    name: `${translationsItemCoreGet(user, 'cmdItemsLoad')}`,
+    icon: iconItemRefresh,
+    group: cmdItemsProcess,
+    command: cmdItemsProcess,
+    options: {dataType: dataTypeNone, dataTypeExtraId: functionId},
+    submenu: [],
+  });
   return subMenu;
 }
 
@@ -6020,7 +6011,7 @@ function enumerationsInit(enumerationType, isFirstRun = false) {
             icon: enumerationsList[enumerationType].enums[enumType].icon,
           };
           if (enumerationType === dataTypeFunction && newItem?.deviceAttributes?.state) {
-            newItem.deviceAttributes.state.nameTranslationId = translationsGetObjectId('state', currentItem, undefined);
+            newItem.deviceAttributes.state.nameTranslationId = `functions.functions.${currentItem}.state`;
           }
           currentEnumerationList[currentItem] = newItem;
           countItems++;
@@ -6251,6 +6242,9 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
         enumerationItemAttrs.splice(enumerationItemAttrs.indexOf('deviceAttributes'), 0, 'devicesTranslation');
         if (!enumerationItemAttrs.includes('associatedExtensions')) {
           enumerationItemAttrs.splice(enumerationItemAttrs.indexOf('devicesTranslation'), 0, 'associatedExtensions');
+        }
+        if (currentEnumerationItem.simplifyMenuWithOneDevice === false) {
+          enumerationItemAttrs.splice(enumerationItemAttrs.indexOf('showDestNameOnSimplify'), 1);
         }
       }
       break;
@@ -6753,10 +6747,7 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
           if (!isDefined(currentValue) || itemIdCurrent === currentTranslationId) {
             currentValue = `${currentTranslationId} ${iconItemNotFound}`;
           } else if (currentValue.indexOf(translationsCommonId) === 0) {
-            currentValue = `${translationsItemGet(
-              user,
-              `${translationsCommonId}.${itemIdCurrent}`,
-            )} ${iconItemCommon}`;
+            currentValue = `${translationsItemGet(user, `${translationsCommonId}.${itemIdCurrent}`)} ${iconItemCommon}`;
           } else {
             currentValue = `${translationsItemCoreGet(user, 'cmdItemRename')}: "${currentValue}"`;
           }
@@ -8302,9 +8293,7 @@ function enumerationsProcessDeviceStatesList(user, currentAccessLevel, options, 
 function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceStates = 'none') {
   if (
     enumerationsList[dataTypeFunction].list.hasOwnProperty(functionId) &&
-    (enumerationsDeviceStatesTypes.includes(typeOfDeviceStates) ||
-      typeOfDeviceStates === dataTypeNone
-    )
+    (enumerationsDeviceStatesTypes.includes(typeOfDeviceStates) || typeOfDeviceStates === dataTypeNone)
   ) {
     const currentFunction = enumerationsList[dataTypeFunction].list[functionId],
       currentDeviceStatesList =
@@ -8313,8 +8302,9 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
           : currentFunction.deviceButtons,
       currentDeviceStatesListCount = Object.keys(currentDeviceStatesList).length,
       destinationsList = enumerationsList[dataTypeDestination].list,
-      destinationsListKeys = Object.keys(destinationsList)
-        .filter((destId) => destinationsList[destId].isEnabled && destinationsList[destId].isAvailable);
+      destinationsListKeys = Object.keys(destinationsList).filter(
+        (destId) => destinationsList[destId].isEnabled && destinationsList[destId].isAvailable,
+      );
     $(`state[id=*${currentFunction.state}](${currentFunction.enum}=${functionId})`).each((mainId) => {
       if (existsObject(mainId)) {
         const mainObject = getObjectEnriched(mainId, '*'),
@@ -8329,12 +8319,11 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
                   const currentObject = getObjectEnriched(stateId, '*');
                   if (currentObject.enumIds?.includes(fullFuncId) && currentObject.enumIds?.includes(fullDestId)) {
                     const currentObjectCommon = currentObject.common;
-                    if (typeof currentObjectCommon === 'object' &&
-                        (
-                          (typeOfDeviceStates === dataTypeDeviceAttributes && !currentObjectCommon.write) ||
-                          (typeOfDeviceStates === dataTypeDeviceButtons && currentObjectCommon.write)
-                        )
-                      ) {
+                    if (
+                      typeof currentObjectCommon === 'object' &&
+                      ((typeOfDeviceStates === dataTypeDeviceAttributes && !currentObjectCommon.write) ||
+                        (typeOfDeviceStates === dataTypeDeviceButtons && currentObjectCommon.write))
+                    ) {
                       const deviceAttr = stateId.replace(`${idPrefix}.`, ''),
                         currentDeviceAttrTranslationId = translationsGetObjectId(
                           deviceAttr.split('.').join('_'),
@@ -8375,12 +8364,19 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
                         if (currentDeviceAttrTranslationId) {
                           if (currentDeviceAttrType === 'boolean') {
                             ['true', 'false'].forEach((possibleValue) => {
-                              const currentPossibleStateTranslationId =
-                                [currentDeviceAttrTranslationId, possibleValue].join('_');
-                              if (translationsItemGet(user,
-                                  currentPossibleStateTranslationId) === currentPossibleStateTranslationId) {
-                                translationsItemStore(user, currentPossibleStateTranslationId,
-                                  possibleValue  === 'true' ? currentFunction.iconOn : currentFunction.iconOff);
+                              const currentPossibleStateTranslationId = [
+                                currentDeviceAttrTranslationId,
+                                possibleValue,
+                              ].join('_');
+                              if (
+                                translationsItemGet(user, currentPossibleStateTranslationId) ===
+                                currentPossibleStateTranslationId
+                              ) {
+                                translationsItemStore(
+                                  user,
+                                  currentPossibleStateTranslationId,
+                                  possibleValue === 'true' ? currentFunction.iconOn : currentFunction.iconOff,
+                                );
                               }
                             });
                           } else {
@@ -8404,15 +8400,12 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
                   }
                 }
               });
-              const currentDeviceTranslationId = translationsGetObjectId(
-                idPrefix,
-                functionId,
-                destId,
-              );
-              if (currentDeviceTranslationId && translationsItemGet(user,
-                currentDeviceTranslationId) === currentDeviceTranslationId) {
-                translationsItemStore(user, currentDeviceTranslationId,
-                  translationsGetObjectName(user, idPrefix));
+              const currentDeviceTranslationId = translationsGetObjectId(idPrefix, functionId, destId);
+              if (
+                currentDeviceTranslationId &&
+                translationsItemGet(user, currentDeviceTranslationId) === currentDeviceTranslationId
+              ) {
+                translationsItemStore(user, currentDeviceTranslationId, translationsGetObjectName(user, idPrefix));
               }
               break;
             }
@@ -13391,8 +13384,11 @@ function simpleReportMenuGenerateEditReportItems(user, menuItemToProcess) {
       const reportIcon = reportCurrent.icon !== reports.icon ? reportCurrent.icon : '';
       reportObject.common.members.forEach((member) => {
         if (member) {
-          const {[dataTypeFunction]: functionId, [dataTypeDestination]: destinationId} =
-              getObjectEnums(member, true, true),
+          const {[dataTypeFunction]: functionId, [dataTypeDestination]: destinationId} = getObjectEnums(
+              member,
+              true,
+              true,
+            ),
             deviceFunction = enumerationsList[dataTypeFunction]?.list[functionId],
             sectionsCount = deviceFunction?.statesSectionsCount || 1,
             deviceId = member.split('.').slice(0, -sectionsCount).join('.'),
@@ -13435,13 +13431,16 @@ function simpleReportPrepareStructure(reportStatesList) {
   let reportStatesStructure = {};
   reportStatesList.forEach((stateId) => {
     if (existsObject(stateId)) {
-      let {[dataTypeFunction]: functionId, [dataTypeDestination]: destinationId, object} =
-              getObjectEnums(stateId, true, true, true, true);
+      let {
+        [dataTypeFunction]: functionId,
+        [dataTypeDestination]: destinationId,
+        object,
+      } = getObjectEnums(stateId, true, true, true, true);
       functionId = functionId || enumerationsFunctionNotFound;
       if (typeof functionId === 'string' && typeof destinationId === 'string') {
         const deviceFunction = functions[functionId],
-        sectionsCount = deviceFunction?.statesSectionsCount || 1,
-        deviceId = stateId.split('.').slice(0, -sectionsCount).join('.');
+          sectionsCount = deviceFunction?.statesSectionsCount || 1,
+          deviceId = stateId.split('.').slice(0, -sectionsCount).join('.');
         if (!reportStatesStructure.hasOwnProperty(destinationId)) {
           reportStatesStructure[destinationId] = {};
         }
@@ -20313,9 +20312,7 @@ async function commandsUserInputProcess(user, userInputValue) {
 
       case cmdUseCommonTranslation: {
         const currentTranslationId = commandOptions.translationId,
-          commonTranslationId = `${translationsCommonId}.${currentTranslationId
-            .split('.')
-            .pop()}`,
+          commonTranslationId = `${translationsCommonId}.${currentTranslationId.split('.').pop()}`,
           currentTranslationIdValue = translationsItemGet(user, currentTranslationId);
         if (
           translationsItemGet(user, commonTranslationId) === commonTranslationId &&
@@ -22374,27 +22371,27 @@ function getObjectEnriched(id, enumId) {
 function getObjectEnums(id, getFunction = false, getDestination = false, withObject = false, getEnriched = false) {
   const result = {};
   if (existsObject(id) && (getFunction || getDestination)) {
-    const object = getEnriched === true ?  getObjectEnriched(id, '*') : getObject(id, '*');
+    const object = getEnriched === true ? getObjectEnriched(id, '*') : getObject(id, '*');
     if (object && Array.isArray(object.enumIds)) {
       if (withObject) result['object'] = object;
       const objectEnums = object.enumIds;
       if (objectEnums && Array.isArray(objectEnums) && objectEnums.length > 0) {
-        const toProcess = {[dataTypeFunction] : getFunction, [dataTypeDestination] : getDestination};
-        Object.keys(toProcess).forEach(dataType => {
+        const toProcess = {[dataTypeFunction]: getFunction, [dataTypeDestination]: getDestination};
+        Object.keys(toProcess).forEach((dataType) => {
           if (toProcess[dataType]) {
             const enumsAll = enumerationsList[dataType].list,
               enumsList = {};
             Object.keys(enumsAll).forEach((enumId) => {
-                const enumItem = enumsAll[enumId],
-                  enumFullId = [prefixEnums, enumItem.enum, enumId].join('.');
-                  if ((!enumItem.isExternal) && enumItem.isAvailable && enumItem.isEnabled) {
-                    enumsList[enumFullId] = enumId;
-                  }
-              });
-              const objectEnumsFiltered = objectEnums.filter((enumId) => typeof enumsList[enumId] === 'string');
-              if (objectEnumsFiltered.length > 0) {
-                result[dataType] = enumsList[objectEnumsFiltered.shift()];
+              const enumItem = enumsAll[enumId],
+                enumFullId = [prefixEnums, enumItem.enum, enumId].join('.');
+              if (!enumItem.isExternal && enumItem.isAvailable && enumItem.isEnabled) {
+                enumsList[enumFullId] = enumId;
               }
+            });
+            const objectEnumsFiltered = objectEnums.filter((enumId) => typeof enumsList[enumId] === 'string');
+            if (objectEnumsFiltered.length > 0) {
+              result[dataType] = enumsList[objectEnumsFiltered.shift()];
+            }
           }
         });
       }
