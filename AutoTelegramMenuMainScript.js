@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-09
+ * Last Updated: 2024-05-10
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -6304,7 +6304,6 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
       case 'extensionAttributeId': {
         break;
       }
-
       case 'associatedExtensions':
       case 'devicesTranslation':
       case 'deviceAttributes':
@@ -8329,75 +8328,75 @@ function enumerationsRefreshFunctionDeviceStates(user, functionId, typeOfDeviceS
                 if (existsObject(stateId)) {
                   const currentObject = getObjectEnriched(stateId, '*');
                   if (currentObject.enumIds?.includes(fullFuncId) && currentObject.enumIds?.includes(fullDestId)) {
-                    if (currentObject.common) {
-                      let currentObjectCommon = currentObject.common;
-                      if (
-                        (typeOfDeviceStates === dataTypeDeviceAttributes && !currentObjectCommon.write) ||
-                        (typeOfDeviceStates === dataTypeDeviceButtons && currentObjectCommon.write)
+                    const currentObjectCommon = currentObject.common;
+                    if (typeof currentObjectCommon === 'object' &&
+                        (
+                          (typeOfDeviceStates === dataTypeDeviceAttributes && !currentObjectCommon.write) ||
+                          (typeOfDeviceStates === dataTypeDeviceButtons && currentObjectCommon.write)
+                        )
                       ) {
-                        const deviceAttr = stateId.replace(`${idPrefix}.`, '');
-                        if (!Object.keys(currentDeviceStatesList).includes(deviceAttr)) {
-                          const currentDeviceAttrTranslationId = translationsGetObjectId(
-                            deviceAttr.split('.').join('_'),
-                            functionId,
-                            undefined,
-                          );
-                          currentDeviceStatesList[deviceAttr] = {
-                            isEnabled: false,
-                            nameTranslationId: currentDeviceAttrTranslationId,
-                            stateAttributes: [],
-                            order: Object.keys(currentDeviceStatesList).length,
-                          };
-                          if (typeOfDeviceStates === dataTypeDeviceAttributes) {
-                            currentDeviceStatesList[deviceAttr].convertValueCode = '';
-                          } else {
-                            currentDeviceStatesList[deviceAttr].group = '';
-                            currentDeviceStatesList[deviceAttr].showAccessLevel = rolesAccessLevelReadOnly;
-                            currentDeviceStatesList[deviceAttr].pressAccessLevel = rolesAccessLevelSelective;
-                          }
-                          if (
-                            currentDeviceAttrTranslationId &&
-                            translationsItemGet(user, currentDeviceAttrTranslationId) === currentDeviceAttrTranslationId
-                          ) {
-                            translationsItemStore(
-                              user,
-                              currentDeviceAttrTranslationId,
-                              translationsGetObjectName(user, currentObject),
-                            );
-                          }
+                      const deviceAttr = stateId.replace(`${idPrefix}.`, ''),
+                        currentDeviceAttrTranslationId = translationsGetObjectId(
+                          deviceAttr.split('.').join('_'),
+                          functionId,
+                          undefined,
+                        );
+                      if (!Object.keys(currentDeviceStatesList).includes(deviceAttr)) {
+                        currentDeviceStatesList[deviceAttr] = {
+                          isEnabled: false,
+                          nameTranslationId: currentDeviceAttrTranslationId,
+                          stateAttributes: [],
+                          order: Object.keys(currentDeviceStatesList).length,
+                        };
+                        if (typeOfDeviceStates === dataTypeDeviceAttributes) {
+                          currentDeviceStatesList[deviceAttr].convertValueCode = '';
+                        } else {
+                          currentDeviceStatesList[deviceAttr].group = '';
+                          currentDeviceStatesList[deviceAttr].showAccessLevel = rolesAccessLevelReadOnly;
+                          currentDeviceStatesList[deviceAttr].pressAccessLevel = rolesAccessLevelSelective;
                         }
-                        /**
-                         * Small overhead, to store all possible values to translation keys
-                         */
-                        const currentDeviceAttrType = triggersGetStateCommonType(stateId, currentObject);
-                        if (['boolean', 'list'].includes(currentDeviceAttrType)) {
-                          const currentDeviceAttrTranslationId = currentDeviceStatesList[deviceAttr].nameTranslationId;
-                          if (currentDeviceAttrTranslationId) {
-                            if (currentDeviceAttrType === 'boolean') {
-                              ['true', 'false'].forEach((possibleValue) => {
-                                const currentPossibleStateTranslationId =
-                                  [currentDeviceAttrTranslationId, possibleValue].join('_');
-                                if (translationsItemGet(user,
-                                    currentPossibleStateTranslationId) === currentPossibleStateTranslationId) {
-                                  translationsItemStore(user, currentPossibleStateTranslationId,
-                                    possibleValue  === 'true' ? currentFunction.iconOn : currentFunction.iconOff);
-                                }
-                              });
-                            } else {
-                              const valuesMap = enumerationsExtractPossibleValueStates(user, currentObject);
-                              valuesMap.forEach((possibleName, possibleValue) => {
-                                const currentPossibleStateTranslationId = [
-                                  currentDeviceAttrTranslationId,
-                                  possibleValue,
-                                ].join('_');
-                                if (
-                                  translationsItemGet(user, currentPossibleStateTranslationId) ===
-                                  currentPossibleStateTranslationId
-                                ) {
-                                  translationsItemStore(user, currentPossibleStateTranslationId, possibleName);
-                                }
-                              });
-                            }
+                      }
+                      /**
+                       * Small overhead, to store all states and it's possible values to translation keys
+                       */
+                      if (
+                        currentDeviceAttrTranslationId &&
+                        translationsItemGet(user, currentDeviceAttrTranslationId) === currentDeviceAttrTranslationId
+                      ) {
+                        translationsItemStore(
+                          user,
+                          currentDeviceAttrTranslationId,
+                          translationsGetObjectName(user, currentObject),
+                        );
+                      }
+                      const currentDeviceAttrType = triggersGetStateCommonType(stateId, currentObject);
+                      if (['boolean', 'list'].includes(currentDeviceAttrType)) {
+                        const currentDeviceAttrTranslationId = currentDeviceStatesList[deviceAttr].nameTranslationId;
+                        if (currentDeviceAttrTranslationId) {
+                          if (currentDeviceAttrType === 'boolean') {
+                            ['true', 'false'].forEach((possibleValue) => {
+                              const currentPossibleStateTranslationId =
+                                [currentDeviceAttrTranslationId, possibleValue].join('_');
+                              if (translationsItemGet(user,
+                                  currentPossibleStateTranslationId) === currentPossibleStateTranslationId) {
+                                translationsItemStore(user, currentPossibleStateTranslationId,
+                                  possibleValue  === 'true' ? currentFunction.iconOn : currentFunction.iconOff);
+                              }
+                            });
+                          } else {
+                            const valuesMap = enumerationsExtractPossibleValueStates(user, currentObject);
+                            valuesMap.forEach((possibleName, possibleValue) => {
+                              const currentPossibleStateTranslationId = [
+                                currentDeviceAttrTranslationId,
+                                possibleValue,
+                              ].join('_');
+                              if (
+                                translationsItemGet(user, currentPossibleStateTranslationId) ===
+                                currentPossibleStateTranslationId
+                              ) {
+                                translationsItemStore(user, currentPossibleStateTranslationId, possibleName);
+                              }
+                            });
                           }
                         }
                       }
