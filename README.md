@@ -25,7 +25,10 @@
           - [Rename buttons values translations](#rename-buttons-values-translations)
       - [Interim result after buttons configuration](#interim-result-after-buttons-configuration)
       - [Device names](#device-names)
-      - [Final result first function and destination configuration](#final-result-first-function-and-destination-configuration)
+    - [Final result first function and destination configuration](#final-result-first-function-and-destination-configuration)
+    - [Simple menu mode with one device is `On`](#simple-menu-mode-with-one-device-is-on)
+      - [Show destinations in simple mode is `On`](#show-destinations-in-simple-mode-is-on)
+      - [Show destinations in simple mode is `On`](#show-destinations-in-simple-mode-is-on-1)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -356,7 +359,7 @@ The current name of device, taken from the appropriate `device` name in `ioBroke
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-#### Final result first function and destination configuration
+### Final result first function and destination configuration
 The `devices` submenu level.
 
 [<img src="images/home-office_plug_menu_devices_level_final.png" width="200" align="left"/>](home-office_plug_menu_devices_level_final.png)
@@ -368,6 +371,28 @@ The `device` info submenu.
 
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Simple menu mode with one device is `On`
+
+#### Show destinations in simple mode is `On`
+[<img src="images/configure_function_plug_menu_simplification_on.png" width="200" align="left"/>](images/configure_function_plug_menu_simplification_on.png)
+[<img src="images/configure_function_plug_menu_simplification_after_device_info.png" width="200" align="right"/>](images/configure_function_plug_menu_simplification_after_device_info.png)
+[<img src="images/configure_function_plug_menu_simplification_after_second_level.png" width="200" align="right"/>](images/configure_function_plug_menu_simplification_after_second_level.png)
+If <ins>Simple menu mode with one device</ins> option will be enabled, by default the option <ins>Show destinations in simple mode</ins> will be enabled too.
+As result - in the menu the device information will be shown immediately, after the appropriate `destination` button will be pressed.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Show destinations in simple mode is `On`
+[<img src="images/configure_function_plug_menu_simplification_on_destinations_off.png" width="200" align="left"/>](images/configure_function_plug_menu_simplification_on_destinations_off.png)
+[<img src="images/configure_function_plug_menu_simplification_on_destinations_off_after_device_info.png" width="200" align="right"/>](images/configure_function_plug_menu_simplification_on_destinations_off_after_device_info.png)
+[<img src="images/configure_function_plug_menu_simplification_on_destinations_off_after_second_level.png" width="200" align="right"/>](images/configure_function_plug_menu_simplification_on_destinations_off_after_second_level.png)
+There is a result of <ins>Show destinations in simple mode</ins> disabling. In this case the `device` button will be shown in the menu of `function` instead of `destination` button.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 
 ## Setup Menu
 [<img src="images/menu_setup.png" width="200" align="left"/>](images/menu_setup.png)
@@ -469,7 +494,7 @@ There is an example of `function` edit menu for the "standard" function "Window"
 * <ins>Group</ins> - button to assign the current `function` to a group. Used to organize the menu.
 * <ins>[Devices, buttons, attributes](#function---submenu-to-manage-extensions-devices-buttons-attributes)</ins> - a submenu to manage the extensions, devices, buttons, and attributes of the current `function`.
 * <ins>Simple menu mode with one device</ins> - a button to switch the current `function` to a simple mode when it is only one device assigned to the function and appropriate `destination`.
-* <ins>Show destinations in simple mode</ins> - a button to switch mode to use or not use destinations as device names in simple mode.
+* <ins>Show destinations in simple mode</ins> - a button to switch mode to use or not use destinations as device names in simple mode. Shown only if the <ins>Simple menu mode with one device</ins> is enabled.
 * <ins>States in folders</ins> - the switch to identify, if devices has two level of states, i.e. states are in folders inside device.
 * <ins>Icon "On"</ins> - button to change the icon of the current `function` in the "On" state.
 * <ins>Icon "Off"</ins> - button to change the icon of the current `function` in the "Off" state.
