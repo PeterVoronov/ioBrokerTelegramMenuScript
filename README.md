@@ -28,7 +28,13 @@
     - [Final result first function and destination configuration](#final-result-first-function-and-destination-configuration)
     - [Simple menu mode with one device is `On`](#simple-menu-mode-with-one-device-is-on)
       - [Show destinations in simple mode is `On`](#show-destinations-in-simple-mode-is-on)
-      - [Show destinations in simple mode is `On`](#show-destinations-in-simple-mode-is-on-1)
+      - [Show destinations in simple mode is `Off`](#show-destinations-in-simple-mode-is-off)
+    - [Configure the alerts](#configure-the-alerts)
+      - [Subscribe on alert](#subscribe-on-alert)
+      - [Receive two alerts](#receive-two-alerts)
+      - [Acknowledge alert](#acknowledge-alert)
+      - [Alerts history](#alerts-history)
+    - [Configure the reports](#configure-the-reports)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -121,11 +127,10 @@ After the installation of the Auto Telegram Menu (ATM) script, you have to do so
 1. [Assign the objects to the appropriate enums](#assign-the-objects-to-the-appropriate-enums)
 2. [Configure the function](#configure-the-function)
 3. [Configure the destination](#configure-the-destination)
-4. [Configure the users and roles](#users-menu)
-5. [Configure the extensions](#extensions-menu)
-6. [Configure the alerts](#alerts-menu)
-7. [Configure the triggers](#triggers-management-menu)
-8. [Configure the reports](#reports-menu)
+4. [Configure the devices, buttons and attributes](#devices-buttons-and-attributes)
+5. [Configure the menu simplification](#simple-menu-mode-with-one-device-is-on)
+6. [Configure the alerts](#configure-the-alerts)
+8. [Configure the reports](#configure-the-reports)
 
 ### Assign the objects to the appropriate enums
 The Auto Telegram Menu (ATM) script generates the menu based on the `functions` and `destinations` enums. The `functions` enum is used to generate the first level of the menu, while the `destinations` enum is used to generate the second level of the menu. The `functions` and `destinations` enums are equivalent to the `ioBroker` enums with the ID `function` for `functions` and `room` and `people` - for `destinations`. This means that any device or folder in the `ioBroker` object hierarchy can be assigned to a `function` and will be displayed in the menu under the appropriate submenu, if it has also been assigned to the appropriate `destination`.
@@ -384,7 +389,7 @@ As result - in the menu the device information will be shown immediately, after 
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-#### Show destinations in simple mode is `On`
+#### Show destinations in simple mode is `Off`
 [<img src="images/configure_function_plug_menu_simplification_on_destinations_off.png" width="200" align="left"/>](images/configure_function_plug_menu_simplification_on_destinations_off.png)
 [<img src="images/configure_function_plug_menu_simplification_on_destinations_off_after_device_info.png" width="200" align="right"/>](images/configure_function_plug_menu_simplification_on_destinations_off_after_device_info.png)
 [<img src="images/configure_function_plug_menu_simplification_on_destinations_off_after_second_level.png" width="200" align="right"/>](images/configure_function_plug_menu_simplification_on_destinations_off_after_second_level.png)
@@ -392,6 +397,50 @@ There is a result of <ins>Show destinations in simple mode</ins> disabling. In t
 
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Configure the alerts
+By default all users with `access-level` higher than the `Silent` will have possibility to configure the alerts. In the ATM alert means notification about the state change of the `state` of the `device`. There are two options to configure the alerts:
+* <ins>For the "Primary state" of the device</ins> - there is a special button in the device menu <ins>Subscribe on alert</ins>. For the `boolean` and `enumerable` states it will immediately switch the alert `on` or `off`. For the `numeric` states it will open the submenu to configure the alert thresholds.
+* <ins>For any state, except non enumerable `strings`</ins> - the special submenu <ins>Extra alert management</ins> will be shown. It has a list of all available states of the `device` with the possibility to configure the alerts for each of them.
+
+#### Subscribe on alert
+As it stated before - after pressing the `button` <ins>Subscribe on alert</ins> the subscription mode on alert for the "Primary state" will be changed immediately.
+
+[<img src="images/alerts_home-office_plug_enable.png" width="200" align="left"/>](images/alerts_home-office_plug_enable.png)
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Receive two alerts
+Now, will change the plug state outside the menu twice - from `off` to `on` and back.
+When alert is came, the menu message will be deleted and sent as new, i.e. you will receive appropriate notification from the Telegram, if it is configured. And appropriate chat will be marked as having the unread message.
+
+[<img src="images/alerts_home-office_plug_on_and_off_messages.png" width="200" align="left"/>](images/alerts_home-office_plug_on_and_off_messages.png)
+There are three options to react on alerts:
+* <ins>Acknowledge alert</ins> - clear last alert message and mark it as acknowledged.
+* <ins>Acknowledge and unsubscribe</ins> - clear last alert message, mark it as acknowledged and unsubscribe from the alert.
+* <ins>Acknowledge all alerts</ins> - clear all alert messages and mark them as acknowledged.
+<br clear="left"/>
+
+**Please note:** if the `state` is changed inside the menu, the alert will not be generated for user who made this change.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Acknowledge alert
+There is result of the `Acknowledge alert` button pressing. The last alert message is cleared and marked as acknowledged. And as it now there is only one alert message, the
+`button` <ins>Acknowledge all alerts</ins> is gone.
+
+[<img src="images/alerts_home-office_plug_one_message_acknowledged.png" width="200" align="left"/>](images/alerts_home-office_plug_one_message_acknowledged.png)
+<br clear="left"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Alerts history
+And now the alerts history is not empty. It has two alert messages, which are already acknowledged.
+
+[<img src="images/alerts_history_after_two_alerts.png" width="200" align="left"/>](images/alerts_history_after_two_alerts.png)
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+### Configure the reports
 
 
 ## Setup Menu
