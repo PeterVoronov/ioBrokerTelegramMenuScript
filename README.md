@@ -39,9 +39,16 @@
       - [Additional destinations "Hall" and "Bathroom"](#additional-destinations-hall-and-bathroom)
       - [How the menu is changed](#how-the-menu-is-changed)
       - [Configure the Temperature report](#configure-the-temperature-report)
-        - [Will create the report itself](#will-create-the-report-itself)
+        - [Create the report itself](#create-the-report-itself)
           - [Set new report Id](#set-new-report-id)
           - [Confirm creation of the report](#confirm-creation-of-the-report)
+        - [Add items to the report](#add-items-to-the-report)
+        - [Query items for the report](#query-items-for-the-report)
+          - [Check destinations](#check-destinations)
+          - [Set the state](#set-the-state)
+          - [Select exact items for the report](#select-exact-items-for-the-report)
+        - [Finalizing the report configuration](#finalizing-the-report-configuration)
+      - [The report in action](#the-report-in-action)
   - [Setup Menu](#setup-menu)
     - [Configuration Menu](#configuration-menu)
       - [System level options](#system-level-options)
@@ -492,7 +499,7 @@ The `device` info submenu.
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
-##### Will create the report itself
+##### Create the report itself
 Press the <ins>Add item</ins> `button`.
 
 ###### Set new report Id
@@ -506,6 +513,84 @@ The `Id` of the report has to be unique. In this case it will be `Temperature`.
 [<img src="images/report_temperature_confirm_creation.png" width="200" align="left"/>](images/report_temperature_confirm_creation.png)
 [<img src="images/report_temperature_created.png" width="200" align="right"/>](images/report_temperature_created.png)
 After the `Id` is set, the report is created and shown in current menu.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Add items to the report
+Press the <ins>Edit report items</ins> `button`.
+
+[<img src="images/report_temperature_edit_report_items.png" width="200" align="left"/>](images/report_temperature_edit_report_items.png)
+Due to the report is empty, the only one `button` - <ins>Add item</ins> will be shown.
+<br clear="left"/>
+
+Then press the <ins>Add item</ins> `button`.
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Query items for the report
+[<img src="images/report_temperature_query_items.png" width="200" align="left"/>](images/report_temperature_query_items.png)
+There are several options to query the items for the report:
+* <ins>"Destinations" to query new items (s, a)</ins> - the list of all available `destinations` to choose the `device` from. Where `s` - count of selected `destinations`, and `a` - count of all available `destinations`.
+* <ins>State to query new items(state)</ins> - the string identifier of the `state` to choose the `device` state from the `ioBroker` objects tree. It has to be set the last part in the `state` identifier, like 'temperature` in this case.
+* <ins>role to query new items (role)</ins> - the string identifier of the `role` to choose the `device` state from the `ioBroker` objects tree.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Check destinations
+[<img src="images/report_temperature_query_items_destinations.png" width="200" align="left"/>](images/report_temperature_query_items_destinations.png)
+In this case the `destinations` will not be individually selected, as all of them has appropriate sensor.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Set the state
+[<img src="images/report_temperature_query_items_state_input.png" width="200" align="left"/>](images/report_temperature_query_items_state_input.png)
+[<img src="images/report_temperature_query_items_updated.png" width="200" align="right"/>](images/report_temperature_query_items_updated.png)
+After the at least `state` is set, the <ins>Start search for items</ins> `buttons` is shown.
+<br>
+Press it to get the list of available `devices` with the appropriate `state` and selected `destinations`.
+<br>
+If no `destinations` are selected, the list of all available `destinations` will be used to search items.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Select exact items for the report
+[<img src="images/report_temperature_query_items_select_items.png" width="200" align="left"/>](images/report_temperature_query_items_select_items.png)
+[<img src="images/report_temperature_query_items_selected_items.png" width="200" align="right"/>](images/report_temperature_query_items_selected_items.png)
+After search will be finished, the list of available `devices` per appropriate `destinations` will be shown.
+* <ins>`Destination` (a, m)</ins> - the name of the `destination` and the count of states for the report. Where `a` - count of all available states, and `m` - count of marked states.
+* <ins>Process marked</ins> - add only marked states to the report.
+* <ins>Process all</ins> - add all found states to the report.
+The result of <ins>Process all</ins> button pressing is shown in the right image.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Finalizing the report configuration
+[<img src="images/report_temperature_final.png" width="200" align="left"/>](images/report_temperature_final.png)
+The `reports` has a lot of common configuration options with `functions` and `destinations`. The `report` can be renamed, icon can be changed, added to the sorting groups and finally - the `report` can be enabled or disabled.
+<br>
+Specific options:
+* <ins>Always expanded</ins> - to show detailed information despite the `report` is included states only from one `function`.
+* <ins>Graphs is enabled</ins> - to show the appropriate `buttons` with time ranges to report generations under the report. If the history adapter is configured.
+
+As result at least one `report` is configured and enabled and the appropriate main menu item `reports` will be shown.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### The report in action
+The main menu(`functions`) level.
+
+[<img src="images/report_temperature_in_action_main_menu_level.png" width="200" align="left"/>](images/report_temperature_in_action_main_menu_level.png)
+<br clear="left"/>
+
+The `reports` list menu.
+
+[<img src="images/report_temperature_in_action_reports_level.png" width="200" align="left"/>](images/report_temperature_in_action_reports_level.png)
+<br clear="left"/>
+
+The "Temperature" report
+
+[<img src="images/report_temperature_in_action.png" width="200" align="left"/>](images/report_temperature_in_action.png)
+[<img src="images/report_temperature_in_action_expanded.png" width="200" align="right"/>](images/report_temperature_in_action_expanded.png)
+On the left side is a "usual" `report` format. On the right - `report` is expanded, as the <ins>Always expanded</ins> option is enabled.
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
