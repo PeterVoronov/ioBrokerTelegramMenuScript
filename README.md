@@ -34,6 +34,17 @@
       - [Receive two alerts](#receive-two-alerts)
       - [Acknowledge alert](#acknowledge-alert)
       - [Alerts history](#alerts-history)
+    - [Configure the triggers](#configure-the-triggers)
+      - [Configuring trigger for the temperature sensor](#configuring-trigger-for-the-temperature-sensor)
+        - [Selecting the state for the trigger creation](#selecting-the-state-for-the-trigger-creation)
+        - [Create new trigger - set the threshold](#create-new-trigger---set-the-threshold)
+        - [Configure the newly created trigger](#configure-the-newly-created-trigger)
+          - [Set the Validation interval](#set-the-validation-interval)
+          - [Set the Date/time ranges](#set-the-datetime-ranges)
+          - [Set the Attribute/Button](#set-the-attributebutton)
+          - [Set to](#set-to)
+          - [Enable logging and message to user](#enable-logging-and-message-to-user)
+        - [Saving the trigger](#saving-the-trigger)
     - [Configure the reports](#configure-the-reports)
       - [Additional function "Environment"](#additional-function-environment)
       - [Additional destinations "Hall" and "Bathroom"](#additional-destinations-hall-and-bathroom)
@@ -144,6 +155,7 @@ After the installation of the Auto Telegram Menu (ATM) script, you have to do so
 4. [Configure the devices, buttons and attributes](#devices-buttons-and-attributes)
 5. [Configure the menu simplification](#simple-menu-mode-with-one-device-is-on)
 6. [Configure the alerts](#configure-the-alerts)
+7. [Configure the triggers](#configure-the-triggers)
 8. [Configure the reports](#configure-the-reports)
 
 ### Assign the objects to the appropriate enums
@@ -171,7 +183,7 @@ Next steps has to be done to configure the function:
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 ### Configure the destination
-[<img src="images/configure_destination_home-office_unconfigured.png" width="200" align="left"/>](images/configure_destination_home-office_unconfigured.png)
+[<img src="images/configure_destination_home-office_un_configured.png" width="200" align="left"/>](images/configure_destination_home-office_un_configured.png)
 [<img src="images/configure_destination_home-office_configured.png" width="200" align="right"/>](images/configure_destination_home-office_configured.png)
 As example the `home-office` destination will be configured. You can use any destination you want.
 By default any not configured destination will be shown in the menu as a disabled item.
@@ -454,6 +466,117 @@ And now the alerts history is not empty. It has two alert messages, which are al
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
+### Configure the triggers
+Users with appropriate rights has possibility not only to configure the alerts, i.e. notifications about changing the values of the `device's` `states`, but also to configure the triggers, i.e. the actions that will be done after the `state` of the `device` will be changed. The triggers can be configured for the `boolean`, `numeric` and `enumerable` states of the `device`. The triggers can be configured for the any `state` of the `device`.
+
+#### Configuring trigger for the temperature sensor
+
+##### Selecting the state for the trigger creation
+If current user has appropriate rights, in menu of the current device for them will be available the menu item <ins>Manage triggers</ins>:
+
+[<img src="images/trigger_temperature_office_sensor_triggers_list.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_triggers_list.png)
+Which will consists all states, for which can be set appropriate trigger
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_list_initial.png" width="200" align="right"/>](images/trigger_temperature_office_sensor_temperature_triggers_list_initial.png)
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Create new trigger - set the threshold
+After selecting the menu item <ins>Add item</ins> the menu to set the `threshold` value for the trigger will appear:
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_initial.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_initial.png) - the initial state of the menu. There is possible to enter the value manually, or by pressing the appropriate buttons, to set the threshold value in several steps. Target value is 23 C;
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_plus_20.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_plus_20.png) - <ins>20</ins> (i.e. +20) is pressed. Apply button will show the current value, which can be set;
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_plus_2.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_plus_2.png) - <ins>2</ins> is pressed. Apply button is showing the 22 C;
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_plus_1.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_plus_1.png) - <ins>1</ins> is pressed. Then  press the <ins>Apply</ins> button to set the threshold value.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Configure the newly created trigger
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_after_apply.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_after_apply.png)
+It has a several menu items:
+* <ins>Enabled</ins> - the switch to enable or disable the trigger. By default it is disabled. And the appropriate icon is shown in the menu.
+* <ins><Current threshold value></ins> - the value of current threshold. It can be changed by pressing this button at any time.
+* Two buttons <ins>⤒</ins> and <ins>⤓</ins> with appropriate icons. It is used to define a direction of the threshold crossing. I.e. when the trigger should be activated - when the value of the `state` will be changed to be greater(or equal) or less than the threshold value. By default it is set to `⤒` - i.e. the trigger will be activated when the value of the `state` will be changed to be greater(or equal) than the threshold value.
+* <ins>Validation interval</ins> - the interval in seconds to validate the trigger. By default it is set to 0 seconds. So, if during the validation interval the value of the `state` will be changed back to the value not crossed threshold - the trigger will not be activated.
+* <ins>Date/time ranges</ins> - the submenu to define the date/time ranges when the trigger can be activated. By default it is set to empty value, i.e. the trigger can be activated at any time.
+* <ins>Conditions</ins> - a list of the `states` and its values with appropriate "relations" to the some figures. By default it is set to empty list.
+* <ins>Attribute/Button</ins> - the submenu to define the `state`, which has to be changed to activate the trigger.
+* <ins>Set to</ins> - the submenu to define the value, which will be set to previously defined <ins>Attribute/Button</ins> after the trigger will be activated. Will be shown only if the <ins>Attribute/Button</ins> is set.
+* <ins>Do not change externally set values</ins> - the switch to not change the <ins>Attribute/Button</ins> value, if it was changed externally, not by script. By default it is set to `false`. Will be shown only if the <ins>Attribute/Button</ins> is set.
+* <ins>Additional targets</ins> - the list of pairs of `states` and its values to set after the trigger will be activated. By default it is set to empty list. Will be shown only if the <ins>Attribute/Button</ins> is set.
+* <ins>Log</ins> - the button to set the logging on of the trigger. By default it is set to `false`.
+* <ins>Users</ins> - the submenu to define the users, which will be notified about the trigger activation. By default it is set to empty list.
+* <ins>Delete item</ins> - the button to delete the trigger.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Set the Validation interval
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_validation_interval.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_validation_interval.png)
+For example it will be set to the 10 seconds.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Set the Date/time ranges
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_date_time_ranges.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_date_time_ranges.png) - there are several options to set the date/time ranges:
+* <ins>Hours</ins> - the hours to define the time range. By default it is set to empty, i.e. 0-23, and the trigger can be activated at any time.
+* <ins>Time ranges<ins> - a list of time pairs to define the time range. Will not be available if the <ins>Hours</ins> set. And visa versa.
+* <ins>Months</ins> - the months to define the time range. By default it is set to empty, i.e. 1-12, and the trigger can be activated at any month.
+* <ins>Quarters</ins>> - the quarters to define the time range. By default it is set to empty, i.e. 1-4, and the trigger can be activated at any quarter. Will not be available if the <ins>Months</ins> or <ins>Seasons of Year</ins> set. And visa versa.
+* <ins>Seasons of Year</ins> - the seasons of year to define the time range. By default it is set to empty, i.e. 1-4, and the trigger can be activated at any season of year. Will not be available if the <ins>Months</ins> or <ins>Quarters</ins> set. And visa versa.
+* <ins>Date ranges</ins> - the list of date of the year pairs to define the date range. By default it is set to empty, and the trigger can be activated at any date of the year. Will not be available if the <ins>Months</ins> or <ins>Quarters</ins> or <ins>Seasons of Year</ins> set. And visa versa.
+* <ins>Weekdays</ins> - the weekdays to define the time range. By default it is set to empty, i.e. Mon-Sun, and the trigger can be activated at any weekday.
+<br clear="left"/>
+
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_date_time_ranges_hours.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_date_time_ranges_hours.png)
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_date_time_ranges_hours_after_apply.png" width="200" align="right"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_date_time_ranges_hours_after_apply.png)
+Going to set the hours range from 9:00 to 22:00.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Set the Attribute/Button
+When it pressed - the menu, similar to the Main menu wil be shown, but buttons will show the all enabled `states`.
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_attribute_button_main_menu_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_attribute_button_main_menu_level.png) - the level equal to the Main menu level. Going to select the `Plugs` submenu.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_attribute_button_plugs_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_attribute_button_plugs_level.png) - the level equal to the `device` info submenu level. Gong to select the "Office heater" device.
+<br clear="left"/>
+* [<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_attribute_button_office_heater_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_attribute_button_office_heater_level.png) - the level equal to the `device` info submenu level. Going to select the `temperature` state of the "Office heater" device.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Set to
+After the <ins>Attribute/Button</ins> is set, the submenu <ins>Set to</ins> will be shown. It will give possibility to define a target value of appropriate `state`.
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_after_target_is_set.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_after_target_is_set.png)
+<br clear="left"/>
+
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_to_initial.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_to_initial.png)
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_to_before_apply.png" width="200" align="right"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_set_to_before_apply.png)
+Going to set "Off" as target value.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+###### Enable logging and message to user
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_message_to_user.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_message_to_user.png)
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_enable_logging.png" width="200" align="right"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_enable_logging.png)
+Going to select the users, which will receive appropriate notifications, enable the logging and the trigger itself.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+##### Saving the trigger
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_before_save.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_before_save.png)
+[<img src="images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_saved.png" width="200" align="right"/>](images/trigger_temperature_office_sensor_temperature_triggers_new_threshold_saved.png)
+To save the trigger:
+* press the <ins>Back</ins> button to return to the trigger submenu;
+* press the <ins>Apply</ins> button to save the trigger.
+
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 ### Configure the reports
 To show the procedure of `report` configuration will add one more `function` and two more `destinations` to the menu.  and the `destinations` will be `Hall` and `Bathroom`.
 <br clear="left"/><br clear="right"/>
@@ -706,7 +829,7 @@ There is an example of `function` edit menu for the "standard" function "Window"
 This submenu is used to manage the extensions, devices, buttons, and attributes of the current function.
 
 [<img src="images/function_edit_window_devices_buttons_attributes.png" width="200" align="left"/>](images/function_edit_window_devices_buttons_attributes.png)
-* <ins>Associated extensions</ins> - submnenu to manage the extensions associated with the current `function`.
+* <ins>Associated extensions</ins> - submenu to manage the extensions associated with the current `function`.
 * <ins>Device names</ins> - submenu to manage the names of the devices associated with the current `function`.
 * <ins>Device attributes</ins> - submenu to manage the attributes of the devices associated with the current `function`.
 * <ins>Device attributes values translation</ins> - submenu to manage the translation of the values of the attributes of the devices associated with the current `function`.
