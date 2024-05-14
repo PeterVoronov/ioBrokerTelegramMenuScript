@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-10
+ * Last Updated: 2024-05-13
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -373,7 +373,7 @@ const configOptionsParameters = {
         min: 10,
         max: 50,
         step: 1,
-        default: 24,
+        default: 28,
       },
       systemLevel: true,
       hidden: false,
@@ -3886,11 +3886,16 @@ function translationsGetObjectId(object, functionId, destinationId, isCommon = f
             ? objectId.split('.').slice(0, -currentFunction.statesSectionsCount).join('.')
             : '';
         if (functionId) functionId = functionId.replace('.', '_');
-        translationId = `${isCommon ? translationsCommonId : `${idFunctions}.${currentEnum}.${functionId}`}.${
-          destinationId
-            ? `${idDestinations}.${destinationId}.${objectId.split('.').join('_')}`
-            : objectId.replace(`${prefixId}.`, '').split('.').join('_')
-        }`;
+        if (isCommon) {
+          translationId = `${translationsCommonId}.`;
+        } else {
+          translationId = `${idFunctions}.${currentEnum}.${functionId}.`;
+        }
+        if (destinationId) {
+          translationId += `${idDestinations}.${destinationId}.${objectId.split('.').join('_')}`;
+        } else {
+          translationId += objectId.replace(`${prefixId}.`, '').split('.').join('_');
+        }
       }
     }
   }
@@ -3938,7 +3943,7 @@ function translationsGetObjectName(user, object, functionId, destinationId, isCo
       }
     }
   }
-  return result ? result.trim() : 'Undefined';
+  return typeof result === 'string' ? result.trim() : 'Undefined';
 }
 
 /**
@@ -4534,7 +4539,7 @@ function translationsMenuGenerateFunctionStatesItems(user, menuItemToProcess) {
       if (currentValue === currentTranslationId) {
         currentValue += ' ' + iconItemNotFound;
       } else if (currentValue.indexOf(translationsCommonId) === 0) {
-        currentValue = `${translationsItemGet(user, `${translationsCommonId}.${translationKey}`)} ${iconItemCommon}`;
+        currentValue = translationsItemGet(user, `${translationsCommonId}.${translationKey}`) + ` ${iconItemCommon}`;
       }
       currentValue += ` [${
         translationPrefix !== translationsCommonId ? translationKey.replace(statePrefix, '') : translationKey
@@ -6747,7 +6752,7 @@ function enumerationsMenuGenerateEnumerationItem(user, menuItemToProcess) {
           if (!isDefined(currentValue) || itemIdCurrent === currentTranslationId) {
             currentValue = `${currentTranslationId} ${iconItemNotFound}`;
           } else if (currentValue.indexOf(translationsCommonId) === 0) {
-            currentValue = `${translationsItemGet(user, `${translationsCommonId}.${itemIdCurrent}`)} ${iconItemCommon}`;
+            currentValue = translationsItemGet(user, `${translationsCommonId}.${itemIdCurrent}`) + ` ${iconItemCommon}`;
           } else {
             currentValue = `${translationsItemCoreGet(user, 'cmdItemRename')}: "${currentValue}"`;
           }
@@ -14268,7 +14273,6 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
         itemOptions.valueOptions = {...itemOptions.valueOptions, valueCurrent: valueCurrent};
       }
     }
-
     let subMenuIndex = 0,
       valueToDisplayInApply = '';
     const selectedNamesCurrent = [],
@@ -14382,15 +14386,13 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
     }
     if (applyMode) {
       if (isValueApplicable || valueCurrent === valueDefault) {
-        if (
-          ((isDefined(valuesPrevious) || isDefined(valuesCurrent)) &&
-            jsonStringify(valuesPrevious) !== jsonStringify(valuesCurrent)) ||
-          ((isDefined(valuePrevious) || isDefined(valueCurrent)) && valuePrevious !== valueCurrent)
-        ) {
-          const applyOptions = {
-            ...objectDeepClone(inputOptions, {valueOptions: {valuesDefault: true}}),
-            backOnPress: typeof inputOptions.backOnPress !== 'boolean' || inputOptions.backOnPress,
-          };
+        const isValuesChanged = (isDefined(valuesPrevious) || isDefined(valuesCurrent)) &&
+          jsonStringify(valuesPrevious) !== jsonStringify(valuesCurrent);
+        const isValueChanged = (isDefined(valuePrevious) || isDefined(valueCurrent)) && valuePrevious !== valueCurrent;
+        if (isValuesChanged || isValueChanged) {
+          /** Will prepare a separate options for `Apply` button **/
+          const applyOptions = objectDeepClone(inputOptions, {valueOptions: {valuesDefault: true}});
+          applyOptions.backOnPress = typeof inputOptions.backOnPress !== 'boolean' || inputOptions.backOnPress;
           if (valueCurrent !== undefined) {
             if (typeof convertBeforeApply === 'function') {
               applyOptions.value = convertBeforeApply(valueCurrent);
@@ -14592,8 +14594,8 @@ function menuMenuItemGenerateEditItemBasedOnValueType(user, upperItemIndex, item
       }
       if (typeof valueStep !== 'number') {
         const digitsNumberBase = Math.trunc(baseValue).toString.length || 0,
-          digitsNumberMax = typeof valueMax === 'number' ? Math.trunc(valueMax).toString.length : digitsNumberBase + 1;
-        for (let positionIndex = digitsNumberMax - 3; positionIndex <= digitsNumberMax; positionIndex++) {
+          digitsNumberMax = typeof valueMax === 'number' ? Math.trunc(valueMax).toString.length : digitsNumberBase;
+        for (let positionIndex = digitsNumberMax - 2; positionIndex <= digitsNumberMax; positionIndex++) {
           const multiplier = Math.pow(10, positionIndex);
           [-1, 1].forEach((sign) => {
             const valuesMap = new Map(),
@@ -15751,14 +15753,12 @@ const cachedMenuButtonsOffset = 'buttonsOffset',
 class MenuCache {
   /** The internal cache to store the command and its options. **/
   #data;
-  #indexes;
 
   /**
    * The constructor of the class.
    **/
   constructor() {
     this.#data = new Map();
-    this.#indexes = new Map();
   }
 
   /**
@@ -15767,7 +15767,6 @@ class MenuCache {
   init(user) {
     if (isDefined(user?.chatId)) {
       this.#data.set(user.chatId, new Map());
-      this.#indexes.set(user.chatId, new Array());
     }
   }
 
@@ -15788,21 +15787,18 @@ class MenuCache {
       if (typeof menuItem === 'object' && typeof menuItem.index) {
         const index = menuItem.index,
           position = index === '' ? [] : index.split('.'),
-          userData = this.#data.get(user.chatId),
-          indexes = this.#indexes.get(user.chatId);
-        if (indexes.includes(index) === false) {
-          const indexesFiltered = indexes
+          userData = this.#data.get(user.chatId);
+        if (userData.has(index) === false) {
+          const indexes = Array.from(userData.keys())
             .filter((item) => index.startsWith(item))
             .sort((a, b) => a.localeCompare(b))
             .reverse();
-          if (indexesFiltered.length === 0) this.init(user);
-          indexes.push(index);
+          if (indexes.length === 0) this.init(user);
         } else {
-          this.clearFrom(user, position);
+          this.clearFrom(user, position, true);
         }
         userData.set(index, objectDeepClone({position, menuItem, message, indent}));
         this.#data.set(user.chatId, userData);
-        this.#indexes.set(user.chatId, indexes);
       }
     }
   }
@@ -15820,17 +15816,16 @@ class MenuCache {
     if (isDefined(user?.chatId)) {
       if (this.#data.has(user.chatId)) {
         const index = position.join('.'),
-          userData = this.#data.get(user.chatId),
-          indexes = this.#indexes.get(user.chatId);
-        if (indexes.includes(index)) {
+          userData = this.#data.get(user.chatId);
+        if (userData.has(index)) {
           result = userData.get(index);
         } else {
-          const indexesFiltered = indexes
+          const indexes = Array.from(userData.keys())
             .filter((item) => index.startsWith(item))
             .sort((a, b) => a.localeCompare(b))
             .reverse();
-          if (indexesFiltered.length > 0) {
-            result = userData.get(indexesFiltered[0]);
+          if (indexes.length > 0) {
+            result = userData.get(indexes[0]);
           } else {
             this.init(user);
           }
@@ -15845,23 +15840,34 @@ class MenuCache {
    * and below current level.
    * @param {object} user - The user object.
    * @param {string[]=} position - The position of the menu item in the menu tree.
+   * @param {boolean=} strictly - The flag to delete the data strictly by the position.
    * If the `user` is not defined, the method will do nothing.
    * If the `position` is not defined, the method will do nothing.
    **/
-  clearFrom(user, position) {
+  clearFrom(user, position, strictly = false) {
+    function checkToClear(menuItem, positionString) {
+      let result = menuItem.index.startsWith(positionString);
+      if (!result && Array.isArray(menuItem.submenu) && menuItem.submenu.length > 0) {
+        result = !menuItem.submenu.every((subMenuItem) => !checkToClear(subMenuItem, positionString));
+      }
+      return result;
+    }
     if (isDefined(user?.chatId)) {
       if (Array.isArray(position) && this.#data.has(user.chatId)) {
-        const index = position.join('.'),
+        const positionString = position.join('.'),
           userData = this.#data.get(user.chatId),
-          indexes = this.#indexes.get(user.chatId);
+          indexes = Array.from(userData.keys());
         indexes.forEach((item) => {
-          if (item.startsWith(index)) {
+          if (item.startsWith(positionString)) {
             userData.delete(item);
-            indexes.splice(indexes.indexOf(item), 1);
+          } else if (strictly === false && positionString.startsWith(item)) {
+            const dataItem = userData.get(item);
+            if (checkToClear(dataItem.menuItem, positionString)) {
+              userData.delete(item);
+            }
           }
         });
         this.#data.set(user.chatId, userData);
-        this.#indexes.set(user.chatId, indexes);
       }
     }
   }
