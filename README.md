@@ -45,6 +45,8 @@
           - [Set to](#set-to)
           - [Enable logging and message to user](#enable-logging-and-message-to-user)
         - [Saving the trigger](#saving-the-trigger)
+      - [Trigger in action](#trigger-in-action)
+      - [Triggers log](#triggers-log)
     - [Configure the reports](#configure-the-reports)
       - [Additional function "Environment"](#additional-function-environment)
       - [Additional destinations "Hall" and "Bathroom"](#additional-destinations-hall-and-bathroom)
@@ -468,6 +470,7 @@ And now the alerts history is not empty. It has two alert messages, which are al
 
 ### Configure the triggers
 Users with appropriate rights has possibility not only to configure the alerts, i.e. notifications about changing the values of the `device's` `states`, but also to configure the triggers, i.e. the actions that will be done after the `state` of the `device` will be changed. The triggers can be configured for the `boolean`, `numeric` and `enumerable` states of the `device`. The triggers can be configured for the any `state` of the `device`.
+In example the [Additional function "Environment"](#additional-function-environment) will be used to configure the triggers.
 
 #### Configuring trigger for the temperature sensor
 
@@ -574,6 +577,40 @@ To save the trigger:
 * press the <ins>Back</ins> button to return to the trigger submenu;
 * press the <ins>Apply</ins> button to save the trigger.
 
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Trigger in action
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_in_action_heater_is_on.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_in_action_heater_is_on.png) - Switch on the heater, so the temperature will growing up;
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_in_action_heater_is_triggered_to_off.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_in_action_heater_is_triggered_to_off.png) - After some time temperature are reached the threshold and trigger is activated. The heater is switched off. Two notifications are sent to the user:
+  * the first one - about the trigger activation;
+  * the second one - about the state change of the `device`.
+The latest one is visible in the menu, first one will be visible after other will be acknowledged.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_in_action_heater_trigger_activation_message.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_in_action_heater_trigger_activation_message.png) - The trigger activation message.
+<br clear="left"/><br clear="right"/>
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+#### Triggers log
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_main_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_main_level.png) - The triggers logs - first level.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_second_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_second_level.png) - The triggers logs - second level.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_device_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_device_level.png) - The triggers logs - `device` level.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_states_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_states_level.png) - The triggers logs - `states` level.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_trigger_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_trigger_level.png) - The triggers logs - `trigger` level.
+<br clear="left"/>
+
+* [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_exact_message.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_exact_message.png) - The triggers logs - the exact message.
 <br clear="left"/><br clear="right"/>
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
