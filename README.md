@@ -595,6 +595,8 @@ The latest one is visible in the menu, first one will be visible after other wil
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
 #### Triggers log
+If trigger is configured for the "logging" - the log will be shown in the [Triggers management Menu](#triggers-management-menu) -> <ins>Triggers logs</ins> submenu.
+
 * [<img src="images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_main_level.png" width="200" align="left"/>](images/trigger_temperature_office_sensor_temperature_trigger_triggers_log_main_level.png) - The triggers logs - first level.
 <br clear="left"/>
 
@@ -773,7 +775,7 @@ The point of difference between this two types is that the system level options 
 [<img src="images/menu_configuration_system_level.png" width="200" align="left"/>](images/menu_configuration_system_level.png)
 
 * <ins>List of command to call the menu</ins> - a list of commands that can be used to call the menu. By default, the command is `/menu`.
-* <ins>Maximum buttons count for one screen</ins> - the maximum number of buttons that can be displayed on one screen. By default, it is set to 24.
+* <ins>Maximum buttons count for one screen</ins> - the maximum number of buttons that can be displayed on one screen. By default, it is set to 28.
 * <ins>Menu full refresh interval, sec</ins> - the interval in seconds for a full menu refresh. By default, it is set to 0 seconds, i.e. disabled.
 * <ins>ID and Instance of history adapter</ins> - the ID and instance of the history adapter used to get historical data for the graph. By default, it is set to `history.0`.
 * <ins>Graphs templates folder in eCharts</ins> - the folder in the eCharts adapter where the templates for the graphs are stored. By default, it is set to `AutoTelegramMenu`.
