@@ -122,6 +122,7 @@
 The main idea of this script is to automatically generate a menu for a Telegram bot. The menu is generated based on the object structure in [ioBroker](https://www.iobroker.net/). By assigning objects to appropriate [enums](https://www.iobroker.net/#en/documentation/admin/enums.md), the script can generate the upper and second levels of the menu. The script processes two types of enums for this generation: `Functions` and `Destinations`. The `Function` enum type by default, i.e. initially, is equivalent to the default `Function` enums in `ioBroker`, while the internal `Destination` enum is equivalent to the `Rooms` and `People`. In fact, any `enums` can be assigned to the internal `Functions` or `Destination`.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
 # Features
 As an experienced programmer and document writer, I would suggest modifying the selected text as follows:
 
