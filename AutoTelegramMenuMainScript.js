@@ -71,6 +71,9 @@ if(!Object.hasOwn(RegExp.prototype, 'toJSON')) {
 
 //*** Telegram adapter instance ***//
 let telegramInstance = 0,
+  //*** Telegram adapter configuration items ***//
+  telegramStoreRawRequest = false,
+  telegramSaveFiles = false,
   //*** Commands to interact with an extensions ***//
   extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
   extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
@@ -2961,8 +2964,9 @@ class MenuUsers extends MenuRoles {
    * @returns {object} The user object.
    */
   getUserByName(name) {
-    const usersIds = Object.keys(this.data)
-      .filter((userId) => this.data[userId].firstName === name || this.data[userId].userName === name);
+    const usersIds = Object.keys(this.data).filter(
+      (userId) => this.data[userId].firstName === name || this.data[userId].userName === name,
+    );
     if (usersIds.length > 0) {
       const usersByUserName = usersIds.filter((userId) => this.data[userId].userName === name);
       if (usersByUserName.length > 0) {
@@ -2973,7 +2977,6 @@ class MenuUsers extends MenuRoles {
     }
     return undefined;
   }
-
 
   /**
    * This method return a full user name, as concatenation of First and Last names, or Nick(userName).
@@ -4868,17 +4871,19 @@ function translationsMenuGenerateUpload(user, menuItemToProcess) {
   let subMenuIndex = 0,
     subMenu = [];
   if (isCurrentAccessLevelAllowModify) {
-    subMenuIndex = subMenu.push({
-      index: `${currentIndex}.${subMenuIndex}`,
-      name: translationsItemMenuGet(user, 'TranslationUploadDirectly'),
-      icon: iconItemUpload,
-      group: 'menuTranslationFile',
-      id: doUploadDirectly,
-      command: cmdItemUpload,
-      options: {...options, dataType: dataTypeTranslation, uploadMode: doUploadDirectly},
-      text: translationsUploadMenuItemDetails,
-      submenu: translationsMenuGenerateUploadTranslation,
-    });
+    if (telegramSaveFiles) {
+      subMenuIndex = subMenu.push({
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: translationsItemMenuGet(user, 'TranslationUploadDirectly'),
+        icon: iconItemUpload,
+        group: 'menuTranslationFile',
+        id: doUploadDirectly,
+        command: cmdItemUpload,
+        options: {...options, dataType: dataTypeTranslation, uploadMode: doUploadDirectly},
+        text: translationsUploadMenuItemDetails,
+        submenu: translationsMenuGenerateUploadTranslation,
+      });
+    }
     subMenu.push({
       index: `${currentIndex}.${subMenuIndex}`,
       name: translationsItemMenuGet(user, 'TranslationUploadFromRepo'),
@@ -12758,7 +12763,7 @@ function backupMenuGenerateBackupAndRestore(user, menuItemToProcess) {
           });
         }
       });
-      if (MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0) {
+      if (MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0 && telegramSaveFiles) {
         const index = restoreSubMenu.submenu.length;
         restoreSubMenu.submenu.push({
           index: `${currentIndex}.${subMenuIndex}.${index}`,
@@ -12886,7 +12891,7 @@ async function backupFileRead(backupFileName) {
       }
     };
     if (nodePath.isAbsolute(backupFileName)) {
-      nodeFS.readFile(backupFileName,  { encoding: 'utf8' }, processReadResult);
+      nodeFS.readFile(backupFileName, {encoding: 'utf8'}, processReadResult);
     } else {
       readFile('', backupFileName, processReadResult);
     }
@@ -12945,17 +12950,13 @@ async function backupRestore(user, fileName, restoreItem) {
             if (restoreItem === backupItemDownload) {
               nodeFS.mkdtemp(nodePath.join(nodeOS.tmpdir(), temporaryFolderPrefix), (err, tmpDirectory) => {
                 const tmpFileName = nodePath.join(tmpDirectory, fileName);
-                nodeFS.writeFile(
-                  tmpFileName,
-                  backupData,
-                  (err) => {
-                    if (err) {
-                      warns(`Can't create temporary file '${tmpFileName}'! Error: '${jsonStringify(err)}'.`);
-                    } else {
-                      telegramFileSend(user, tmpFileName);
-                    }
-                  },
-                );
+                nodeFS.writeFile(tmpFileName, backupData, (err) => {
+                  if (err) {
+                    warns(`Can't create temporary file '${tmpFileName}'! Error: '${jsonStringify(err)}'.`);
+                  } else {
+                    telegramFileSend(user, tmpFileName);
+                  }
+                });
               });
             } else {
               let restoreData;
@@ -12981,8 +12982,10 @@ async function backupRestore(user, fileName, restoreItem) {
                   restoreItems.length - 1
               ) {
                 const backupVersion = restoreData.version || '0.0.0';
-                if (versionConvertToNumber(backupVersion) === versionConvertToNumber(mainVersion) ||
-                  versionConvertToNumber(backupVersion) >= versionConvertToNumber(downgradableTo)) {
+                if (
+                  versionConvertToNumber(backupVersion) === versionConvertToNumber(mainVersion) ||
+                  versionConvertToNumber(backupVersion) >= versionConvertToNumber(downgradableTo)
+                ) {
                   let itemsToRestore = [restoreItem];
                   if (restoreItem === backupItemAll) {
                     itemsToRestore = Object.keys(backupRestoreItemsList);
@@ -13030,7 +13033,7 @@ async function backupRestore(user, fileName, restoreItem) {
                         break;
                       }
 
-                      case backupItemAlerts:{
+                      case backupItemAlerts: {
                         if (
                           restoreData.hasOwnProperty(itemToRestore) &&
                           typeof restoreData[itemToRestore] === 'object' &&
@@ -13042,7 +13045,7 @@ async function backupRestore(user, fileName, restoreItem) {
                         break;
                       }
 
-                      case backupItemExtensions:{
+                      case backupItemExtensions: {
                         if (
                           restoreData.hasOwnProperty(itemToRestore) &&
                           typeof restoreData[itemToRestore] === 'object' &&
@@ -14488,7 +14491,8 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
     }
     if (applyMode) {
       if (isValueApplicable || valueCurrent === valueDefault) {
-        const isValuesChanged = (isDefined(valuesPrevious) || isDefined(valuesCurrent)) &&
+        const isValuesChanged =
+          (isDefined(valuesPrevious) || isDefined(valuesCurrent)) &&
           jsonStringify(valuesPrevious) !== jsonStringify(valuesCurrent);
         const isValueChanged = (isDefined(valuePrevious) || isDefined(valueCurrent)) && valuePrevious !== valueCurrent;
         if (isValuesChanged || isValueChanged) {
@@ -21153,6 +21157,10 @@ const telegramQueuesIsWaitingConnection = [],
   telegramLastErrors = new Map(),
   telegramErrorParseRegExp =
     /^telegram.\d\s+\(\d+\)\s+(?<result>Cannot\s+send|Failed)\s+(?<operation>\w+)\s+\[(?<target>chatId|user)\s-\s(?<id>-?\d+|\w+)\]:\s+Error:\s(?<level>\w+?):\s(?<errorInfo>.+?):\s(?<errorDetails>.+)$/, // NOSONAR
+  telegramBasicRequestParseRegExp = /^\[(?<user>.+?)\](?<request>.+)$/,
+  telegramAlertOnRawNotEnabled =
+    `Please enable option "Save original requests for further processing"` +
+    ` in the Telegram Adapter instance "${telegramInstance}"!`,
   telegramCommandSendNewMessage = 'sendMessage',
   telegramCommandEditMessage = 'editMessageText',
   telegramCommandDeleteMessage = 'deleteMessage',
@@ -21160,6 +21168,7 @@ const telegramQueuesIsWaitingConnection = [],
   telegramErrorLevelTelegram = 'ETELEGRAM',
   telegramDelayToSendReTry = 3000,
   telegramDelayToCatchLog = 20,
+  telegramRequestBasicId = `${telegramAdapter}.communicate.request`,
   telegramBotSendRawId = `${telegramAdapter}.communicate.botSendRaw`,
   telegramRequestRawId = `${telegramAdapter}.communicate.requestRaw`,
   telegramRequestPathFile = `${telegramAdapter}.communicate.pathFile`,
@@ -21176,6 +21185,19 @@ function telegramGetAdapterVersion() {
     adapterObject = getObject(adapterObjectId),
     adapterVersionString = adapterObject?.common?.version;
   return versionConvertToNumber(adapterVersionString, 3);
+}
+
+function telegramAdapterGetConfig() {
+  const instanceObjectId = `${prefixSystemAdapters}.telegram.${telegramInstance}`,
+    instanceObject = getObject(instanceObjectId);
+  if (typeof instanceObject?.native === 'object') {
+    if (typeof instanceObject.native.storeRawRequest === 'boolean') {
+      telegramStoreRawRequest = instanceObject.native.storeRawRequest;
+    }
+    if (typeof instanceObject.native.saveFiles === 'boolean') {
+      telegramSaveFiles = instanceObject.native.saveFiles;
+    }
+  }
 }
 
 /**
@@ -21497,6 +21519,24 @@ function telegramActionOnSendToUserRaw(obj) {
   }
 }
 
+function telegramActionOnUserRequestBasic(obj) {
+  if (obj?.state?.val) {
+    const requestParsed = telegramBasicRequestParseRegExp.exec(obj.state.val)?.groups;
+    if (typeof requestParsed === 'object') {
+      const {user, request} = requestParsed;
+      if (typeof user === 'string' && typeof request === 'string') {
+        const menuOpenRequests = configOptions.getOptionValue(cfgMessagesForMenuCall);
+        if (menuOpenRequests.includes(request) || request.startsWith('menu') || request.startsWith('cmd')) {
+          const userObject = usersInMenu.getUserByName(user);
+          if (typeof userObject === 'object') {
+            telegramMessageObjectPush(user, {message: telegramAlertOnRawNotEnabled}, {createNewMessage: true});
+          }
+        }
+      }
+    }
+  }
+}
+
 /**
  * This function used to watch the state `connected` of the Telegram adapter.
  * @param {object} connected - The special object, if called from subscription on changes.
@@ -21517,17 +21557,25 @@ function telegramActionOnConnected(connected) {
   } else {
     telegramIsConnected = false;
   }
+  unsubscribe(telegramRequestBasicId);
   unsubscribe(telegramBotSendRawId);
   unsubscribe(telegramRequestRawId);
   if (telegramIsConnected) {
+    telegramAdapterGetConfig();
     logs(`Telegram adapter is connected!`, true);
-    /** answerRawSubscribe */
-    on({id: telegramBotSendRawId, change: 'ne'}, telegramActionOnSendToUserRaw);
-    /** requestRawSubscribe */
-    on({id: telegramRequestRawId, change: 'ne'}, telegramActionOnUserRequestRaw);
-    if (telegramQueuesIsWaitingConnection.length) {
-      warns(`Going to resend messages for ${telegramQueuesIsWaitingConnection.length} users/chats!`);
-      telegramQueueProcessWaiting();
+    if (telegramStoreRawRequest) {
+      /** answerRawSubscribe */
+      on({id: telegramBotSendRawId, change: 'ne'}, telegramActionOnSendToUserRaw);
+      /** requestRawSubscribe */
+      on({id: telegramRequestRawId, change: 'ne'}, telegramActionOnUserRequestRaw);
+      if (telegramQueuesIsWaitingConnection.length) {
+        warns(`Going to resend messages for ${telegramQueuesIsWaitingConnection.length} users/chats!`);
+        telegramQueueProcessWaiting();
+      }
+    } else {
+      errs(telegramAlertOnRawNotEnabled);
+      /** requestBasicSubscribe */
+      on({id: telegramRequestBasicId, change: 'any'}, telegramActionOnUserRequestBasic);
     }
   }
 }
@@ -22069,6 +22117,8 @@ function autoTelegramMenuInstanceDefaultsLoad() {
  */
 async function autoTelegramMenuInstanceInit() {
   if (defaultsLoaded) {
+    telegramAdapterGetConfig();
+
     configOptions.loadOptionsValues();
     configOptions.subscribeOnOptions();
 

@@ -3,6 +3,7 @@
 # Table of Contents<!-- omit from toc -->
 - [The main idea](#the-main-idea)
 - [Features](#features)
+- [Prerequisites](#prerequisites)
 - [Usage](#usage)
   - [How to call the Menu](#how-to-call-the-menu)
   - [First steps](#first-steps)
@@ -136,6 +137,19 @@ This script also supports more advanced features called `triggers`. Triggers all
 Additionally, the script supports multi-user mode, where each user can have their own alerts and configuration parameters. Access to menu items can be managed by assigning appropriate roles to users. Each role can have a set of access masks to control access to specific "Functions" and "Destinations".
 
 Finally, the script supports `extensions`, which are separate scripts used to generate as single top-level menu items with corresponding submenus as add new buttons or menu attributes to the existing ones. Several extensions are included in the distributive, such as the [ATM Extension AccuWeather](#atm-extension-accuweather), [ATM Extension Scheduler](#atm-extension-scheduler), [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya) and [ATM Extension ZigBee](#atm-extension-zigbee). Each extension is based on a specific ioBroker adapter and provides additional functionality.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+# Prerequisites
+The script requires the following prerequisites:
+* The [Telegram](https://www.telegram.org/) messenger registered for at least one person.
+* The [ioBroker](https://www.iobroker.net/) installed.
+* The [Telegram adapter](https://github.com/iobroker-community-adapters/ioBroker.telegram) installed and configured.
+  * At least one [person has to be configured](https://github.com/iobroker-community-adapters/ioBroker.telegram) to has an access to the appropriate Telegram `adapter`.
+  * Mandatory option is a "Save original requests for further processing" on "Messages" tab - it should be `enabled`. If no - you will receive appropriate error message in log and in response on menu call text.<br>
+  [<img src="images/ioBroker_Telegram_adapter_configuration_RAWRequests.png" width="400"/>](images/ioBroker_Telegram_adapter_configuration_RAWRequests.png)
+  * "Save media files" on "General Settings" tab is required for the direct upload the [Translation](#translations-upload-menu) and [Backup](#backup-manage) files. Quality setting has no matter. <br>
+  [<img src="images/ioBroker_Telegram_adapter_configuration_SaveFiles.png" width="200"/>](images/ioBroker_Telegram_adapter_configuration_SaveFiles.png).
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
