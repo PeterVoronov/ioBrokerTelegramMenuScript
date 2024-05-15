@@ -1,9 +1,9 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0.6
+ * Version: 1.0.7
  * Downgradable To: 1.0.2
  * Created Date: 2024-04-12
- * Last Updated: 2024-04-25
+ * Last Updated: 2024-05-15
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Distributive Type: installer
@@ -245,6 +245,7 @@ function installATMScript() {
                         scriptInfoURL =
                           `${repositoryAPIRoot}/contents/${mainScriptInfo.script}` + `?ref=${tagString}`;
                       defaultsATMData['version'] = version;
+                      defaultsATMData['downgradableTo'] = mainScriptInfo.downgradableTo;
                       log(`Getting ${mainScriptInfo.script} from repo: ${scriptInfoURL}`);
                       httpGetAsyncLocal(scriptInfoURL, {
                         headers: {

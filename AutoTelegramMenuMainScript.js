@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-13
+ * Last Updated: 2024-05-15
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -82,7 +82,8 @@ let telegramInstance = 0,
   //*** Location of source of the script ***//
   mainRepository = 'PeterVoronov/ioBrokerTelegramMenuScript',
   mainTag = '',
-  mainVersion = '';
+  mainVersion = '',
+  downgradableTo = '';
 const githubAPI = 'https://api.github.com/',
   //*** Telegram Auto Menu script instance prefix, folder and Id ***//
   mainPrefix = scriptName.split('.').slice(0, -1).join('.'),
@@ -12857,7 +12858,7 @@ function backupCreate(backupMode) {
   const backupData = {
     [backupItemConfigOptions]: configOptions.getDataForBackup(),
   };
-  const enumerationItemsBackup = {};
+  const enumerationItemsBackup = {version: mainVersion};
   Object.keys(enumerationsList).forEach((dataType) => {
     enumerationItemsBackup[dataType] = {
       enums: enumerationsList[dataType].enums,
@@ -12912,16 +12913,31 @@ async function backupRestore(user, fileName, restoreItem) {
                 );
               });
             } else {
+              let restoreData;
               try {
-                let restoreData;
                 restoreData = jsonParse(backupData);
-                const restoreItems = Object.keys(backupRestoreItemsList);
-                if (
-                  restoreData &&
-                  restoreItems.filter((backupItem) => restoreData.hasOwnProperty(backupItem) && restoreData[backupItem])
-                    .length ===
-                    restoreItems.length - 1
-                ) {
+              } catch (error) {
+                warns(
+                  `Can't parse data from file ${backupFileName}! Error is '${jsonStringify(
+                    error,
+                  )}'.\nData in file is '${backupData}'`,
+                );
+                if (isError(error)) {
+                  reject(error); //NOSONAR
+                } else {
+                  reject(new Error(`Request failed with error: ${error}`));
+                }
+              }
+              const restoreItems = Object.keys(backupRestoreItemsList);
+              if (
+                restoreData &&
+                restoreItems.filter((backupItem) => restoreData.hasOwnProperty(backupItem) && restoreData[backupItem])
+                  .length ===
+                  restoreItems.length - 1
+              ) {
+                const backupVersion = restoreData.version || '0.0.0';
+                if (versionConvertToNumber(backupVersion) === versionConvertToNumber(mainVersion) ||
+                  versionConvertToNumber(backupVersion) >= versionConvertToNumber(downgradableTo)) {
                   let itemsToRestore = [restoreItem];
                   if (restoreItem === backupItemAll) {
                     itemsToRestore = Object.keys(backupRestoreItemsList);
@@ -12999,19 +13015,10 @@ async function backupRestore(user, fileName, restoreItem) {
                   });
                   resolve(true);
                 } else {
-                  throw new Error(`Inconsistent data from file ${backupFileName}!\nData in file is '${backupData}'`);
+                  throw new Error(`Incompatible version of backup ${backupFileName}!\nData in file is '${backupData}'`);
                 }
-              } catch (error) {
-                warns(
-                  `Can't parse data from file ${backupFileName}! Error is '${jsonStringify(
-                    error,
-                  )}'.\nData in file is '${backupData}'`,
-                );
-                if (isError(error)) {
-                  reject(error); //NOSONAR
-                } else {
-                  reject(new Error(`Request failed with error: ${error}`));
-                }
+              } else {
+                throw new Error(`Inconsistent data from file ${backupFileName}!\nData in file is '${backupData}'`);
               }
             }
           } else {
@@ -21958,6 +21965,7 @@ function autoTelegramMenuInstanceDefaultsLoad() {
     extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
     mainRepository = defaultsATM.repository;
     mainTag = defaultsATM.tag;
+    downgradableTo = defaultsATM.downgradableTo;
     mainVersion = defaultsATM.version;
     return true;
   } else {
@@ -22097,10 +22105,10 @@ function adapterGetVersion() {
 /**
  * This function is used to convert adapter version string to the number
  * @param {string} versionString - The version string to convert.
- * @param {number} versionParts - The number of parts in the version string.
+ * @param {number=} versionParts - The number of parts in the version string.
  * @returns {number} The version number.
  **/
-function versionConvertToNumber(versionString, versionParts) {
+function versionConvertToNumber(versionString, versionParts = 3) {
   let version = 0;
   if (typeof versionString === 'string' && versionString.length) {
     const adapterVersionArray = versionString.split('.');
