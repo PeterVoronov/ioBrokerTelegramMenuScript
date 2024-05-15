@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-13
+ * Last Updated: 2024-05-15
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -82,7 +82,8 @@ let telegramInstance = 0,
   //*** Location of source of the script ***//
   mainRepository = 'PeterVoronov/ioBrokerTelegramMenuScript',
   mainTag = '',
-  mainVersion = '';
+  mainVersion = '',
+  downgradableTo = '';
 const githubAPI = 'https://api.github.com/',
   //*** Telegram Auto Menu script instance prefix, folder and Id ***//
   mainPrefix = scriptName.split('.').slice(0, -1).join('.'),
@@ -281,6 +282,7 @@ const cmdPrefix = 'cmd',
   msgError = 'MsgError',
   msgErrorNoResponse = 'MsgErrorNoResponse',
   msgWrongFileOrFormat = 'MsgWrongFileOrFormat',
+  msgWrongVersion = 'MsgWrongVersion',
   msgValueUnacceptable = 'MsgValueUnacceptable',
   msgUnsupportedObjectType = 'MsgUnsupportedObjectType',
   msgValueNotInTheList = 'MsgValueNotInTheList',
@@ -2951,6 +2953,27 @@ class MenuUsers extends MenuRoles {
     }
     return undefined;
   }
+
+  /**
+   * This method returns the user object if the user with appropriate `firstName` or `userName` is exists,
+   * otherwise it returns undefined.
+   * @param {string} name - The name of the user to process.
+   * @returns {object} The user object.
+   */
+  getUserByName(name) {
+    const usersIds = Object.keys(this.data)
+      .filter((userId) => this.data[userId].firstName === name || this.data[userId].userName === name);
+    if (usersIds.length > 0) {
+      const usersByUserName = usersIds.filter((userId) => this.data[userId].userName === name);
+      if (usersByUserName.length > 0) {
+        return this.data[usersByUserName[0]];
+      } else {
+        return this.data[usersIds[0]];
+      }
+    }
+    return undefined;
+  }
+
 
   /**
    * This method return a full user name, as concatenation of First and Last names, or Nick(userName).
@@ -12654,7 +12677,8 @@ function triggersMenuTriggersLogsItemDetails(user, menuItemToProcess) {
 
 //*** Backup - begin ***//
 
-const backupFolder = 'AutoTelegramMenuBackup',
+const backupRootFolder = 'AutoTelegramMenuBackup',
+  backupFolder = nodePath.join(backupRootFolder, mainInstanceId),
   backupPrefix = 'ATMBackup',
   backupModeAuto = 'auto',
   backupModeManual = 'manual',
@@ -12664,12 +12688,15 @@ const backupFolder = 'AutoTelegramMenuBackup',
   backupItemAll = doAll,
   backupItemConfigOptions = 'configOptions',
   backupItemMenuListItems = 'enumerationItems',
-  backupItemAlerts = 'alerts',
+  backupItemAlerts = idAlerts,
+  backupItemExtensions = dataTypeExtension,
+  backupItemDownload = 'download',
   backupRestoreItemsList = {
     [backupItemAll]: doAll,
     [backupItemConfigOptions]: 'configuration',
     [backupItemMenuListItems]: 'functionsDestsReports',
-    [backupItemAlerts]: backupItemAlerts,
+    [backupItemExtensions]: idExtensions,
+    [backupItemAlerts]: 'alertsAndTriggers',
   };
 let _backupScheduleReference;
 
@@ -12731,6 +12758,20 @@ function backupMenuGenerateBackupAndRestore(user, menuItemToProcess) {
           });
         }
       });
+      if (MenuRoles.compareAccessLevels(currentAccessLevel, rolesAccessLevelReadOnly) < 0) {
+        const index = restoreSubMenu.submenu.length;
+        restoreSubMenu.submenu.push({
+          index: `${currentIndex}.${subMenuIndex}.${index}`,
+          name: translationsItemMenuGet(user, 'BackupUploadDirectly'),
+          icon: iconItemUpload,
+          group: 'upload',
+          id: doUploadDirectly,
+          command: cmdItemUpload,
+          options: {dataType: dataTypeBackup, uploadMode: doUploadDirectly, index},
+          // text: translationsUploadMenuItemDetails,
+          submenu: backupMenuGenerateRestore,
+        });
+      }
       subMenuIndex = subMenu.push(restoreSubMenu);
     }
   }
@@ -12746,7 +12787,8 @@ function backupMenuGenerateBackupAndRestore(user, menuItemToProcess) {
  */
 function backupMenuGenerateRestore(user, menuItemToProcess) {
   const currentIndex = typeof menuItemToProcess.index === 'string' ? menuItemToProcess.index : '',
-    {fileName} = menuItemToProcess.options;
+    options = menuItemToProcess.options || {},
+    fileName = options.uploadMode !== doUploadDirectly ? options.fileName : getState(telegramRequestPathFile)?.val;
   let subMenu = [],
     subMenuIndex = 0;
   Object.keys(backupRestoreItemsList).forEach((backupItem) => {
@@ -12759,9 +12801,19 @@ function backupMenuGenerateRestore(user, menuItemToProcess) {
       submenu: [],
     });
   });
-  subMenuIndex = subMenu.push(
-    menuMenuItemGenerateDeleteItem(user, `${currentIndex}`, subMenuIndex, {dataType: dataTypeBackup, fileName}),
-  );
+  if (options.uploadMode !== doUploadDirectly) {
+    subMenuIndex = subMenu.push({
+      index: `${currentIndex}.${subMenuIndex}`,
+      name: `${translationsItemTextGet(user, backupItemDownload)}`,
+      icon: iconItemDownload,
+      command: cmdItemsProcess,
+      options: {dataType: dataTypeBackup, mode: backupModeRestore, fileName, item: backupItemDownload},
+      submenu: [],
+    });
+    subMenu.push(
+      menuMenuItemGenerateDeleteItem(user, `${currentIndex}`, subMenuIndex, {dataType: dataTypeBackup, fileName}),
+    );
+  }
   return subMenu;
 }
 
@@ -12820,7 +12872,7 @@ async function backupFileWrite(backupFileName, backupDataJSON, backupMode) {
  */
 async function backupFileRead(backupFileName) {
   return new Promise((resolve, reject) => {
-    readFile('', backupFileName, (error, data) => {
+    const processReadResult = (error, data) => {
       if (error) {
         warns(`Cant' read backup file ${backupFileName}! Error is '${error}'.`);
         if (isError(error)) {
@@ -12832,7 +12884,12 @@ async function backupFileRead(backupFileName) {
         // NOSONAR // warns(`Backup file ${backupFileName} is created successfully.`);
         resolve(data ? `${data}` : '');
       }
-    });
+    };
+    if (nodePath.isAbsolute(backupFileName)) {
+      nodeFS.readFile(backupFileName,  { encoding: 'utf8' }, processReadResult);
+    } else {
+      readFile('', backupFileName, processReadResult);
+    }
   });
 }
 
@@ -12843,6 +12900,7 @@ async function backupFileRead(backupFileName) {
  */
 function backupCreate(backupMode) {
   const backupData = {
+    version: mainVersion,
     [backupItemConfigOptions]: configOptions.getDataForBackup(),
   };
   const enumerationItemsBackup = {};
@@ -12854,6 +12912,7 @@ function backupCreate(backupMode) {
   });
   backupData[backupItemMenuListItems] = enumerationItemsBackup;
   backupData[backupItemAlerts] = alertsGet();
+  backupData[backupItemExtensions] = extensionsList;
   const backupDataJSON = jsonStringify(backupData, 2);
   const dateNow = formatDate(new Date(), 'YYYY-MM-DD-hh-mm-ss'),
     backupFileName = nodePath.join(backupFolder, `${backupPrefix}-${dateNow}-${backupMode}.json`);
@@ -12871,20 +12930,49 @@ function backupCreate(backupMode) {
 /**
  * This function reads the stored configuration JSON from the server and then
  * replace appropriate configuration items, depending on `restoreItem` value.
+ * @param {string} user - The user object.
  * @param {string} fileName - The file name of the backup file.
  * @param {string=} restoreItem - The selector of the configuration part to restore.
  * @returns {promise} The result promise.
  */
-function backupRestore(fileName, restoreItem) {
+async function backupRestore(user, fileName, restoreItem) {
   return new Promise((resolve, reject) => {
-    const backupFileName = nodePath.join(backupFolder, fileName);
+    const backupFileName = nodePath.isAbsolute(fileName) ? fileName : nodePath.join(backupFolder, fileName);
     if (backupFileMask.test(fileName)) {
       backupFileRead(backupFileName)
         .then((backupData) => {
           if (backupData) {
-            try {
+            if (restoreItem === backupItemDownload) {
+              nodeFS.mkdtemp(nodePath.join(nodeOS.tmpdir(), temporaryFolderPrefix), (err, tmpDirectory) => {
+                const tmpFileName = nodePath.join(tmpDirectory, fileName);
+                nodeFS.writeFile(
+                  tmpFileName,
+                  backupData,
+                  (err) => {
+                    if (err) {
+                      warns(`Can't create temporary file '${tmpFileName}'! Error: '${jsonStringify(err)}'.`);
+                    } else {
+                      telegramFileSend(user, tmpFileName);
+                    }
+                  },
+                );
+              });
+            } else {
               let restoreData;
-              restoreData = jsonParse(backupData);
+              try {
+                restoreData = jsonParse(backupData);
+              } catch (error) {
+                warns(
+                  `Can't parse data from file ${backupFileName}! Error is '${jsonStringify(
+                    error,
+                  )}'.\nData in file is '${backupData}'`,
+                );
+                if (isError(error)) {
+                  reject(error); //NOSONAR
+                } else {
+                  reject(new Error(`Request failed with error: ${error}`));
+                }
+              }
               const restoreItems = Object.keys(backupRestoreItemsList);
               if (
                 restoreData &&
@@ -12892,79 +12980,91 @@ function backupRestore(fileName, restoreItem) {
                   .length ===
                   restoreItems.length - 1
               ) {
-                let itemsToRestore = [restoreItem];
-                if (restoreItem === backupItemAll) {
-                  itemsToRestore = Object.keys(backupRestoreItemsList);
-                  itemsToRestore.shift();
-                }
-                itemsToRestore.forEach((itemToRestore) => {
-                  switch (itemToRestore) {
-                    case backupItemConfigOptions:
-                      if (
-                        restoreData.hasOwnProperty(itemToRestore) &&
-                        typeof restoreData[itemToRestore] === 'object' &&
-                        !Array.isArray(restoreData[itemToRestore])
-                      ) {
-                        configOptions.restoreDataFromBackup(restoreData[backupItemConfigOptions]);
-                        rolesInMenu.refresh();
-                        usersInMenu.refresh();
-                      }
-                      break;
-
-                    case backupItemMenuListItems:
-                      if (
-                        restoreData.hasOwnProperty(itemToRestore) &&
-                        typeof restoreData[itemToRestore] === 'object' &&
-                        !Array.isArray(restoreData[itemToRestore])
-                      ) {
-                        const enumerationItemsBackup = restoreData[itemToRestore];
-                        Object.keys(enumerationsList).forEach((dataType) => {
-                          if (
-                            enumerationItemsBackup.hasOwnProperty(dataType) &&
-                            typeof enumerationItemsBackup[dataType] === 'object' &&
-                            enumerationItemsBackup[dataType].hasOwnProperty('enums') &&
-                            enumerationItemsBackup[dataType].enums &&
-                            enumerationItemsBackup[dataType].hasOwnProperty('list') &&
-                            enumerationItemsBackup[dataType].list
-                          ) {
-                            enumerationsList[dataType].enums = enumerationItemsBackup[dataType].enums;
-                            enumerationsList[dataType].list = enumerationItemsBackup[dataType].list;
-                            enumerationsInit(dataType);
-                            enumerationsSave(dataType);
-                          }
-                        });
-                      }
-                      break;
-
-                    case backupItemAlerts:
-                      if (
-                        restoreData.hasOwnProperty(itemToRestore) &&
-                        typeof restoreData[itemToRestore] === 'object' &&
-                        !Array.isArray(restoreData[itemToRestore])
-                      ) {
-                        alertsStore(restoreData[itemToRestore]);
-                        alertsInit();
-                      }
-                      break;
-
-                    default:
-                      break;
+                const backupVersion = restoreData.version || '0.0.0';
+                if (versionConvertToNumber(backupVersion) === versionConvertToNumber(mainVersion) ||
+                  versionConvertToNumber(backupVersion) >= versionConvertToNumber(downgradableTo)) {
+                  let itemsToRestore = [restoreItem];
+                  if (restoreItem === backupItemAll) {
+                    itemsToRestore = Object.keys(backupRestoreItemsList);
+                    itemsToRestore.shift();
                   }
-                });
-                resolve(true);
+                  itemsToRestore = [];
+                  itemsToRestore.forEach((itemToRestore) => {
+                    switch (itemToRestore) {
+                      case backupItemConfigOptions: {
+                        if (
+                          restoreData.hasOwnProperty(itemToRestore) &&
+                          typeof restoreData[itemToRestore] === 'object' &&
+                          !Array.isArray(restoreData[itemToRestore])
+                        ) {
+                          configOptions.restoreDataFromBackup(restoreData[backupItemConfigOptions]);
+                          rolesInMenu.refresh();
+                          usersInMenu.refresh();
+                        }
+                        break;
+                      }
+
+                      case backupItemMenuListItems: {
+                        if (
+                          restoreData.hasOwnProperty(itemToRestore) &&
+                          typeof restoreData[itemToRestore] === 'object' &&
+                          !Array.isArray(restoreData[itemToRestore])
+                        ) {
+                          const enumerationItemsBackup = restoreData[itemToRestore];
+                          Object.keys(enumerationsList).forEach((dataType) => {
+                            if (
+                              enumerationItemsBackup.hasOwnProperty(dataType) &&
+                              typeof enumerationItemsBackup[dataType] === 'object' &&
+                              enumerationItemsBackup[dataType].hasOwnProperty('enums') &&
+                              enumerationItemsBackup[dataType].enums &&
+                              enumerationItemsBackup[dataType].hasOwnProperty('list') &&
+                              enumerationItemsBackup[dataType].list
+                            ) {
+                              enumerationsList[dataType].enums = enumerationItemsBackup[dataType].enums;
+                              enumerationsList[dataType].list = enumerationItemsBackup[dataType].list;
+                              enumerationsInit(dataType);
+                              enumerationsSave(dataType);
+                            }
+                          });
+                        }
+                        break;
+                      }
+
+                      case backupItemAlerts:{
+                        if (
+                          restoreData.hasOwnProperty(itemToRestore) &&
+                          typeof restoreData[itemToRestore] === 'object' &&
+                          !Array.isArray(restoreData[itemToRestore])
+                        ) {
+                          alertsStore(restoreData[itemToRestore]);
+                          alertsInit();
+                        }
+                        break;
+                      }
+
+                      case backupItemExtensions:{
+                        if (
+                          restoreData.hasOwnProperty(itemToRestore) &&
+                          typeof restoreData[itemToRestore] === 'object' &&
+                          !Array.isArray(restoreData[itemToRestore])
+                        ) {
+                          extensionsList = restoreData[itemToRestore];
+                          extensionsSave();
+                        }
+                        break;
+                      }
+
+                      default: {
+                        break;
+                      }
+                    }
+                  });
+                  resolve(true);
+                } else {
+                  throw new Error(`Incompatible version of backup ${backupFileName}!\nData in file is '${backupData}'`);
+                }
               } else {
                 throw new Error(`Inconsistent data from file ${backupFileName}!\nData in file is '${backupData}'`);
-              }
-            } catch (error) {
-              warns(
-                `Can't parse data from file ${backupFileName}! Error is '${jsonStringify(
-                  error,
-                )}'.\nData in file is '${backupData}'`,
-              );
-              if (isError(error)) {
-                reject(error); //NOSONAR
-              } else {
-                reject(new Error(`Request failed with error: ${error}`));
               }
             }
           } else {
@@ -13020,8 +13120,10 @@ function backupGetFolderList() {
     const backupDir = nodePath.join(
       currentDir.replace(adapterSubPath, nodePath.join('iobroker-data', 'files', '0_userdata.0', backupFolder)),
     );
-    const listOfBackups = nodeFS.readdirSync(backupDir);
-    result = listOfBackups.filter((fileName) => backupFileMask.test(fileName)).sort((a, b) => a.localeCompare(b));
+    if (nodeFS.existsSync(backupDir) && nodeFS.lstatSync(backupDir).isDirectory()) {
+      const listOfBackups = nodeFS.readdirSync(backupDir);
+      result = listOfBackups.filter((fileName) => backupFileMask.test(fileName)).sort((a, b) => a.localeCompare(b));
+    }
   }
   return result;
 }
@@ -17090,6 +17192,15 @@ async function commandsUserInputProcess(user, userInputValue) {
               break;
             }
 
+            case dataTypeBackup: {
+              if (commandOptions.fileSize > 0) {
+                menuPositionCurrent.push(commandOptions.index);
+              } else {
+                telegramMessageWrongFileOrFormat(user);
+              }
+              break;
+            }
+
             default: {
               break;
             }
@@ -19061,7 +19172,7 @@ async function commandsUserInputProcess(user, userInputValue) {
 
       case cmdItemUpload: {
         switch (commandOptions.dataType) {
-          case dataTypeTranslation:
+          case dataTypeTranslation: {
             switch (commandOptions.uploadMode) {
               case doUploadDirectly: {
                 cachedValueSet(user, cachedIsWaitForInput, userInputToProcess);
@@ -19126,9 +19237,26 @@ async function commandsUserInputProcess(user, userInputValue) {
               }
             }
             break;
+          }
 
-          default:
+          case dataTypeBackup: {
+            cachedValueSet(user, cachedIsWaitForInput, userInputToProcess);
+            telegramMessageObjectPush(
+              user,
+              {message: translationsItemTextGet(user, 'UploadBackupFile')},
+              {
+                clearBefore: false,
+                clearUserMessage: false,
+                createNewMessage: false,
+                isSilent: false,
+              },
+            );
             break;
+          }
+
+          default: {
+            break;
+          }
         }
         menuPositionCurrent = undefined;
         break;
@@ -20051,14 +20179,24 @@ async function commandsUserInputProcess(user, userInputValue) {
 
               case backupModeRestore: {
                 menuPositionCurrent = undefined;
-                backupRestore(commandOptions.fileName, commandOptions.item)
+                backupRestore(user, commandOptions.fileName, commandOptions.item)
                   .then(() => {
                     telegramMessageSuccess(user);
                     const currentMenuPosition = cachedValueGet(user, cachedMenuItem);
                     if (commandOptions.item === backupItemAll) currentMenuPosition.splice(-1);
                     menuMenuDraw(user, currentMenuPosition);
                   })
-                  .catch(() => telegramMessageError(user));
+                  .catch((error) => {
+                    const errorMessage = `${error}`;
+                    warns(errorMessage);
+                    if (errorMessage.includes('Incompatible version')) {
+                      telegramMessageWrongVersion(user);
+                    } else if (errorMessage.includes('file')) {
+                      telegramMessageWrongFileOrFormat(user);
+                    } else {
+                      telegramMessageError(user);
+                    }
+                  });
                 break;
               }
 
@@ -20988,6 +21126,15 @@ function telegramMessageWrongFileOrFormat(user, showAlert = false) {
 }
 
 /**
+ * This function sends pop-up message with the wrong file or format text.
+ * @param {object} user - The user object.
+ * @param {boolean=} showAlert - The show alert attribute.
+ **/
+function telegramMessageWrongVersion(user, showAlert = false) {
+  telegramMessageDisplayPopUp(user, translationsItemTextGet(user, msgWrongVersion), showAlert);
+}
+
+/**
  * This function sends pop-up message with the value unacceptable text.
  * @param {object} user - The user object.
  * @param {boolean=} showAlert - The show alert attribute.
@@ -21909,6 +22056,7 @@ function autoTelegramMenuInstanceDefaultsLoad() {
     extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
     mainRepository = defaultsATM.repository;
     mainTag = defaultsATM.tag;
+    downgradableTo = defaultsATM.downgradableTo;
     mainVersion = defaultsATM.version;
     return true;
   } else {
@@ -22048,10 +22196,10 @@ function adapterGetVersion() {
 /**
  * This function is used to convert adapter version string to the number
  * @param {string} versionString - The version string to convert.
- * @param {number} versionParts - The number of parts in the version string.
+ * @param {number=} versionParts - The number of parts in the version string.
  * @returns {number} The version number.
  **/
-function versionConvertToNumber(versionString, versionParts) {
+function versionConvertToNumber(versionString, versionParts = 3) {
   let version = 0;
   if (typeof versionString === 'string' && versionString.length) {
     const adapterVersionArray = versionString.split('.');
