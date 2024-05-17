@@ -1,9 +1,9 @@
 /**
  * Script Name: ATM Installer
- * Version: 1.0.7
- * Downgradable To: 1.0.2
+ * Version: 1.0.8
+ * Downgradable To: 1.0.8
  * Created Date: 2024-04-12
- * Last Updated: 2024-05-15
+ * Last Updated: 2024-05-17
  * Author: Peter Voronov
  * Type: Installer for Auto Telegram Menu script.
  * Distributive Type: installer
@@ -160,8 +160,8 @@ function installATMScript() {
       telegramInstance: telegramInstance,
       extensionsInitCommand: `ATM_${instanceOfATM}_ExtensionsInit`,
       extensionsRegisterCommand: `ATM_${instanceOfATM}_ExtensionsRegister`,
-      extensionsGetCachedStateCommand: `ATM_${instanceOfATM}_ExtensionsGetCachedState`,
-      extensionsSetCachedStateCommand: `ATM_${instanceOfATM}_ExtensionsSetCachedState`,
+      extensionsGetVariableCommand: `ATM_${instanceOfATM}_ExtensionsGetVariable`,
+      extensionsSetVariableCommand: `ATM_${instanceOfATM}_ExtensionsSetVariable`,
       extensionsSendFileCommand: `ATM_${instanceOfATM}_ExtensionsSendFile`,
       extensionsSendImageCommand: `ATM_${instanceOfATM}_ExtensionsSendImage`,
       extensionsSendAlertToTelegramCommand: `ATM_${instanceOfATM}_ExtensionsSendAlertToTelegram`,
