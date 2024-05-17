@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-15
+ * Last Updated: 2024-05-17
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -77,8 +77,8 @@ let telegramInstance = 0,
   //*** Commands to interact with an extensions ***//
   extensionsInitCommand = 'autoTelegramMenuExtensionsInit',
   extensionsRegisterCommand = 'autoTelegramMenuExtensionsRegister',
-  extensionsGetCachedStateCommand = 'autoTelegramMenuExtensionsGetCachedState',
-  extensionsSetCachedStateCommand = 'autoTelegramMenuExtensionsSetCachedState',
+  extensionsGetVariableCommand = 'autoTelegramMenuExtensionsGetVariable',
+  extensionsSetVariableCommand = 'autoTelegramMenuExtensionsSetVariable',
   extensionsSendFileCommand = 'autoTelegramMenuExtensionsSendFile',
   extensionsSendImageCommand = 'autoTelegramMenuExtensionsSendImage',
   extensionsSendAlertToTelegramCommand = 'autoTelegramMenuExtensionsSendAlertToTelegram',
@@ -140,7 +140,7 @@ const cmdPrefix = 'cmd',
   prefixCacheStates = `${prefixPrimary}.cache`,
   prefixCacheStatesCommon = `${prefixCacheStates}.common`,
   prefixExtensionId = 'ext',
-  prefixExternalStates = 'external',
+  prefixExtensionVariable = 'extensions-data',
   prefixEnums = 'enum',
   prefixSystemAdapters = 'system.adapter',
   //*** Bot message identification stamp ***//
@@ -4919,7 +4919,9 @@ const cachedIsWaitForInput = 'isWaitForInput',
 /**
  * The attributes list for the appropriate ioBroker states (to store the cache items).
  */
-const statesCommonAttributes = {
+const statesTypes = ['boolean', 'number', 'string'],
+  defaultStateCommonAttributes = {name: '', type:'', read: true, write: true, role: ''},
+  statesCommonAttributes = {
   [cachedBotSendMessageId]: {
     name: 'Message ID of last sent message by the bot',
     type: 'number',
@@ -4947,7 +4949,6 @@ const statesCommonAttributes = {
   },
   [cachedMode]: {name: 'Current user mode', type: 'number', read: true, write: true, role: 'number'},
   enumerationItems: {name: 'List of Items for menu', type: 'json', read: true, write: true, role: 'json'},
-  [prefixExternalStates]: {name: 'External state', type: 'json', read: true, write: true, role: 'json'},
   [cachedSentImages]: {name: 'List of sent images', type: 'json', read: true, write: true, role: 'json'},
 };
 const cachedValuesMap = new Map();
@@ -4972,7 +4973,7 @@ function cachedGetValueId(user, valueId) {
 function cachedValueExists(user, valueId) {
   const id = cachedGetValueId(user, valueId);
   if (id) {
-    if (valueId.startsWith(prefixExternalStates)) valueId = prefixExternalStates;
+    if (valueId.startsWith(prefixExtensionVariable)) valueId = prefixExtensionVariable;
     return cachedValuesMap.has(id) || (statesCommonAttributes.hasOwnProperty(valueId) && existsState(id));
   }
   return false;
@@ -4981,23 +4982,26 @@ function cachedValueExists(user, valueId) {
 /**
  * This function returns a value for the appropriate cached value Id.
  * @param {object} user - The user object.
- * @param {string} valueId - The Id of cached value.
+ * @param {string|object} valueId - The Id of cached value.
  * @param {boolean=} getLastChange - The selector, to define an output. If true - will
  * return an array with value and lastChange timestamp of it.
  * @returns {any|[any, number]}
  */
 function cachedValueGet(user, valueId, getLastChange = false) {
-  const id = cachedGetValueId(user, valueId);
+  const valueFullId = typeof valueId === 'string' ? valueId : valueId.id,
+    id = cachedGetValueId(user, valueFullId);
   let value, lastChange;
   if (id) {
-    if (valueId.startsWith(prefixExternalStates)) valueId = prefixExternalStates;
-    if (cachedValuesMap.has(id) === false && statesCommonAttributes.hasOwnProperty(valueId)) {
+    const commonAttributes = statesCommonAttributes[valueFullId] ||
+      {type: statesTypes.includes(valueId?.type) ? valueId.type : 'json'};
+    if (cachedValuesMap.has(id) === false &&
+      (typeof commonAttributes.type === 'string' || typeof valueId?.type === 'string')) {
       if (existsState(id)) {
         const currentState = getState(id);
         if (typeof currentState === 'object') {
           let cachedVal = currentState.val;
           lastChange = currentState.lc;
-          if (statesCommonAttributes[valueId].type === 'json' && cachedVal.length > 0) {
+          if (commonAttributes.type === 'json' && cachedVal.length > 0) {
             try {
               cachedVal = jsonParse(cachedVal);
             } catch (err) {
@@ -5041,32 +5045,50 @@ function cachedGetValueAndCheckItIfOld(user, valueId, cachedValueMaxAge) {
 /**
  * This function sets a value for the appropriate cached value Id.
  * @param {object} user - The user object.
- * @param {string} valueId - The Id of cached value.
- * @param {any} value - The value to set.
+ * @param {string|object} valueId - The Id of cached value.
+ * @param {any} valueInput - The value to set.
  */
-function cachedValueSet(user, valueId, value) {
-  const id = cachedGetValueId(user, valueId);
+function cachedValueSet(user, valueId, valueInput) {
+  const valueFullId = typeof valueId === 'string' ? valueId : valueId.id,
+    id = cachedGetValueId(user, valueFullId);
+  let value = valueInput;
   if (id) {
     const currentValue = cachedValuesMap.has(id) ? cachedValuesMap.get(id) : undefined;
     if (!isDefined(currentValue) || jsonStringify(currentValue) !== jsonStringify(value)) {
       cachedValuesMap.set(id, {value, lastChange: new Date().valueOf()});
-      const common = {};
-      if (valueId.startsWith(prefixExternalStates)) {
-        common.name = `${statesCommonAttributes[prefixExternalStates].name} ${valueId}`;
-        valueId = prefixExternalStates;
+      let commonAttributes = statesCommonAttributes[valueFullId] || {...defaultStateCommonAttributes};
+      if (typeof valueId === 'object') {
+        commonAttributes.name = `Variable ${valueId.variableId} for extension ${valueId.extensionId}`;
+        commonAttributes.role = 'variable';
       }
-      if (statesCommonAttributes.hasOwnProperty(valueId)) {
-        if (typeof value !== 'string') {
-          if (statesCommonAttributes[valueId].type === 'string') {
-            value = `${value}`;
-          } else if (statesCommonAttributes[valueId].type === 'json') {
+      if (typeof commonAttributes?.name === 'string') {
+        const valueType = typeof value;
+        if (commonAttributes.type.length > 0) {
+          if (valueType !== commonAttributes.type) {
+            if (commonAttributes.type === 'string') {
+              value = `${value}`;
+            } else if (commonAttributes.type === 'json') {
+              value = jsonStringify(value);
+            } else {
+              value = undefined;
+            }
+          }
+        } else if (valueId?.type === valueType) {
+          if (statesTypes.includes(valueId.type)) {
+            commonAttributes.type = valueId.type;
+          } else {
+            commonAttributes.type = 'json';
             value = jsonStringify(value);
           }
-        }
-        if (existsState(id)) {
-          setState(id, value, true);
         } else {
-          createState(id, value, {...statesCommonAttributes[valueId], ...common});
+          value = undefined;
+        }
+        if (value !== undefined) {
+          if (existsState(id)) {
+            setState(id, value, true);
+          } else {
+            createState(id, value, {...commonAttributes});
+          }
         }
       }
     }
@@ -5091,35 +5113,6 @@ function cachedValueDelete(user, valueId) {
   }
 }
 
-/**
- * Make getting the cached values available for an External Scripts. This
- * function will listen on the messages with Id equal to the
- * `autoTelegramMenuExtensionsGetCachedState`.
- * @param {any} data
- * @param {function} callback
- */
-function cachedActionOnGetCachedState(data, callback) {
-  const {user, valueId} = data;
-  const value = cachedValueGet(user, `${prefixExternalStates}${valueId}`);
-  if (!isDefined(value)) {
-    callback(null);
-  } else {
-    callback(value);
-  }
-}
-
-/**
- * Make setting the cached values available for an External Scripts. This
- * function will listen on the messages with Id equal to the
- * `autoTelegramMenuExtensionsSetCachedState`.
- * @param {any} data
- * @param {function} callback
- */
-function cachedActionOnSetCachedState(data, callback) {
-  const {user, valueId, value} = data;
-  cachedValueSet(user, `${prefixExternalStates}${valueId}`, value);
-  callback(true);
-}
 
 /**
  * This function stores the pair of menu index and cached value Id, which will
@@ -5745,6 +5738,73 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
   }
   return `${menuMenuItemDetailsPrintFixedLengthLines(user, extensionAttributesArray)}`;
 }
+
+/**
+ * This function generates an object which identifies `extension` variable
+ * @param {string} extensionId - The Id of the extension.
+ * @param {string} variableId - The Id of the variable.
+ * @returns {object} The object with `extensionId`, `variableId` and `type` properties.
+ */
+function extensionsMakeVariableObject(extensionId, variableId) {
+  let variable;
+  const extension = extensionsList[extensionId];
+  if (typeof extension === 'object' && typeof extension.options?.variables?.[variableId]?.type === 'string') {
+    variable = {
+      id: [prefixExtensionVariable, extensionId, variableId].join('.'),
+      extensionId,
+      variableId,
+      type: extension.options.variables[variableId].type,
+    };
+  }
+  return variable;
+}
+
+
+/**
+ * This function tried to get appropriate `extension` variable.
+ * @param {object} user - The user object.
+ * @param {string} extensionId - The Id of the extension.
+ * @param {string} variableId - The Id of the variable.
+ * @returns {any} The value of the variable.
+ */
+function extensionsGetVariableInternally(user, extensionId, variableId) {
+  const variable = extensionsMakeVariableObject(extensionId, variableId);
+  if (typeof variable === 'object') {
+    return cachedValueGet(user, variable);
+  } else {
+    return undefined;
+  }
+}
+
+/**
+ * Allow to `extensions` to set and get any variable.
+ * This function will be used to react on the messages with Id equal to the `autoTelegramMenuExtensionsGetVariable`.
+ * @param {any} data
+ * @param {function} callback
+ */
+function extensionsGetVariable(data, callback) {
+  const {user, extensionId, variableId} = data;
+  callback(extensionsGetVariableInternally(user, extensionId, variableId));
+}
+
+/**
+ * Allow to `extensions` to set and get any variable.
+ * This function will be used to react on the messages with Id equal to the `autoTelegramMenuExtensionsSetVariable`.
+ * @param {any} data
+ * @param {function} callback
+ */
+function extensionsSetVariable(data, callback) {
+  const {user, extensionId, variableId, value} = data,
+    variable = extensionsMakeVariableObject(extensionId, variableId);
+  if (typeof variable === 'object') {
+    cachedValueSet(user, variable, value);
+    callback(true);
+  } else {
+    callback(false);
+  }
+
+}
+
 
 //*** Extensions - end ***//
 
@@ -16074,6 +16134,12 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             data.options.valueOptions.externalValueInterim = interimValues[externalValueId];
             data.options.valueOptions.externalValueId = externalValueId;
           }
+          const variables = extension?.options?.variables;
+          if (typeof variables === 'object' && Object.keys(variables).length > 0) {
+            Object.keys(variables).forEach(variableId => {
+              data.variables[variableId] = extensionsGetVariableInternally(user, extensionId, variableId);
+            });
+          }
         }
         messageTo(
           `${mainInstanceId}_${extensionMenuId}`,
@@ -22097,8 +22163,8 @@ function autoTelegramMenuInstanceDefaultsLoad() {
     telegramInstance = defaultsATM.telegramInstance;
     extensionsInitCommand = defaultsATM.extensionsInitCommand;
     extensionsRegisterCommand = defaultsATM.extensionsRegisterCommand;
-    extensionsGetCachedStateCommand = defaultsATM.extensionsGetCachedStateCommand;
-    extensionsSetCachedStateCommand = defaultsATM.extensionsSetCachedStateCommand;
+    extensionsGetVariableCommand = defaultsATM.extensionsGetVariableCommand;
+    extensionsSetVariableCommand = defaultsATM.extensionsSetVariableCommand;
     extensionsSendFileCommand = defaultsATM.extensionsSendFileCommand;
     extensionsSendImageCommand = defaultsATM.extensionsSendImageCommand;
     extensionsSendAlertToTelegramCommand = defaultsATM.extensionsSendAlertToTelegramCommand;
@@ -22147,8 +22213,8 @@ async function autoTelegramMenuInstanceInit() {
       usersInMenu.refresh();
     });
     /** Cached states */
-    onMessage(extensionsGetCachedStateCommand, cachedActionOnGetCachedState); // 4
-    onMessage(extensionsSetCachedStateCommand, cachedActionOnSetCachedState); // 5
+    onMessage(extensionsGetVariableCommand, extensionsGetVariable); // 4
+    onMessage(extensionsSetVariableCommand, extensionsSetVariable); // 5
 
     /** send File or Image */
     onMessage(extensionsSendFileCommand, telegramActionOnFileSendCommand);
