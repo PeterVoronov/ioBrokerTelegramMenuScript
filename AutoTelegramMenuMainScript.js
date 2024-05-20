@@ -3548,7 +3548,7 @@ function translationsProcessLanguageUpdate(user, translationInfo, translationUpd
       case 'overwrite':
       case 'enrich': {
         Object.keys(translationInputPart).forEach((translationKey) => {
-          if (translationCurrentPart.hasOwnProperty(translationKey)) {
+          if (translationCurrentPart?.hasOwnProperty(translationKey)) {
             if (
               typeof translationCurrentPart[translationKey] === 'object' &&
               typeof translationInputPart[translationKey] === 'object'
@@ -4102,7 +4102,12 @@ function translationsCheckAndCacheUploadedFile(
       ) {
         let inputTranslation = noTranslationObject ? nodeFS.readFileSync(translationFileFullPath) : translationObject;
         try {
-          inputTranslation = typeof inputTranslation === 'string' ? jsonParse(inputTranslation) : inputTranslation;
+          if (typeof inputTranslation === 'string') {
+            inputTranslation = jsonParse(inputTranslation);
+          // @ts-ignore
+          } else if (inputTranslation instanceof Buffer) {
+            inputTranslation = jsonParse(inputTranslation.toString());
+          }
           const currentLanguage = translationsValidateLanguageId(inputTranslation.language);
           translationFileName = translationFileName || `locale_${currentLanguage}.json`;
           if (
@@ -17305,9 +17310,9 @@ async function commandsUserInputProcess(user, userInputValue) {
               if (isTranslationFileOk) {
                 menuPositionCurrent.push(
                   // @ts-ignore
-                  isNaN(commandOptions.translationPart)
-                    ? commandOptions.translationPart
-                    : Number(commandOptions.translationPart),
+                  isNaN(commandOptions.uploadMode)
+                    ? commandOptions.uploadMode
+                    : Number(commandOptions.uploadMode),
                 );
               } else {
                 telegramMessageWrongFileOrFormat(user);
@@ -19259,7 +19264,9 @@ async function commandsUserInputProcess(user, userInputValue) {
                   if (typeof currentTranslation[translationPart][extensionId] === 'object') {
                     currentTranslation = {
                       [translationPart]: {
-                        [extensionId]: currentTranslation[translationPart][extensionId],
+                        [extensionId]: {
+                          translations: currentTranslation[translationPart][extensionId],
+                        },
                       },
                     };
                   } else {
@@ -22981,7 +22988,7 @@ function JSONReplacer(_key, value) {
 }
 
 /**
- * The reviver function, to convert JSON to the Map object.
+ * The reviver function, to convert JSON to the javascript object.
  * @param {any} _key - The key(name) of the object, to be revived.
  * @param {any} value - The value of the object, to be revived.
  * @returns {any} The result of revive.
