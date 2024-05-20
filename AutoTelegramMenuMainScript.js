@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-17
+ * Last Updated: 2024-05-20
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -4920,48 +4920,60 @@ const cachedIsWaitForInput = 'isWaitForInput',
  * The attributes list for the appropriate ioBroker states (to store the cache items).
  */
 const statesTypes = ['boolean', 'number', 'string'],
-  defaultStateCommonAttributes = {name: '', type:'', read: true, write: true, role: ''},
+  defaultStateCommonAttributes = {name: '', type: '', read: true, write: true, role: ''},
   statesCommonAttributes = {
-  [cachedBotSendMessageId]: {
-    name: 'Message ID of last sent message by the bot',
-    type: 'number',
-    read: true,
-    write: true,
-    role: 'id',
-  },
-  [cachedMessageId]: {name: 'Message ID of last received request', type: 'number', read: true, write: true, role: 'id'},
-  [cachedUser]: {name: 'user data as json', type: 'json', read: true, write: true, role: 'object'},
-  [cachedMenuOn]: {name: 'Is menu shown to the user', type: 'boolean', read: true, write: true, role: 'state'},
-  [cachedMenuItem]: {name: 'Last menu item shown to the user', type: 'json', read: true, write: true, role: 'json'},
-  [cachedLastMessage]: {
-    name: 'Last menu message sent to the user',
-    type: 'string',
-    read: true,
-    write: true,
-    role: 'text',
-  },
-  [cachedCurrentState]: {
-    name: 'State currently processed in Menu',
-    type: 'string',
-    read: true,
-    write: true,
-    role: 'id',
-  },
-  [cachedMode]: {name: 'Current user mode', type: 'number', read: true, write: true, role: 'number'},
-  enumerationItems: {name: 'List of Items for menu', type: 'json', read: true, write: true, role: 'json'},
-  [cachedSentImages]: {name: 'List of sent images', type: 'json', read: true, write: true, role: 'json'},
-};
+    [cachedBotSendMessageId]: {
+      name: 'Message ID of last sent message by the bot',
+      type: 'number',
+      read: true,
+      write: true,
+      role: 'id',
+    },
+    [cachedMessageId]: {
+      name: 'Message ID of last received request',
+      type: 'number',
+      read: true,
+      write: true,
+      role: 'id',
+    },
+    [cachedUser]: {name: 'user data as json', type: 'json', read: true, write: true, role: 'object'},
+    [cachedMenuOn]: {name: 'Is menu shown to the user', type: 'boolean', read: true, write: true, role: 'state'},
+    [cachedMenuItem]: {name: 'Last menu item shown to the user', type: 'json', read: true, write: true, role: 'json'},
+    [cachedLastMessage]: {
+      name: 'Last menu message sent to the user',
+      type: 'string',
+      read: true,
+      write: true,
+      role: 'text',
+    },
+    [cachedCurrentState]: {
+      name: 'State currently processed in Menu',
+      type: 'string',
+      read: true,
+      write: true,
+      role: 'id',
+    },
+    [cachedMode]: {name: 'Current user mode', type: 'number', read: true, write: true, role: 'number'},
+    enumerationItems: {name: 'List of Items for menu', type: 'json', read: true, write: true, role: 'json'},
+    [cachedSentImages]: {name: 'List of sent images', type: 'json', read: true, write: true, role: 'json'},
+  };
 const cachedValuesMap = new Map();
 
 /**
  * This function returns an ioBroker `state Id` for appropriate cached `value Id`.
  * @param {object} user - The user object.
- * @param {string} valueId - The Id of cached value.
+ * @param {string|object} valueId - The Id of cached value.
  * @returns {string} The Id of ioBroker state.
  */
 function cachedGetValueId(user, valueId) {
-  if (typeof user === 'string' && user === cachedCommonId) user = {chatId: user};
-  return user?.chatId ? `${prefixCacheStates}.${user.chatId}.${valueId}` : '';
+  let result = '';
+  if (typeof valueId === 'string') {
+    if (typeof user === 'string' && user === cachedCommonId) user = {chatId: user};
+    result = user?.chatId ? `${prefixCacheStates}.${user.chatId}.${valueId}` : '';
+  } else if (typeof valueId === 'object' && typeof valueId.id === 'string') {
+    result = `${prefixPrimary}.${valueId.id}`;
+  }
+  return result;
 }
 
 /**
@@ -4989,13 +5001,17 @@ function cachedValueExists(user, valueId) {
  */
 function cachedValueGet(user, valueId, getLastChange = false) {
   const valueFullId = typeof valueId === 'string' ? valueId : valueId.id,
-    id = cachedGetValueId(user, valueFullId);
+    id = cachedGetValueId(user, valueId);
   let value, lastChange;
   if (id) {
-    const commonAttributes = statesCommonAttributes[valueFullId] ||
-      {type: statesTypes.includes(valueId?.type) ? valueId.type : 'json'};
-    if (cachedValuesMap.has(id) === false &&
-      (typeof commonAttributes.type === 'string' || typeof valueId?.type === 'string')) {
+    const commonAttributes = statesCommonAttributes[valueFullId] || {
+      type: statesTypes.includes(valueId?.type) ? valueId.type : 'json',
+    };
+    if (
+      cachedValuesMap.has(id) === false &&
+      valueId?.cacheOnly !== true &&
+      (typeof commonAttributes.type === 'string' || typeof valueId?.type === 'string')
+    ) {
       if (existsState(id)) {
         const currentState = getState(id);
         if (typeof currentState === 'object') {
@@ -5050,18 +5066,18 @@ function cachedGetValueAndCheckItIfOld(user, valueId, cachedValueMaxAge) {
  */
 function cachedValueSet(user, valueId, valueInput) {
   const valueFullId = typeof valueId === 'string' ? valueId : valueId.id,
-    id = cachedGetValueId(user, valueFullId);
+    id = cachedGetValueId(user, valueId);
   let value = valueInput;
   if (id) {
     const currentValue = cachedValuesMap.has(id) ? cachedValuesMap.get(id) : undefined;
     if (!isDefined(currentValue) || jsonStringify(currentValue) !== jsonStringify(value)) {
       cachedValuesMap.set(id, {value, lastChange: new Date().valueOf()});
       let commonAttributes = statesCommonAttributes[valueFullId] || {...defaultStateCommonAttributes};
-      if (typeof valueId === 'object') {
+      if (typeof valueId === 'object' && valueId?.cacheOnly !== true) {
         commonAttributes.name = `Variable ${valueId.variableId} for extension ${valueId.extensionId}`;
         commonAttributes.role = 'variable';
       }
-      if (typeof commonAttributes?.name === 'string') {
+      if (typeof commonAttributes?.name === 'string' && commonAttributes.name.length > 0) {
         const valueType = typeof value;
         if (commonAttributes.type.length > 0) {
           if (valueType !== commonAttributes.type) {
@@ -5069,19 +5085,17 @@ function cachedValueSet(user, valueId, valueInput) {
               value = `${value}`;
             } else if (commonAttributes.type === 'json') {
               value = jsonStringify(value);
+            } else if (valueType === 'string' && isNaN(value) && commonAttributes.type === 'number') {
+              value = Number(value);
             } else {
               value = undefined;
             }
           }
-        } else if (valueId?.type === valueType) {
-          if (statesTypes.includes(valueId.type)) {
-            commonAttributes.type = valueId.type;
-          } else {
-            commonAttributes.type = 'json';
-            value = jsonStringify(value);
-          }
+        } else if (statesTypes.includes(valueId.type)) {
+          commonAttributes.type = valueId.type;
         } else {
-          value = undefined;
+          commonAttributes.type = 'json';
+          value = jsonStringify(value);
         }
         if (value !== undefined) {
           if (existsState(id)) {
@@ -5112,7 +5126,6 @@ function cachedValueDelete(user, valueId) {
     }
   }
 }
-
 
 /**
  * This function stores the pair of menu index and cached value Id, which will
@@ -5380,6 +5393,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
         }
         const extension = extensionsList[extensionId];
         extension.isAvailable = true;
+        extension.isInstalled = true;
         extension.type = type;
         extension.nameTranslationId = nameTranslationId;
         extension.icon = icon;
@@ -5607,15 +5621,17 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
     } else {
       subMenuIndex = subMenu.push(menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, {...options}));
     }
-    subMenu.push({
-      name: translationsItemTextGet(user, 'availableVersions'),
-      index: `${currentIndex}.${subMenuIndex}`,
-      icon: iconItemUpdate,
-      group: 'updates',
-      accessLevel: currentAccessLevel,
-      options: {dataType: dataTypeUpdate, item: 'extensions', subItem: extensionId},
-      submenu: autoTelegramMenuUpdatesAvailableMenuGenerate,
-    });
+    if (typeof extension.options?.repository === 'object') {
+      subMenu.push({
+        name: translationsItemTextGet(user, 'availableVersions'),
+        index: `${currentIndex}.${subMenuIndex}`,
+        icon: iconItemUpdate,
+        group: 'updates',
+        accessLevel: currentAccessLevel,
+        options: {dataType: dataTypeUpdate, item: 'extensions', subItem: extensionId},
+        submenu: autoTelegramMenuUpdatesAvailableMenuGenerate,
+      });
+    }
   }
   return subMenu;
 }
@@ -5743,32 +5759,42 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
  * This function generates an object which identifies `extension` variable
  * @param {string} extensionId - The Id of the extension.
  * @param {string} variableId - The Id of the variable.
+ * @param {boolean} cacheOnly - The selector, to define an output. If true - will not be stored as state.
+ * @param {any=} value - The value of the variable.
  * @returns {object} The object with `extensionId`, `variableId` and `type` properties.
  */
-function extensionsMakeVariableObject(extensionId, variableId) {
+function extensionsMakeVariableObject(extensionId, variableId, cacheOnly, value) {
   let variable;
   const extension = extensionsList[extensionId];
-  if (typeof extension === 'object' && typeof extension.options?.variables?.[variableId]?.type === 'string') {
+  if (
+    typeof extension === 'object' &&
+    (cacheOnly || typeof extension.options?.variables?.[variableId]?.type === 'string')
+  ) {
     variable = {
       id: [prefixExtensionVariable, extensionId, variableId].join('.'),
       extensionId,
       variableId,
-      type: extension.options.variables[variableId].type,
+      cacheOnly,
     };
+    if (cacheOnly && value !== undefined) {
+      variable['type'] = typeof value;
+    } else if (typeof extension.options?.variables?.[variableId]?.type === 'string') {
+      variable['type'] = extension.options.variables[variableId].type;
+    }
   }
   return variable;
 }
-
 
 /**
  * This function tried to get appropriate `extension` variable.
  * @param {object} user - The user object.
  * @param {string} extensionId - The Id of the extension.
  * @param {string} variableId - The Id of the variable.
+ * @param {boolean=} cacheOnly - The selector, to define an output. If true - will not be stored as state.
  * @returns {any} The value of the variable.
  */
-function extensionsGetVariableInternally(user, extensionId, variableId) {
-  const variable = extensionsMakeVariableObject(extensionId, variableId);
+function extensionsGetVariableInternally(user, extensionId, variableId, cacheOnly = false) {
+  const variable = extensionsMakeVariableObject(extensionId, variableId, cacheOnly);
   if (typeof variable === 'object') {
     return cachedValueGet(user, variable);
   } else {
@@ -5783,8 +5809,9 @@ function extensionsGetVariableInternally(user, extensionId, variableId) {
  * @param {function} callback
  */
 function extensionsGetVariable(data, callback) {
-  const {user, extensionId, variableId} = data;
-  callback(extensionsGetVariableInternally(user, extensionId, variableId));
+  const {user, extensionId, variableId, cacheOnly} = data,
+    result = extensionsGetVariableInternally(user, extensionId, variableId, cacheOnly);
+  callback(result || null);
 }
 
 /**
@@ -5794,17 +5821,18 @@ function extensionsGetVariable(data, callback) {
  * @param {function} callback
  */
 function extensionsSetVariable(data, callback) {
-  const {user, extensionId, variableId, value} = data,
-    variable = extensionsMakeVariableObject(extensionId, variableId);
+  const {user, extensionId, variableId, cacheOnly, index, value} = data,
+    variable = extensionsMakeVariableObject(extensionId, variableId, cacheOnly);
   if (typeof variable === 'object') {
     cachedValueSet(user, variable, value);
+    if (cacheOnly && typeof index === 'string' && index.length > 0) {
+      cachedAddToDelCachedOnBack(user, index, variable.id);
+    }
     callback(true);
   } else {
     callback(false);
   }
-
 }
-
 
 //*** Extensions - end ***//
 
@@ -14520,6 +14548,7 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
     if (showValueInName) menuItem.name += ` [${valueText}]`;
     if (!isDefined(menuItem.text)) {
       const textLines = [
+        ...(inputOptions?.valueOptions?.textLines || []),
         {
           label: translationsItemTextGet(user, 'CurrentValue'),
           value: valueText,
@@ -14531,7 +14560,12 @@ function menuMenuItemGenerateSelectItem(user, upperItemIndex, itemIndex, itemNam
         textLines.push({label: ' ' + translationsItemTextGet(user, 'Max'), value: inputOptions.valueOptions.max});
       if (isDefined(inputOptions.valueOptions?.step))
         textLines.push({label: ' ' + translationsItemTextGet(user, 'Step'), value: inputOptions.valueOptions.step});
-      menuItem.text = `${menuMenuItemDetailsPrintFixedLengthLines(user, textLines)}`;
+      if (typeof inputOptions?.valueOptions?.textHeader === 'string') {
+        menuItem.text = `${inputOptions.valueOptions.textHeader}:\n`;
+      } else {
+        menuItem.text = '';
+      }
+      menuItem.text += `${menuMenuItemDetailsPrintFixedLengthLines(user, textLines)}`;
     }
     if (inputOptions?.valueOptions?.directInput) {
       const nameSuffix = showValueInName === true ? '' : ` [${valueText}]`;
@@ -15263,7 +15297,10 @@ function menuExtensionsAssignTextAttributeToMenuItem(user, textValues) {
 function menuExtensionsAssignInternalMenuItemsToMenuItem(user, menuItemToProcess) {
   const prepareInternalOptions = (options) => {
     const optionsNew = objectDeepClone(options);
-    if (typeof optionsNew.valueOptions?.externalValueId === 'string') {
+    if (
+      typeof optionsNew.valueOptions?.externalValueId === 'string' ||
+      optionsNew.valueOptions?.externalValue === true
+    ) {
       delete optionsNew.state;
       delete optionsNew.stateType;
       delete optionsNew.stateObject;
@@ -15274,6 +15311,7 @@ function menuExtensionsAssignInternalMenuItemsToMenuItem(user, menuItemToProcess
     }
     return {};
   };
+
   const options = menuItemToProcess.options || {};
   let subMenuItem;
   if (menuItemToProcess.type === 'internalMenuItem') {
@@ -16134,12 +16172,13 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             data.options.valueOptions.externalValueInterim = interimValues[externalValueId];
             data.options.valueOptions.externalValueId = externalValueId;
           }
-          const variables = extension?.options?.variables;
-          if (typeof variables === 'object' && Object.keys(variables).length > 0) {
-            Object.keys(variables).forEach(variableId => {
-              data.variables[variableId] = extensionsGetVariableInternally(user, extensionId, variableId);
-            });
-          }
+        }
+        const variables = extension?.options?.variables;
+        if (typeof variables === 'object' && Object.keys(variables).length > 0) {
+          Object.keys(variables).forEach((variableId) => {
+            if (data.variables === undefined) data.variables = {};
+            data.variables[variableId] = extensionsGetVariableInternally(user, extensionId, variableId);
+          });
         }
         messageTo(
           `${mainInstanceId}_${extensionMenuId}`,
@@ -16171,8 +16210,19 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
                     interimValues[externalValueId] = objectDeepClone(newMenuItem.options.valueOptions.externalValue);
                     cachedValueSet(user, cachedInterimValue, interimValues);
                   }
-                  menuItemToProcess = menuExtensionsAssignInternalMenuItemsToMenuItem(user, menuItemToProcess);
                 }
+                if (
+                  menuItemToProcess?.options?.valueOptions?.externalValueClear === true &&
+                  typeof menuItemToProcess?.options?.valueOptions?.externalValueId === 'string' &&
+                  cachedValueExists(user, cachedInterimValue)
+                ) {
+                  const interimValues = cachedValueGet(user, cachedInterimValue);
+                  if (interimValues.hasOwnProperty(menuItemToProcess.options.valueOptions.externalValueId)) {
+                    delete interimValues[menuItemToProcess.options.valueOptions.externalValueId];
+                    cachedValueSet(user, cachedInterimValue, interimValues);
+                  }
+                }
+                menuItemToProcess = menuExtensionsAssignInternalMenuItemsToMenuItem(user, menuItemToProcess);
                 menuItemToProcess.options = {...menuItemToProcess.options, generatedBy: subMenu};
                 menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, messageObject, currentIndent);
               }
@@ -16181,7 +16231,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
                 `Can't update subMenu from extensionMenuId ${extensionMenuId} on position ${menuItemToProcess.index}!` +
                   ` No result. Error is ${newMenuItem.error}`,
               );
-              menuMenuDraw(user, menuItemToProcess);
+              menuMenuDraw(user, menuItemToProcess.index.split('.').slice(0, -1));
             }
           },
         );
@@ -16396,6 +16446,9 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
         if (menuItemToProcess.hasOwnProperty('text') && isDefined(menuItemToProcess.text)) {
           let menuText = menuItemToProcess.text;
           if (typeof menuText === 'function') menuText = menuText(user, menuItemToProcess);
+          if (Array.isArray(menuText) === true && menuText.length > 0) {
+            menuText = menuMenuItemDetailsPrintFixedLengthLines(user, menuText);
+          }
           if (typeof menuText === 'string' && menuText) messageObject.message += `\n<code>${menuText}</code>`;
         }
         messageObject.buttons = [];
@@ -18146,6 +18199,9 @@ async function commandsUserInputProcess(user, userInputValue) {
                           break;
                         }
                       }
+                      if (interimValues[externalValueId] === undefined) {
+                        interimValues[externalValueId] = valueInterim;
+                      }
                     }
                   }
                   // eslint-disable-next-line no-fallthrough
@@ -19665,16 +19721,18 @@ async function commandsUserInputProcess(user, userInputValue) {
           case dataTypeExternal: {
             const interimValues = cachedValueGet(user, cachedInterimValue) || {},
               externalValueId = commandOptions?.valueOptions?.externalValueId || '',
-              valueInterim = interimValues[externalValueId],
               subMode = commandOptions?.subMode;
+            let valueInterim = interimValues[externalValueId];
             if (valueInterim !== undefined || subMode === 'boolean') {
               switch (commandOptions?.valueOptions?.externalValueType) {
                 case 'array#object': {
-                  const index = commandOptions.index;
-                  if (index !== undefined && index >= 0 && index < valueInterim.length) {
-                    valueInterim.splice(index, 1);
-                    cachedValueSet(user, cachedInterimValue, interimValues);
-                    menuPositionCurrent.splice(-2, 2);
+                  if (valueInterim !== undefined) {
+                    const index = commandOptions.index;
+                    if (index !== undefined && index >= 0 && index < valueInterim.length) {
+                      valueInterim.splice(index, 1);
+                      cachedValueSet(user, cachedInterimValue, interimValues);
+                      menuPositionCurrent.splice(-2, 2);
+                    }
                   }
                   break;
                 }
@@ -19682,8 +19740,12 @@ async function commandsUserInputProcess(user, userInputValue) {
                   const item = commandOptions.item;
                   if (typeof item === 'string' && item.length > 0) {
                     if (subMode === 'boolean') {
+                      if (typeof valueInterim !== 'object') {
+                        valueInterim = {};
+                        interimValues[externalValueId] = valueInterim;
+                      }
                       valueInterim[item] = false;
-                    } else if (valueInterim.hasOwnProperty(item)) {
+                    } else if (valueInterim !== undefined && valueInterim.hasOwnProperty(item)) {
                       delete valueInterim[item];
                     }
                     cachedValueSet(user, cachedInterimValue, interimValues);
