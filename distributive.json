@@ -18,7 +18,7 @@
         "type": "main",
         "name": "Auto Telegram Menu Main Script",
         "version": "0.9.5",
-        "updated": "2024-05-17",
+        "updated": "2024-05-20",
         "downgradableTo": "0.9.5",
         "author": "Peter Voronov",
         "description": "This script is used to generate Telegram menu to manage states of ioBroker.",
