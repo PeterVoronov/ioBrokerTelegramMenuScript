@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-20
+ * Last Updated: 2024-05-21
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -16464,6 +16464,15 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
           buttonsCountMax = configOptions.getOptionValue(cfgMaxButtonsOnScreen, user);
         let buttonsCount = subMenu.length;
         let buttonsOffset = 0;
+        if (buttonsCount === 0 && backIndexCurrent === undefined) {
+          warns(`Log unpredictable state:
+            user: ${jsonStringify(user, 1)},
+            menuItemToProcess: ${jsonStringify(menuItemToProcess, 1)},
+            messageObject: ${jsonStringify(messageObject, 1)},
+            targetMenuPos: ${jsonStringify(targetMenuPos, 1)},
+            messageOptions: ${jsonStringify(messageOptions, 1)},
+          `);
+        }
         if (buttonsCount > buttonsCountMax) {
           if (cachedValueExists(user, cachedMenuButtonsOffset)) {
             if (indexCurrent) cachedAddToDelCachedOnBack(user, backIndexCurrent, cachedMenuButtonsOffset);
