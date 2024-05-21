@@ -4889,17 +4889,21 @@ function translationsMenuGenerateUpload(user, menuItemToProcess) {
         submenu: translationsMenuGenerateUploadTranslation,
       });
     }
-    subMenu.push({
-      index: `${currentIndex}.${subMenuIndex}`,
-      name: translationsItemMenuGet(user, 'TranslationUploadFromRepo'),
-      icon: iconItemUpload,
-      group: 'menuTranslationFile',
-      id: doUploadFromRepo,
-      command: cmdItemUpload,
-      options: {...options, dataType: dataTypeTranslation, uploadMode: doUploadFromRepo},
-      text: translationsUploadMenuItemDetails,
-      submenu: translationsMenuGenerateUploadTranslation,
-    });
+    const extensionId = options.extensionId,
+      extension = extensionsList[extensionId] || {};
+    if (typeof extensionId !== 'string' || typeof extension.options?.repository === 'object') {
+      subMenu.push({
+        index: `${currentIndex}.${subMenuIndex}`,
+        name: translationsItemMenuGet(user, 'TranslationUploadFromRepo'),
+        icon: iconItemUpload,
+        group: 'menuTranslationFile',
+        id: doUploadFromRepo,
+        command: cmdItemUpload,
+        options: {...options, dataType: dataTypeTranslation, uploadMode: doUploadFromRepo},
+        text: translationsUploadMenuItemDetails,
+        submenu: translationsMenuGenerateUploadTranslation,
+      });
+    }
   }
   return subMenu;
 }
@@ -16125,9 +16129,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
       cachedValueSet(user, cachedMenuItem, targetMenuPos);
     }
     topItemIndex = targetMenuPos?.length ? targetMenuPos[0] : undefined;
-    menuItemToProcess = user.rootMenu
-      ? user.rootMenu
-      : menuMenuReIndex(menuMenuItemGenerateRootMenu(user, topItemIndex));
+    menuItemToProcess = menuMenuReIndex(menuMenuItemGenerateRootMenu(user, topItemIndex));
     const defaultOptions = {
       clearBefore: false,
       clearUserMessage: false,
@@ -16922,10 +16924,10 @@ function menuMenuMessageRenew(idOfUser, forceNow = false, noDraw = false) {
         if (!cachedValueGet(user, cachedIsWaitForInput) && Array.isArray(itemPos)) {
           if (noDraw) {
             warns(
-              `Make an menu object prepared for user/chat group = ${jsonStringify({...user, rootMenu: undefined})}`,
+              `Make an menu object prepared for user/chat group = ${jsonStringify(user)}`,
             );
           } else {
-            warns(`Make an menu refresh for user/chat group = ${jsonStringify({...user, rootMenu: undefined})}`);
+            warns(`Make an menu refresh for user/chat group = ${jsonStringify(user)}`);
           }
           menuMenuDraw(user, itemPos, {clearBefore: true, clearUserMessage: false, isSilent: true, noDraw});
         }
@@ -16933,14 +16935,12 @@ function menuMenuMessageRenew(idOfUser, forceNow = false, noDraw = false) {
         warns(
           `For user/chat group = ${jsonStringify({
             ...user,
-            rootMenu: null,
           })} menu is updated(by new message) less the 24 hours ago. Menu refresh is not required.`,
         );
       } else {
         warns(
           `For user/chat group = ${jsonStringify({
             ...user,
-            rootMenu: null,
           })} menu is closed(${!isCachedMenuOn}) or unaccessible(${isBotMessageOld48OrNotExists}). Can't refresh.`,
         );
       }
@@ -20965,7 +20965,6 @@ function telegramQueueProcess(user, messageId) {
           warns(
             `Can't send message (${jsonStringify(telegramObject)}) to (${jsonStringify({
               ...user,
-              rootMenu: null,
             })})!\nResult = ${jsonStringify(resultObject)}.\nError details = ${jsonStringify(resultObject.error, 2)}.`,
           );
         }
