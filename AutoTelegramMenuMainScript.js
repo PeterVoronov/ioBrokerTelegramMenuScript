@@ -16213,6 +16213,15 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
   /**
    * Default situation for call to draw menu, outside the function (i.e. no iterative call)
    */
+  /*** used only for unpredictable state trace ***/
+  const initialParams = {
+    user,
+    targetMenuPos : objectDeepClone(targetMenuPos),
+    messageOptions: objectDeepClone(messageOptions),
+    menuItemToProcess: objectDeepClone(menuItemToProcess),
+    messageObject: objectDeepClone(messageObject),
+  };
+  /*** used only for unpredictable state trace ***/
   let topItemIndex;
   if (!menuItemToProcess) {
     if (targetMenuPos) {
@@ -16220,12 +16229,15 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
       targetMenuPos = [...targetMenuPos];
     } else if (cachedValueExists(user, cachedMenuItem)) {
       targetMenuPos = cachedValueGet(user, cachedMenuItem);
+      initialParams.cachedTargetMenuPos = objectDeepClone(targetMenuPos);
     } else {
       targetMenuPos = [];
       cachedValueSet(user, cachedMenuItem, targetMenuPos);
     }
     topItemIndex = targetMenuPos?.length ? targetMenuPos[0] : undefined;
     menuItemToProcess = menuMenuReIndex(menuMenuItemGenerateRootMenu(user, topItemIndex));
+    initialParams.topItemIndex = topItemIndex;
+    initialParams.rootMenuReindexed = menuItemToProcess;
     const defaultOptions = {
       clearBefore: false,
       clearUserMessage: false,
@@ -16240,6 +16252,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
    */
   if (!messageObject) {
     const cached = Array.isArray(targetMenuPos) ? menuCache.get(user, targetMenuPos) : {};
+    initialParams.menuCache = objectDeepClone(cached);
     if (Array.isArray(targetMenuPos) && typeof cached.menuItem === 'object' && typeof cached.message === 'object') {
       menuItemToProcess = cached.menuItem;
       targetMenuPos = targetMenuPos.slice(cached.position.length);
@@ -16569,6 +16582,7 @@ function menuMenuDraw(user, targetMenuPos, messageOptions, menuItemToProcess, me
             messageObject: ${jsonStringify(messageObject, 1)},
             targetMenuPos: ${jsonStringify(targetMenuPos, 1)},
             messageOptions: ${jsonStringify(messageOptions, 1)},
+            initialParams: ${jsonStringify(initialParams, 1)}
           `);
         }
         if (buttonsCount > buttonsCountMax) {
