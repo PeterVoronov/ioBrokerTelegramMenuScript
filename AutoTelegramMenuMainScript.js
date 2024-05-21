@@ -4981,6 +4981,9 @@ function cachedGetValueId(user, valueId) {
     result = user?.chatId ? `${prefixCacheStates}.${user.chatId}.${valueId}` : '';
   } else if (typeof valueId === 'object' && typeof valueId.id === 'string') {
     result = `${prefixPrimary}.${valueId.id}`;
+    if (valueId.cacheOnly === true) {
+      result += user?.chatId || '';
+    }
   }
   return result;
 }
@@ -5339,6 +5342,59 @@ function extensionsSave() {
       statesCommonAttributes[idExtensions],
     );
   }
+}
+
+/**
+ * This function is used to prepare appropriate objects to backup extensions data.
+ * @returns {object} The object with backup data.
+ **/
+function extensionsBackup() {
+  const dataToBackup = {
+    list: objectDeepClone(extensionsList),
+    data: {},
+  };
+  Object.keys(extensionsList).forEach((extensionId) => {
+    const extension = extensionsList[extensionId];
+    if (typeof extension?.options?.variables === 'object') {
+      const variables = extension.options.variables;
+      Object.keys(variables).forEach((variableId) => {
+        const variable = extensionsGetVariableInternally({}, extensionId, variableId);
+        if (typeof dataToBackup.data[extensionId] !== 'object') {
+          dataToBackup.data[extensionId] = {};
+        }
+        dataToBackup.data[extensionId][variableId] = variable;
+      });
+    }
+  });
+  return dataToBackup;
+}
+
+/**
+ * This function is used to restore extensions data from backup.
+ * @param {object} backupData - The object with backup data.
+ **/
+function extensionsRestore(backupData) {
+  let result = false;
+  if (typeof backupData === 'object' && typeof backupData.list === 'object') {
+    extensionsList = objectDeepClone(backupData.list);
+    extensionsSave();
+    result = true;
+    if (typeof backupData.data === 'object') {
+      Object.keys(backupData.data).forEach((extensionId) => {
+        const extension = extensionsList[extensionId];
+        if (typeof extension?.options?.variables === 'object') {
+          const variables = extension.options.variables;
+          Object.keys(variables).forEach((variableId) => {
+            const variable = backupData.data[extensionId][variableId];
+            if (typeof variable !== 'undefined') {
+              result = extensionsSetVariableInternally({}, extensionId, variableId, variable);
+            }
+          });
+        }
+      });
+    }
+  }
+  return result;
 }
 
 /**
@@ -5795,7 +5851,7 @@ function extensionsMakeVariableObject(extensionId, variableId, cacheOnly, value)
 }
 
 /**
- * This function tried to get appropriate `extension` variable.
+ * This function used to get appropriate `extension` variable inside the main script.
  * @param {object} user - The user object.
  * @param {string} extensionId - The Id of the extension.
  * @param {string} variableId - The Id of the variable.
@@ -5824,23 +5880,38 @@ function extensionsGetVariable(data, callback) {
 }
 
 /**
+ * This function used to set appropriate `extension` variable inside the main script.
+ * @param {object} user - The user object.
+ * @param {string} extensionId - The Id of the extension.
+ * @param {string} variableId - The Id of the variable.
+ * @param {any} value - The value of the variable.
+ * @param {boolean=} cacheOnly - The selector, to define an output. If true - will not be stored as state.
+ * @param {string=} index - The index of the menu item, which will be used to delete the variable on back.
+ * @returns {any} The value of the variable.
+ */
+function extensionsSetVariableInternally(user, extensionId, variableId, value, cacheOnly = false, index = '') {
+  let result = false;
+  const variable = extensionsMakeVariableObject(extensionId, variableId, cacheOnly, value);
+  if (typeof variable === 'object') {
+    cachedValueSet(user, variable, value);
+    if (cacheOnly && index.length > 0) {
+      cachedAddToDelCachedOnBack(user, index, variable.id);
+    }
+    result = true;
+  }
+  return result;
+}
+
+
+/**
  * Allow to `extensions` to set and get any variable.
  * This function will be used to react on the messages with Id equal to the `autoTelegramMenuExtensionsSetVariable`.
  * @param {any} data
  * @param {function} callback
  */
 function extensionsSetVariable(data, callback) {
-  const {user, extensionId, variableId, cacheOnly, index, value} = data,
-    variable = extensionsMakeVariableObject(extensionId, variableId, cacheOnly);
-  if (typeof variable === 'object') {
-    cachedValueSet(user, variable, value);
-    if (cacheOnly && typeof index === 'string' && index.length > 0) {
-      cachedAddToDelCachedOnBack(user, index, variable.id);
-    }
-    callback(true);
-  } else {
-    callback(false);
-  }
+  const {user, extensionId, variableId, cacheOnly, index, value} = data;
+  callback(extensionsSetVariableInternally(user, extensionId, variableId, value, cacheOnly, index));
 }
 
 //*** Extensions - end ***//
@@ -8762,10 +8833,38 @@ function alertsGetIcon(user, menuItemToProcess) {
 }
 
 /**
+ * This function is used prepare data for the alerts and trigger related information backup.
+ * @returns {object} The object contained the backup data.
+ **/
+function alertsBackup() {
+  const backupData = {
+    rules: objectDeepClone(alertsRules),
+    externallySet: triggersStatesIsExternallySet,
+  };
+  return backupData;
+}
+
+/**
+ * This function is used to restore alerts and trigger related information from backup.
+ * @param {object} backupData - The object contained the backup data.
+ **/
+function alertsRestore(backupData) {
+  if (typeof backupData === 'object' && !Array.isArray(backupData) && typeof backupData.rules === 'object') {
+    alertsStore(backupData.rules);
+    if (typeof backupData.externallySet === 'object') {
+      triggersStatesIsExternallySet = backupData.externallySet;
+      triggersExternallySetStatesSave();
+    }
+    alertsInit();
+  }
+}
+
+/**
  * This function is used to load stored alerts and subscribe on appropriate states changes.
  * @param {boolean=} checkStates - The selector, to define, will the previous values be checked.
  */
 function alertsInit(checkStates = false) {
+  alertsRules = {};
   triggersExternallySetStatesLoad();
   const alerts = alertsGet();
   const statesToSubscribe = Object.keys(alerts),
@@ -13013,8 +13112,8 @@ function backupCreate(backupMode) {
     };
   });
   backupData[backupItemMenuListItems] = enumerationItemsBackup;
-  backupData[backupItemAlerts] = alertsGet();
-  backupData[backupItemExtensions] = extensionsList;
+  backupData[backupItemAlerts] = alertsBackup();
+  backupData[backupItemExtensions] = extensionsBackup();
   const backupDataJSON = jsonStringify(backupData, 2);
   const dateNow = formatDate(new Date(), 'YYYY-MM-DD-hh-mm-ss'),
     backupFileName = nodePath.join(backupFolder, `${backupPrefix}-${dateNow}-${backupMode}.json`);
@@ -13088,7 +13187,6 @@ async function backupRestore(user, fileName, restoreItem) {
                     itemsToRestore = Object.keys(backupRestoreItemsList);
                     itemsToRestore.shift();
                   }
-                  itemsToRestore = [];
                   itemsToRestore.forEach((itemToRestore) => {
                     switch (itemToRestore) {
                       case backupItemConfigOptions: {
@@ -13136,8 +13234,7 @@ async function backupRestore(user, fileName, restoreItem) {
                           typeof restoreData[itemToRestore] === 'object' &&
                           !Array.isArray(restoreData[itemToRestore])
                         ) {
-                          alertsStore(restoreData[itemToRestore]);
-                          alertsInit();
+                          alertsRestore(restoreData[itemToRestore]);
                         }
                         break;
                       }
@@ -13148,8 +13245,7 @@ async function backupRestore(user, fileName, restoreItem) {
                           typeof restoreData[itemToRestore] === 'object' &&
                           !Array.isArray(restoreData[itemToRestore])
                         ) {
-                          extensionsList = restoreData[itemToRestore];
-                          extensionsSave();
+                          extensionsRestore(restoreData[itemToRestore]);
                         }
                         break;
                       }
