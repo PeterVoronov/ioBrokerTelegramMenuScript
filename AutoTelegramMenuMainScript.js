@@ -3,7 +3,7 @@
  * Version: 0.9.5
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-21
+ * Last Updated: 2024-05-24
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -5686,7 +5686,7 @@ function extensionsMenuGenerateManageExtension(user, menuItemToProcess) {
     } else {
       subMenuIndex = subMenu.push(menuMenuItemGenerateDeleteItem(user, currentIndex, subMenuIndex, {...options}));
     }
-    if (typeof extension.options?.repository === 'object') {
+    if (typeof extension.options?.repository === 'object' || typeof extension.versionRemote === 'object') {
       subMenu.push({
         name: translationsItemTextGet(user, 'availableVersions'),
         index: `${currentIndex}.${subMenuIndex}`,
@@ -7658,7 +7658,7 @@ function enumerationsMenuGenerateDevice(user, menuItemToProcess) {
                   case 'exact': {
                     subMenuItem = {
                       index: `${currentIndex}.${subMenuIndex}`,
-                      name: `${stateName}`,
+                      name: translationsItemExtensionGet(user, extensionId, extensionAttributeId),
                       options: {...currentOptions, isButton: true, stateValue: stateValue},
                       extensionId: extensionId,
                       icon: currentButton?.icon,
@@ -22056,12 +22056,15 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
                     };
                     processExtensions([...extensions], resolve);
                   } else {
+                    warns(`Can't get the 'extensions' list from repo!`);
                     resolve(false);
                   }
                 } else {
+                  warns(`Can't parse the 'distributive.json' from repo!`);
                   resolve(false);
                 }
               } else {
+                warns(`Can't get the 'distributive.json' from repo!`);
                 resolve(false);
               }
             })
@@ -22586,7 +22589,8 @@ function httpGetAsyncLocal(urlInput, options = {}) {
           if (response?.['statusCode'] >= 200 && response?.['statusCode'] < 300) {
             resolve(response);
           } else {
-            reject(new Error(`Request failed with status code ${response?.['statusCode']}`));
+            reject(new Error(`Request ${jsonStringify(urlInput)} with options: ` +
+              `${jsonStringify(options)} failed with status code ${response?.['statusCode']}`));
           }
         })
         .catch((error) => {
