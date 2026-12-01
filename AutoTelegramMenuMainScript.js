@@ -9144,7 +9144,7 @@ function alertsActionOnSubscribedState(object) {
           ) {
             const threshold = detailsOrThresholds[0],
               alertMessageTemplate =
-                typeof threshold?.alertMessageTemplateId === 'string'
+                typeof threshold?.[alertMessageTemplateId] === 'string'
                   ? threshold[alertMessageTemplateId]
                   : configOptions.getOptionValue(cfgAlertMessageTemplateMain, user),
               idStoredTimerOn = [stateId, chatId, 'timerOn'].join(itemsDelimiter),
@@ -9157,7 +9157,7 @@ function alertsActionOnSubscribedState(object) {
                   ? thresholdsVariables.get(idStoredTimerValue)
                   : [undefined, undefined],
               alertMessageText = alertsProcessMessageTemplate(user, alertMessageTemplate, messageValues);
-            let onTimeInterval = typeof threshold?.onTimeIntervalId === 'number' ? threshold[onTimeIntervalId] : 0;
+            let onTimeInterval = typeof threshold?.[onTimeIntervalId] === 'number' ? threshold[onTimeIntervalId] : 0;
             if (threshold?.[onTimeIntervalIndividualId] instanceof Map) {
               if (threshold[onTimeIntervalIndividualId].has(stateValue)) {
                 onTimeInterval = threshold[onTimeIntervalIndividualId].get(stateValue);
@@ -9965,7 +9965,7 @@ function alertsMenuGenerateManageEnumerableStates(user, menuItemToProcess) {
       typeof threshold?.[onTimeIntervalId] === 'number' ? threshold[onTimeIntervalId] : 0
     } ${translationsItemTextGet(user, 'secondsShort')}`,
     currentMessageTemplate =
-      typeof threshold?.alertMessageTemplateId === 'string'
+      typeof threshold?.[alertMessageTemplateId] === 'string'
         ? threshold[alertMessageTemplateId]
         : configOptions.getOptionValue(cfgAlertMessageTemplateMain, user),
     timeText = `${translationsItemTextGet(user, onTimeIntervalId)} (${currentOnTimeInterval})`;
@@ -20811,7 +20811,13 @@ async function commandsUserInputProcess(user, userInputValue) {
 
       case cmdAlertSubscribe: {
         if (commandOptions.state && commandOptions.function && commandOptions.destination) {
-          if (commandOptions.id === thresholdEnumerable && commandOptions.mode === 'add') {
+          if (
+            commandOptions.id === thresholdEnumerable &&
+            thresholdsGetIndex(
+              alertsGetStateAlertDetailsOrThresholds(user, commandOptions.state),
+              thresholdEnumerable,
+            ) < 0
+          ) {
             cachedValueSet(user, cachedAlertThresholdSet, [
               {
                 isEnabled: true,
@@ -20828,6 +20834,7 @@ async function commandsUserInputProcess(user, userInputValue) {
             commandOptions.destination,
             alertsGetStateAlertDetailsOrThresholds(user, commandOptions.state),
           );
+          menuCacheClearAt(user, menuPositionCurrent);
         }
         break;
       }
