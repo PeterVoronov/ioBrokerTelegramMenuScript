@@ -1,6 +1,6 @@
 /**
  * Script Name: ATM Extension Marstek Cloud
- * Version: 1.0.0
+ * Version: 1.0.1
  * Main Script Version: 0.9.5
  * Downgradable To: 1.0.0
  * Created Date: 2026-12-01
@@ -121,7 +121,6 @@ function autoTelegramMenuExtensionMarstekCloud() {
       [sectionInfo]: [
         'info.name',
         'info.type',
-        'info.deviceId',
         'info.firmware',
         'info.mac',
         'info.broker',
@@ -129,7 +128,6 @@ function autoTelegramMenuExtensionMarstekCloud() {
         'info.responding',
         'info.lastSeen',
         'info.lastUpdate',
-        'info.topicId',
         'status.firmwareControl',
         'status.firmwareBms',
         'status.firmwareComms',
@@ -149,6 +147,11 @@ function autoTelegramMenuExtensionMarstekCloud() {
       [sectionSchedule]: '🕒',
       [sectionInfo]: 'ℹ️',
     },
+    /**
+     * The max length of the value text, to leave a space for the label on the line. The "main" script cuts the label,
+     * if the line is longer than configured (min 20 chars), and doesn't wrap the value.
+     **/
+    valueLengthMax = 16,
     scheduleSlotsCount = 10,
     scheduleSlotRegExp = /^(\d{2}:\d{2})-(\d{2}:\d{2}) days=(\d+) power=(-?\d+) W (enabled|disabled)$/,
     stateLabelsKeys = [
@@ -286,9 +289,19 @@ function autoTelegramMenuExtensionMarstekCloud() {
   }
 
   /**
+   * This function is used to limit the length of the value text by `valueLengthMax`.
+   * @param {string} text - The value text.
+   * @returns {string} The text, cut with the ellipsis, if it is longer than `valueLengthMax`.
+   **/
+  function valueTextLimit(text) {
+    return text.length > valueLengthMax ? `${text.slice(0, valueLengthMax - 1)}…` : text;
+  }
+
+  /**
    * This function is used to get the device state value prepared to be shown in the menu.
    * Booleans are returned as is (the "main" script converts them to icons), numbers are returned with units,
    * values with `common.states` are returned as appropriate text, timestamps as a date and time.
+   * The text values are limited by `valueLengthMax`.
    * @param {string} deviceId - The device id.
    * @param {string} stateId - The state id relative to the device.
    * @returns {any} The value or `undefined`, if the state is not exists.
@@ -301,15 +314,15 @@ function autoTelegramMenuExtensionMarstekCloud() {
     if (value === null || value === undefined || value === '') return '-';
     if (common.type === 'boolean') return value === true || value === 'true';
     if (typeof common.states === 'object' && common.states !== null && common.states[value] !== undefined) {
-      return `${common.states[value]}`;
+      return valueTextLimit(`${common.states[value]}`);
     }
     if (common.role === 'value.time' && typeof value === 'number' && value > 0) {
-      return formatDate(new Date(value), 'DD.MM.YYYY hh:mm:ss');
+      return formatDate(new Date(value), 'DD.MM hh:mm:ss');
     }
     if (typeof value === 'number' && typeof common.unit === 'string' && common.unit.length) {
-      return `${value} ${common.unit}`;
+      return valueTextLimit(`${value} ${common.unit}`);
     }
-    return `${value}`;
+    return valueTextLimit(`${value}`);
   }
 
   /**
@@ -372,7 +385,7 @@ function autoTelegramMenuExtensionMarstekCloud() {
             );
           }
         } else {
-          result.push({label: `${slot}`, value: value});
+          result.push({label: `${slot}`, value: valueTextLimit(value)});
         }
       }
     }
