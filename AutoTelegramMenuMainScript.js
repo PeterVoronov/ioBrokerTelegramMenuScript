@@ -17809,7 +17809,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                             type: commandOptions.type,
                           });
                           threshold = detailsOrThresholds[0];
-                          if (typeof commandOptions.subItem === 'string') {
+                          if (typeof userInputToProcess === 'string' && userInputToProcess.length > 0) {
                             menuPositionCurrent = userInputToProcess.split('.');
                           } else {
                             threshold = undefined;
