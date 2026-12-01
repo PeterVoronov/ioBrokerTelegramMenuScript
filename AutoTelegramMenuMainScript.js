@@ -3256,6 +3256,8 @@ function translationsSave(user) {
       }
     });
   }
+  /** the menu of all users is cached with the previous translations (names of items) **/
+  menuCacheClearAll();
 }
 
 /**
@@ -6188,6 +6190,8 @@ function enumerationsSave(enumerationType) {
       statesCommonAttributes.enumerationItems,
     );
   }
+  /** the root menu of all users is cached with the previous state of enumerations **/
+  menuCacheClearAll();
 }
 
 /**
@@ -16242,6 +16246,13 @@ class MenuCache {
       }
     }
   }
+
+  /**
+   * This method deletes all stored data for all users.
+   */
+  clearAll() {
+    this.#data.clear();
+  }
 }
 
 const menuCache = new MenuCache();
@@ -16255,6 +16266,15 @@ function menuCacheClearAt(user, position) {
     position = cachedValueGet(user, cachedMenuItem);
   }
   menuCache.clearFrom(user, position);
+}
+
+/**
+ * This function deletes the cached pre-drawn state of the menu items and rows for all users.
+ * It is required, when the change affects the menu of all users, for example the order, names or icons of
+ * the `functions`, `destinations` or `simpleReports`, which are cached as a part of the root menu.
+ */
+function menuCacheClearAll() {
+  menuCache.clearAll();
 }
 
 /**
