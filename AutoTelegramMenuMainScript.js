@@ -3491,6 +3491,65 @@ async function translationsInitialLoadLocalesFromRepository() {
 }
 
 /**
+ * The set of extensions Id's, for which the load of translations from the repository is already tried.
+ */
+const translationsExtensionsLoadTried = new Set();
+
+/**
+ * This function loads the translations of the extension from the repository, if any of its translation keys is
+ * missing in any of the locally existing languages. It is tried only once per extension during the script run.
+ * The existing translations are not overwritten, only missing, empty or not translated (equal to the key or to
+ * the full translation Id) items are updated.
+ * @param {string} extensionId - The extension Id.
+ */
+function translationsExtensionLoadIfMissing(extensionId) {
+  const extension = extensionsList[extensionId],
+    translationsKeys = Array.isArray(extension?.translationsKeys) ? extension.translationsKeys : [],
+    isTranslated = (value, key) =>
+      typeof value === 'string' && value !== '' && value !== key && value !== `${idExtensions}.${extensionId}.${key}`,
+    languagesMissing = Object.keys(translationsList).filter((languageId) => {
+      const extensionTranslation = translationsList[languageId]?.[idExtensions]?.[extensionId];
+      return translationsKeys.some((key) => !isTranslated(extensionTranslation?.[key], key));
+    });
+  if (languagesMissing.length > 0 && !translationsExtensionsLoadTried.has(extensionId)) {
+    translationsExtensionsLoadTried.add(extensionId);
+    log(`Translations of extension '${extensionId}' are missing for ${jsonStringify(languagesMissing)}. Loading.`);
+    translationsLoadLocalesFromRepository(doAll, extensionId, (locales, error) => {
+      if (error || typeof locales !== 'object') {
+        warns(`Can't load translations of extension '${extensionId}' from repo! Error is '${jsonStringify(error)}'.`);
+      } else {
+        const languagesLoaded = [];
+        languagesMissing.forEach((languageId) => {
+          const locale = locales[languageId],
+            localeTranslations = locale?.[idTranslation]?.[idExtensions]?.[extensionId]?.[translationsSubPrefix];
+          if (
+            locale?.type === translationsType &&
+            Math.abs(translationsCompareVersion(locale?.version)) < 10 &&
+            typeof localeTranslations === 'object' &&
+            typeof translationsList[languageId] === 'object'
+          ) {
+            const languageTranslation = translationsList[languageId];
+            if (typeof languageTranslation[idExtensions] !== 'object') languageTranslation[idExtensions] = {};
+            if (typeof languageTranslation[idExtensions][extensionId] !== 'object') {
+              languageTranslation[idExtensions][extensionId] = {};
+            }
+            const extensionTranslation = languageTranslation[idExtensions][extensionId];
+            Object.keys(localeTranslations).forEach((key) => {
+              if (!isTranslated(extensionTranslation[key], key) && typeof localeTranslations[key] === 'string') {
+                extensionTranslation[key] = localeTranslations[key];
+              }
+            });
+            languagesLoaded.push(languageId);
+          }
+        });
+        if (languagesLoaded.length > 0) translationsSave();
+        log(`Translations of extension '${extensionId}' are loaded for ${jsonStringify(languagesLoaded)}.`);
+      }
+    });
+  }
+}
+
+/**
  * This function compares the translation version vs current value.
  * @param {string} versionToCompare - The version to compare
  * @returns {number} - The result of comparison:
@@ -5449,6 +5508,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
     default: {
       if (
         typeof extensionsList?.[extensionId] !== 'object' ||
+        extensionsList[extensionId].isInstalled !== true ||
         (extensionsList[extensionId].type === type && extensionsList[extensionId].scriptName === extensionScript)
       ) {
         if (typeof extensionsList[extensionId] === 'object') {
@@ -5457,6 +5517,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
           extensionsList[extensionId] = {isEnabled: true};
         }
         const extension = extensionsList[extensionId];
+        if (typeof extension.isEnabled !== 'boolean') extension.isEnabled = true;
         extension.isAvailable = true;
         extension.isInstalled = true;
         extension.type = type;
@@ -5471,6 +5532,7 @@ function extensionsActionOnRegisterToAutoTelegramMenu(extensionDetails, callback
         if (typeof functionId === 'string') extension.functionId = functionId;
         extensionsSave();
         log(`Extension "${extensionId}" is registered: ${jsonStringify(extension)}.`);
+        translationsExtensionLoadIfMissing(extensionId);
       } else if (typeof extensionsList?.[extensionId] === 'object') {
         warns(
           `Extension "${extensionId}" is already registered with different type or script!` +
@@ -21708,8 +21770,11 @@ function telegramActionOnUserRequestRaw(obj) {
               }
               /** and as we received command - the menu is on now **/
               // NOSONAR // setCachedState(user, cachedMenuOn, true);
-              /** the button is pressed not on the current menu message, i.e. on the orphaned one **/
-              if (messageId !== cachedValueGet(user, cachedBotSendMessageId)) {
+              /** the menu button is pressed not on the current menu message, i.e. on the orphaned one **/
+              if (
+                (command.startsWith(menuItemButtonPrefix) || command.startsWith(cmdPrefix)) &&
+                messageId !== cachedValueGet(user, cachedBotSendMessageId)
+              ) {
                 telegramMessageDeleteOrphaned(user, messageId, userRequest.message?.date);
               }
             }
