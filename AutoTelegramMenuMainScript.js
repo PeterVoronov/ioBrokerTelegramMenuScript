@@ -22019,6 +22019,9 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
                                 extensionVersion,
                               );
                             if (typeof newest === 'object') {
+                              if (typeof extensionsList[extensionRemote.id] !== 'object') {
+                                extensionsList[extensionRemote.id] = extension;
+                              }
                               if (typeof extension.options !== 'object') {
                                 extension.isInstalled = false;
                                 extension.type = extensionRemote.type;
