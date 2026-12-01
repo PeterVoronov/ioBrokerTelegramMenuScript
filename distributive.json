@@ -66,7 +66,7 @@
         "id": "marstekCloud",
         "type": "function",
         "name": "ATM Extension Marstek Cloud",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "updated": "2026-12-01",
         "mainScriptVersion": "0.9.5",
         "downgradableTo": "1.0.0",
