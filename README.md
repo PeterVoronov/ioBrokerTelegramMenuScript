@@ -115,6 +115,7 @@
   - [ATM Extension Scheduler](#atm-extension-scheduler)
   - [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya)
   - [ATM Extension ZigBee](#atm-extension-zigbee)
+  - [ATM Extension Marstek Cloud](#atm-extension-marstek-cloud)
 - [Credits](#credits)
 
 
@@ -137,7 +138,7 @@ This script also supports more advanced features called `triggers`. Triggers all
 
 Additionally, the script supports multi-user mode, where each user can have their own alerts and configuration parameters. Access to menu items can be managed by assigning appropriate roles to users. Each role can have a set of access masks to control access to specific "Functions" and "Destinations".
 
-Finally, the script supports `extensions`, which are separate scripts used to generate as single top-level menu items with corresponding submenus as add new buttons or menu attributes to the existing ones. Several extensions are included in the distributive, such as the [ATM Extension AccuWeather](#atm-extension-accuweather), [ATM Extension Scheduler](#atm-extension-scheduler), [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya) and [ATM Extension ZigBee](#atm-extension-zigbee). Each extension is based on a specific ioBroker adapter and provides additional functionality.
+Finally, the script supports `extensions`, which are separate scripts used to generate as single top-level menu items with corresponding submenus as add new buttons or menu attributes to the existing ones. Several extensions are included in the distributive, such as the [ATM Extension AccuWeather](#atm-extension-accuweather), [ATM Extension Scheduler](#atm-extension-scheduler), [ATM Extension Pet Feeder Tuya](#atm-extension-pet-feeder-tuya), [ATM Extension ZigBee](#atm-extension-zigbee) and [ATM Extension Marstek Cloud](#atm-extension-marstek-cloud). Each extension is based on a specific ioBroker adapter and provides additional functionality.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
@@ -1286,6 +1287,19 @@ ATM Extension Pet Feeder Tuya, based on [ioBroker.tuya adapter](https://github.c
 
 ## ATM Extension ZigBee
 ATM Extension ZigBee, based on  [ioBroker.zigbee adapter](https://github.com/ioBroker/ioBroker.zigbee) with only one function - `pairing`.
+
+<p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
+
+## ATM Extension Marstek Cloud
+ATM Extension Marstek Cloud, based on the ioBroker `marstek-cloud` adapter, which reads Marstek batteries (Venus, B2500, Jupiter) through the Marstek cloud. It is a `function` extension and it is read-only, as the adapter is.
+It lists the batteries of all running instances of the adapter, with the state of charge on each button. For each battery it shows an overview (charge, battery/grid/AC power, working status and mode, cloud and responding indicators) and the pages:
+* `Status` - state of health, CT, limits, depth of discharge, backup, peak shaving, error and warning codes;
+* `Energy` - charged, discharged and PV energy for today, the month and in total;
+* `BMS` - pack voltage, current, temperatures, cell voltage min/max/spread, and the `Cells` page with each cell's voltage;
+* `Schedule` - the active time slots with weekdays and power;
+* `Information` - device type, firmware versions, MAC, broker, WiFi, local API.
+
+The `Refresh` button asks the battery for fresh data (the adapter's `control.refresh` state). The reply comes a few seconds later and is shown the next time the page is opened.
 
 <p align="right"><sub><a href="#table-of-contents">[Table of contents]</a></sub></p>
 
