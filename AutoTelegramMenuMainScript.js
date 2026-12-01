@@ -21324,6 +21324,46 @@ function telegramMessageClearCurrent(
 }
 
 /**
+ * The set of message Id's, for which the deletion of the orphaned message is already tried.
+ */
+const telegramOrphanedMessagesTried = new Set();
+
+/**
+ * This function tries to delete the orphaned bot message, i.e. the menu message, which is not the current one, but
+ * its button is pressed by user. Usually it is the message which was deleted by the bot, but the deletion was not
+ * propagated by Telegram to the user side, so it is still visible to the user and its buttons are working.
+ * The deletion is sent directly to the Telegram adapter, not via the messages queue, to not affect the current menu
+ * message (the queue on error redirects the command to the current message). Each message is tried only once.
+ * @param {object} user - The user object.
+ * @param {number} messageId - The Id of the orphaned message.
+ * @param {number=} messageDate - The date of the message from `callback_query` (0 - inaccessible for the bot).
+ */
+function telegramMessageDeleteOrphaned(user, messageId, messageDate) {
+  const orphanedId = `${user.chatId}.${messageId}`;
+  if (!telegramOrphanedMessagesTried.has(orphanedId)) {
+    telegramOrphanedMessagesTried.add(orphanedId);
+    const telegramObject = {
+      [telegramCommandDeleteMessage]: {
+        options: {
+          chat_id: user.chatId,
+          message_id: messageId,
+        },
+      },
+      chatId: user.chatId,
+    };
+    if (user.userId) telegramObject.user = telegramGetUserIdForTelegram(user);
+    sendTo(telegramAdapter, telegramObject, (result) => {
+      const resultObject = telegramSendToAdapterResponse(result, telegramObject);
+      warns(
+        `Orphaned message ${messageId} (date = ${messageDate}) in chat ${user.chatId} is ${
+          resultObject.success ? 'deleted' : `not deleted, result = ${jsonStringify(result)}`
+        }.`,
+      );
+    });
+  }
+}
+
+/**
  * This function displays a pop-up message or confirm the pressing of the button.
  * @param {object} user - The user object
  * @param {string=} text - The text to be displayed.
@@ -21668,6 +21708,10 @@ function telegramActionOnUserRequestRaw(obj) {
               }
               /** and as we received command - the menu is on now **/
               // NOSONAR // setCachedState(user, cachedMenuOn, true);
+              /** the button is pressed not on the current menu message, i.e. on the orphaned one **/
+              if (messageId !== cachedValueGet(user, cachedBotSendMessageId)) {
+                telegramMessageDeleteOrphaned(user, messageId, userRequest.message?.date);
+              }
             }
             cachedValueSet(user, cachedMessageId, messageId);
             commandsUserInputProcess(user, command);
