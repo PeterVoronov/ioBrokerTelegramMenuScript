@@ -63,6 +63,21 @@
         "script": "ATMExtensionScheduler.js"
       },
       {
+        "id": "marstekCloud",
+        "type": "function",
+        "name": "ATM Extension Marstek Cloud",
+        "version": "1.0.0",
+        "updated": "2026-12-01",
+        "mainScriptVersion": "0.9.5",
+        "downgradableTo": "1.0.0",
+        "icon": "🔋",
+        "author": "Peter Voronov",
+        "description": "This script is an extension for Auto Telegram Menu script to show Marstek batteries data from the Marstek cloud.",
+        "external": false,
+        "path": "marstekCloud",
+        "script": "ATMExtensionMarstekCloud.js"
+      },
+      {
         "id": "petFeederTuya",
         "type": "attributes",
         "name": "ATM Extension Pet Feeder Tuya",
