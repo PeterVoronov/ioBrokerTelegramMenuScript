@@ -17885,6 +17885,10 @@ async function commandsUserInputProcess(user, userInputValue) {
                     case 'add': {
                       if (commandOptions.id === thresholdEnumerable) {
                         if (Array.isArray(threshold) && threshold.length > 0) {
+                          // the draft already exists (i.e. "Back" from the subordinated item) - just open the item
+                          if (typeof userInputToProcess === 'string' && userInputToProcess.length > 0) {
+                            menuPositionCurrent = userInputToProcess.split('.');
+                          }
                           threshold = undefined;
                         } else {
                           detailsOrThresholds = new Array();
