@@ -1,9 +1,9 @@
 /**
  * Script Name: Auto Telegram Menu Main Script
- * Version: 0.9.5
+ * Version: 0.9.6
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
- * Last Updated: 2024-05-24
+ * Last Updated: 2026-12-02
  * Author: Peter Voronov
  * Type: Auto Telegram Menu script.
  * Distributive Id: autoTelegramMenu
@@ -3381,15 +3381,24 @@ function translationsLoadLocalesFromRepository(languageId, translationPartId, ca
             (isExtension === false ||
               (typeof distributive?.extensions?.path === 'string' && distributive.extensions.path.length > 0))
           ) {
-            let localesPath = distributive.locales.path;
+            let localesPath = distributive.locales.path,
+              isExtensionKnown = true;
             if (isExtension === true) {
               const extensions = distributive.extensions?.list;
               if (Array.isArray(extensions) && extensions.length > 0) {
                 const extension = extensions.find((ext) => ext.id === translationPartId);
-                if (typeof extension.path === 'string') {
+                if (typeof extension?.path === 'string') {
                   localesPath = `${distributive.extensions.path}/${extension.path}/${distributive.locales.path}`;
+                } else {
+                  isExtensionKnown = false;
                 }
+              } else {
+                isExtensionKnown = false;
               }
+            }
+            if (isExtensionKnown === false) {
+              callback(undefined, `Extension '${translationPartId}' is not presented in repo!`);
+              return;
             }
             const localesFolderURL = `${repositoryAPIContent}${localesPath}?ref=${tag}`;
             httpGetAsyncLocal(`${localesFolderURL}`, {
@@ -3500,15 +3509,15 @@ const translationsExtensionsLoadTried = new Set();
 /**
  * This function loads the translations of the extension from the repository, if any of its translation keys is
  * missing in any of the locally existing languages. It is tried only once per extension during the script run.
- * The existing translations are not overwritten, only missing, empty or not translated (equal to the key or to
- * the full translation Id) items are updated.
+ * The existing translations are not overwritten, only missing, empty or not translated (equal to the full
+ * translation Id) items are updated. The translation equal to its key is a valid one (i.e. `Refresh` in English).
  * @param {string} extensionId - The extension Id.
  */
 function translationsExtensionLoadIfMissing(extensionId) {
   const extension = extensionsList[extensionId],
     translationsKeys = Array.isArray(extension?.translationsKeys) ? extension.translationsKeys : [],
     isTranslated = (value, key) =>
-      typeof value === 'string' && value !== '' && value !== key && value !== `${idExtensions}.${extensionId}.${key}`,
+      typeof value === 'string' && value !== '' && value !== `${idExtensions}.${extensionId}.${key}`,
     languagesMissing = Object.keys(translationsList).filter((languageId) => {
       const extensionTranslation = translationsList[languageId]?.[idExtensions]?.[extensionId];
       return translationsKeys.some((key) => !isTranslated(extensionTranslation?.[key], key));
@@ -5633,7 +5642,7 @@ function extensionsMenuGenerateManageExtensions(user, menuItemToProcess) {
     .forEach((extensionId) => {
       const extension = extensionsList[extensionId],
         updatesAvailable =
-          compareByTagAndVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0;
+          compareByVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0;
       subMenuIndex = subMenu.push({
         index: `${currentIndex}.${subMenuIndex}`,
         name:
@@ -5847,7 +5856,7 @@ function extensionsMenuItemDetailsExtension(user, menuItemToProcess) {
     typeof extension.versionRemote.tag === 'string' &&
     typeof extension.versionRemote.version === 'string'
   ) {
-    if (compareByTagAndVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0) {
+    if (compareByVersion(extension.versionRemote, {tag: extension.tag, version: extension.version}) > 0) {
       extensionAttributesArray.push({
         label: ` ${translationsItemTextGet(user, 'availableVersions')}`,
         value: `${extension.versionRemote.tag}(${extension.versionRemote.version})`,
@@ -9777,10 +9786,25 @@ function alertsGetStateAlertDetailsOrThresholds(user, alertId, returnBoth = fals
     currentStateAlertThresholds = currentStateAlert?.chatIds?.has(user.chatId)
       ? objectDeepClone(currentStateAlert.chatIds.get(user.chatId))
       : [],
-    currentThresholds = cachedValueExists(user, cachedAlertThresholdSet)
+    draft = cachedValueExists(user, cachedAlertThresholdSet)
       ? cachedValueGet(user, cachedAlertThresholdSet)
-      : currentStateAlertThresholds;
+      : undefined,
+    /** the draft (not saved changes) is made for the one state only, and can't be applied to any other one **/
+    currentThresholds =
+      typeof draft === 'object' && draft !== null && draft.state === alertId && Array.isArray(draft.thresholds)
+        ? draft.thresholds
+        : currentStateAlertThresholds;
   return returnBoth ? [currentThresholds, currentStateAlertThresholds] : currentThresholds;
+}
+
+/**
+ * This function stores the draft (not saved changes) of the alert details or thresholds for the appropriate state.
+ * @param {object} user - The user object.
+ * @param {string} alertId - The Id of the state, for which the draft is made.
+ * @param {object[]} thresholds - The alert details or thresholds.
+ */
+function alertsThresholdSetDraftStore(user, alertId, thresholds) {
+  cachedValueSet(user, cachedAlertThresholdSet, {state: alertId, thresholds});
 }
 
 /**
@@ -18037,7 +18061,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                     }
                   }
                   if (threshold) {
-                    cachedValueSet(user, cachedAlertThresholdSet, detailsOrThresholds);
+                    alertsThresholdSetDraftStore(user, commandOptions.state, detailsOrThresholds);
                     cachedAddToDelCachedOnBack(
                       user,
                       menuPositionCurrent.slice(0, backStepsForCacheDelete).join('.'),
@@ -19110,7 +19134,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                   delete threshold[onTimeIntervalIndividualId];
                 }
               }
-              cachedValueSet(user, cachedAlertThresholdSet, thresholds);
+              alertsThresholdSetDraftStore(user, commandOptions.state, thresholds);
               cachedAddToDelCachedOnBack(user, menuPositionCurrent.slice(0, -2).join('.'), cachedAlertThresholdSet);
             }
             break;
@@ -19681,7 +19705,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                 thresholdIndex = thresholdsGetIndex(detailsOrThresholds, commandOptions.id);
               if (thresholdIndex >= 0) {
                 detailsOrThresholds.splice(thresholdIndex, 1);
-                cachedValueSet(user, cachedAlertThresholdSet, detailsOrThresholds);
+                alertsThresholdSetDraftStore(user, commandOptions.state, detailsOrThresholds);
                 cachedAddToDelCachedOnBack(user, menuPositionCurrent.slice(0, -3).join('.'), cachedAlertThresholdSet);
                 menuPositionCurrent.splice(-2, 2);
               }
@@ -20631,7 +20655,7 @@ async function commandsUserInputProcess(user, userInputValue) {
                 }
               }
               if (threshold) {
-                cachedValueSet(user, cachedAlertThresholdSet, detailsOrThresholds);
+                alertsThresholdSetDraftStore(user, commandOptions.state, detailsOrThresholds);
                 cachedAddToDelCachedOnBack(
                   user,
                   menuPositionCurrent.slice(0, backStepsForCacheDelete).join('.'),
@@ -20826,7 +20850,7 @@ async function commandsUserInputProcess(user, userInputValue) {
               thresholdEnumerable,
             ) < 0
           ) {
-            cachedValueSet(user, cachedAlertThresholdSet, [
+            alertsThresholdSetDraftStore(user, commandOptions.state, [
               {
                 isEnabled: true,
                 id: thresholdEnumerable,
@@ -22084,7 +22108,7 @@ function autoTelegramMenuUpdateSelectUpdateIfAvailable(scriptsList, tag, version
     scriptsTags.sort((a, b) => compareByTagAndVersion(scriptsList[a], scriptsList[b]));
     const lastTag = scriptsTags.pop() || '',
       last = scriptsList[lastTag];
-    if (typeof last === 'object' && compareByTagAndVersion(last, currentVersion) > 0) {
+    if (typeof last === 'object' && compareByVersion(last, currentVersion) > 0) {
       result = last;
     }
   }
@@ -22121,7 +22145,7 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
                     autoTelegramMenuGatherScriptVersions([...tagsList], 'core', 'autoTelegramMenu').then((scripts) => {
                       const newest = autoTelegramMenuUpdateSelectUpdateIfAvailable(scripts, mainTag, mainVersion);
                       if (typeof newest === 'object') {
-                        if (compareByTagAndVersion(newest, cachedValueGet(cachedCommonId, cachedVersionRemote)) > 0) {
+                        if (compareByVersion(newest, cachedValueGet(cachedCommonId, cachedVersionRemote)) > 0) {
                           const message =
                               `New version of the Auto Telegram Menu core script is available: ` +
                               `${newest.tag}(${newest.version})!`,
@@ -22176,7 +22200,7 @@ async function autoTelegramMenuUpdatesRefresh(manual = false) {
                               if (
                                 manual === false &&
                                 (typeof extension.versionRemote !== 'object' ||
-                                  compareByTagAndVersion(newest, extension.versionRemote) > 0)
+                                  compareByVersion(newest, extension.versionRemote) > 0)
                               ) {
                                 const message =
                                   (typeof extension.versionRemote !== 'object'
@@ -22667,7 +22691,8 @@ function versionConvertToNumber(versionString, versionParts = 3) {
 }
 
 /**
- * This function is used to compare two objects by tag and version.
+ * This function is used to compare two objects by version and, if versions are equal, by tag.
+ * It is used to sort the versions list. To identify the available update the `compareByVersion` is used.
  * @param {object} a - The first object to compare.
  * @param {object} b - The second object to compare.
  * @returns {number} The result of the comparison.
@@ -22688,7 +22713,28 @@ function compareByTagAndVersion(a, b) {
       bTagNumeric = b.tagNumeric || versionConvertToNumber(bTag.replace('v', ''), 3),
       aVersionNumeric = a.versionNumeric || versionConvertToNumber(aVersion, 3),
       bVersionNumeric = b.versionNumeric || versionConvertToNumber(bVersion, 3);
-    return aTagNumeric - bTagNumeric + aVersionNumeric - bVersionNumeric;
+    return Math.sign(aVersionNumeric - bVersionNumeric) || Math.sign(aTagNumeric - bTagNumeric);
+  }
+}
+
+/**
+ * This function is used to compare two objects by version only, to identify, is the update available.
+ * The same version of the script under the newer tag is not an update.
+ * @param {object} a - The first object to compare.
+ * @param {object} b - The second object to compare.
+ * @returns {number} The result of the comparison.
+ **/
+function compareByVersion(a, b) {
+  if (typeof a !== 'object' && typeof b !== 'object') {
+    return 0;
+  } else if (typeof a !== 'object') {
+    return -1;
+  } else if (typeof b !== 'object') {
+    return 1;
+  } else {
+    const aVersionNumeric = a.versionNumeric || versionConvertToNumber(a.version || '0.0.0', 3),
+      bVersionNumeric = b.versionNumeric || versionConvertToNumber(b.version || '0.0.0', 3);
+    return Math.sign(aVersionNumeric - bVersionNumeric);
   }
 }
 
