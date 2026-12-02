@@ -17,7 +17,7 @@
         "id": "autoTelegramMenu",
         "type": "main",
         "name": "Auto Telegram Menu Main Script",
-        "version": "0.9.6",
+        "version": "0.9.7",
         "updated": "2026-12-02",
         "downgradableTo": "0.9.5",
         "author": "Peter Voronov",
