@@ -30,6 +30,9 @@ const nodeProcess = require('node:process');
 // @ts-ignore
 const nodeVm = require('node:vm');
 
+/** The time (in ms) of the reset of the GitHub API rate limit, if the last request was refused due to it. */
+let githubAPIRateLimitResetTime = 0;
+
 let axios;
 if (typeof httpGetAsync !== 'function') {
   // @ts-ignore
@@ -22459,10 +22462,10 @@ async function autoTelegramMenuUpdatesAvailableMenuGenerate(user, menuItemToProc
       .catch((error) => {
         errs(`Can't get tags from repository: ${error}`);
         if (error.message.includes('403')) {
-          telegramMessageError(user, true);
+          telegramMessageDisplayPopUp(user, githubAPIRateLimitTextGet(user), true);
           resolve([
             {
-              name: translationsItemTextGet(user, 'GitHubAPIRate'),
+              name: githubAPIRateLimitTextGet(user),
               index: `${currentIndex}.0`,
               icon: iconItemReset,
               command: cmdItemJumpTo,
@@ -22817,7 +22820,22 @@ function isError(obj) {
  * @returns {Promise} The result of the request.
  **/
 function httpGetAsyncLocal(urlInput, options = {}) {
-  const urlParsed = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput;
+  const urlParsed = typeof urlInput === 'string' ? urlNode.parse(urlInput) : urlInput,
+    /**
+     * This function stores the time of the reset of the GitHub API rate limit, if the request is refused due to it.
+     * @param {number} statusCode - The HTTP status code of the response.
+     * @param {object} headers - The headers of the response.
+     */
+    rateLimitResetStore = (statusCode, headers) => {
+      const rateLimitReset = Number(headers?.['x-ratelimit-reset']);
+      if (
+        [403, 429].includes(statusCode) &&
+        `${headers?.['x-ratelimit-remaining']}` === '0' &&
+        rateLimitReset > 0
+      ) {
+        githubAPIRateLimitResetTime = rateLimitReset * 1000;
+      }
+    };
   if (axios === undefined) {
     return new Promise((resolve, reject) => {
       httpGetAsync(urlParsed.href, options)
@@ -22825,6 +22843,7 @@ function httpGetAsyncLocal(urlInput, options = {}) {
           if (response?.['statusCode'] >= 200 && response?.['statusCode'] < 300) {
             resolve(response);
           } else {
+            rateLimitResetStore(response?.['statusCode'], response?.['headers']);
             reject(new Error(`Request ${jsonStringify(urlInput)} with options: ` +
               `${jsonStringify(options)} failed with status code ${response?.['statusCode']}`));
           }
@@ -22842,8 +22861,25 @@ function httpGetAsyncLocal(urlInput, options = {}) {
       baseURL: `${urlParsed.protocol}//${urlParsed.hostname}/`,
       timeout: 10000,
     });
-    return get(urlParsed.path, options);
+    return get(urlParsed.path, options).catch((error) => {
+      rateLimitResetStore(error?.response?.status, error?.response?.headers);
+      throw error;
+    });
   }
+}
+
+/**
+ * This function returns the text about the exceeded GitHub API rate limit, with the time of its reset, if it is
+ * known and is not passed yet.
+ * @param {object} user - The user object.
+ * @returns {string} The text of the message.
+ */
+function githubAPIRateLimitTextGet(user) {
+  let text = translationsItemTextGet(user, 'GitHubAPIRate');
+  if (githubAPIRateLimitResetTime > Date.now()) {
+    text += ` ⏳ ${formatDate(new Date(githubAPIRateLimitResetTime), 'hh:mm')}`;
+  }
+  return text;
 }
 
 /**
