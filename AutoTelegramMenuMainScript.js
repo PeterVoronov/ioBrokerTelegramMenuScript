@@ -1,6 +1,6 @@
 /**
  * Script Name: Auto Telegram Menu Main Script
- * Version: 0.9.6
+ * Version: 0.9.7
  * Downgradable To: 0.9.5
  * Created Date: ????-??-??
  * Last Updated: 2026-12-02
@@ -14126,6 +14126,7 @@ function menuMenuItemGenerateRootMenu(user, topRootMenuItemId) {
           id: dataTypeUpdate,
           icon: iconItemUpdate,
           group: 'updateAndExtensions',
+          text: autoTelegramMenuUpdateMenuItemDetails,
           submenu: autoTelegramMenuUpdateMenuGenerate,
         },
         {
@@ -17498,7 +17499,11 @@ async function commandsUserInputProcess(user, userInputValue) {
     }
   }
 
-  if (telegramMessageQueueIsProcessing.has(user.chatId)) {
+  /** the lock of the queue is released, except the case when the message is just sent, and the result is awaited **/
+  if (
+    telegramMessageQueueIsProcessing.has(user.chatId) &&
+    !(Date.now() - telegramMessageQueueIsProcessing.get(user.chatId) < telegramDelayToConsiderQueueFrozen)
+  ) {
     telegramMessageQueueIsProcessing.delete(user.chatId);
   }
   const isWaitForInput = cachedValueGet(user, cachedIsWaitForInput),
@@ -21334,7 +21339,7 @@ function telegramQueueProcess(user, messageId) {
   ) {
     const queueOfUser = telegramMessageQueue.get(user?.chatId);
     if (Array.isArray(queueOfUser) && queueOfUser.length) {
-      telegramMessageQueueIsProcessing.set(user.chatId, true);
+      telegramMessageQueueIsProcessing.set(user.chatId, Date.now());
       if (typeof messageId !== 'number') {
         const [lastBotMessageId, isBotMessageOldOrNotExists] = cachedGetValueAndCheckItIfOld(
           user,
@@ -21581,6 +21586,8 @@ const telegramQueuesIsWaitingConnection = [],
   telegramErrorLevelFatal = 'EFATAL',
   telegramErrorLevelTelegram = 'ETELEGRAM',
   telegramDelayToSendReTry = 3000,
+  /** the time, after which the not finished sending of the message is considered as "frozen" **/
+  telegramDelayToConsiderQueueFrozen = 5000,
   telegramDelayToCatchLog = 20,
   telegramRequestBasicId = `${telegramAdapter}.communicate.request`,
   telegramBotSendRawId = `${telegramAdapter}.communicate.botSendRaw`,
@@ -21817,9 +21824,17 @@ function telegramActionOnUserRequestRaw(obj) {
           }
           if (isDefined(command)) {
             if (userRequest?.data) {
-              /** if by some reason the menu is freezed - delete freezed queue ...**/
-              const queueOfUser = telegramMessageQueue.get(user.chatId);
-              if (Array.isArray(queueOfUser) && queueOfUser.length > 0) {
+              /**
+               * if by some reason the menu is freezed - delete freezed queue ...
+               * But if the message from the queue is just sent, and the result is not received yet (for example,
+               * the menu is recreated on alert), the queue is not freezed: the command will be processed after it.
+               **/
+              const queueOfUser = telegramMessageQueue.get(user.chatId),
+                queueProcessingSince = telegramMessageQueueIsProcessing.get(user.chatId),
+                isQueueInProcessing =
+                  typeof queueProcessingSince === 'number' &&
+                  Date.now() - queueProcessingSince < telegramDelayToConsiderQueueFrozen;
+              if (Array.isArray(queueOfUser) && queueOfUser.length > 0 && !isQueueInProcessing) {
                 warns(`Some output is in cache:\n${jsonStringify(queueOfUser)}.\nGoing to delete it!`);
                 queueOfUser.splice(0, queueOfUser.length);
                 if (telegramMessageQueueIsProcessing.has(user.chatId)) {
@@ -22328,6 +22343,34 @@ function autoTelegramMenuUpdateMenuGenerate(user, menuItemToProcess) {
     });
   }
   return subMenu;
+}
+
+/**
+ * This function generates the details about the current (installed) version of the Auto Telegram Menu script,
+ * and about the newest available one, if it is known, to display it in the menu text part.
+ * @param {object} user - The user object.
+ * @param {object} _menuItemToProcess - The menu item, for which the details are generated.
+ * @returns {string} The formatted text.
+ **/
+function autoTelegramMenuUpdateMenuItemDetails(user, _menuItemToProcess) {
+  const versionRemote = cachedValueGet(cachedCommonId, cachedVersionRemote),
+    versionAttributesArray = [
+      {
+        label: translationsItemTextGet(user, 'version'),
+        value: `${mainTag} (${mainVersion})`,
+      },
+    ];
+  if (
+    typeof versionRemote === 'object' &&
+    versionRemote !== null &&
+    compareByVersion(versionRemote, {tag: mainTag, version: mainVersion}) > 0
+  ) {
+    versionAttributesArray.push({
+      label: translationsItemTextGet(user, 'availableVersions'),
+      value: `${versionRemote.tag} (${versionRemote.version})`,
+    });
+  }
+  return menuMenuItemDetailsPrintFixedLengthLines(user, versionAttributesArray);
 }
 
 /**
