@@ -8861,10 +8861,10 @@ function alertsManage(user, stateId, functionId, destinationId, alertDetailsOrTh
       } else {
         alert.chatIds.delete(userId);
       }
-    } else if (functionId) {
+    } else if (functionId && (isTriggers || alertDetailsOrThresholds.length > 0)) {
       alert.chatIds.set(userId, alertDetailsOrThresholds);
     }
-  } else if (functionId && destinationId) {
+  } else if (functionId && destinationId && (isTriggers || alertDetailsOrThresholds.length > 0)) {
     const chatsMap = new Map();
     chatsMap.set(userId, alertDetailsOrThresholds);
     alerts[stateId] = {function: functionId, destination: destinationId, chatIds: chatsMap};
@@ -9865,16 +9865,20 @@ function alertsMenuItemThresholdDetails(user, menuItemToProcess) {
   const options = menuItemToProcess.options,
     {function: functionId, destination: destinationId, state: stateId, id: thresholdId} = options,
     stateObject = typeof options.stateObject === 'object' ? options.stateObject : getObjectEnriched(stateId),
-    alertDetails = alertsGetStateAlertDetailsOrThresholds(user, stateId),
+    [alertDetails, alertDetailsStored] = alertsGetStateAlertDetailsOrThresholds(user, stateId, true),
     thresholdIndex = typeof thresholdId === 'string' ? thresholdsGetIndex(alertDetails, thresholdId) : -1,
     threshold = thresholdIndex >= 0 ? alertDetails[thresholdIndex] : {},
+    thresholdIsEnabled =
+      thresholdId === thresholdEnumerable
+        ? thresholdsGetIndex(alertDetailsStored, thresholdEnumerable) >= 0
+        : threshold.isEnabled,
     secondsText = translationsItemTextGet(user, 'secondsShort'),
     itemAboveText = threshold.onAbove ? iconItemAbove : '',
     itemBelowText = threshold.onBelow ? iconItemBelow : '',
     thresholdAttributesArray = [
       {
         label: translationsItemTextGet(user, 'isEnabled'),
-        value: menuIconGenerate(user, threshold.isEnabled),
+        value: menuIconGenerate(user, thresholdIsEnabled),
       },
       {
         label: translationsItemTextGet(user, 'source'),
