@@ -1,6 +1,9 @@
 name: 'Refresh extensions translations to crowdin'
 on:
   push:
+    # only branches: a push of a tag has no branch to commit the result to
+    branches:
+      - '**'
     paths:
       - 'extensions/*/locales/source/extension_*.json'
   workflow_dispatch:  # click the button on Github repo!

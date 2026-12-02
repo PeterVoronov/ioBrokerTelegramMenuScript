@@ -1,6 +1,9 @@
 name: 'Refresh extensions translations with crowdin'
 on:
   push:
+    # only branches: a push of a tag has no branch to commit the result to
+    branches:
+      - '**'
     paths:
       - 'extensions/*/locales/source/extension.json'
   workflow_dispatch:  # click the button on Github repo!
@@ -42,4 +45,6 @@ jobs:
         name: Push changes
         if: steps.transform.outputs.is_commit_available == 'true'
         run: |
+          # other workflows can push their commits to the same branch at the same time
+          git pull --rebase
           git push
